@@ -69,49 +69,77 @@
     }
   }
 
+  const SECTION_HEADER_RE =
+    /^(?:\[([^\]]+)\]|((?:pre[-\s]?chorus|post[-\s]?chorus|verse|chorus|bridge|refrain|intro|outro|ending|tag|coda|hook|interlude|instrumental|declaration|opening\s+declaration)(?:\s*[#]?\d*[a-z]?)?)\s*:?)$/i;
+
+  function detectSectionHeader(line) {
+    const trimmed = (line || '').trim();
+    if (!trimmed || trimmed.length > 42) return null;
+    const m = trimmed.match(SECTION_HEADER_RE);
+    if (!m) return null;
+    return (m[1] || m[2] || '').trim();
+  }
+
   function parseLyricsToSlides(rawLyrics, maxLines = lyricsPrefs.linesPerScreen) {
     const cleaned = (rawLyrics || '').replace(/\r\n/g, '\n').trim();
     if (!cleaned) return [];
-    const blocks = cleaned.split(/\n\s*\n+/).map((b) => b.trim()).filter(Boolean);
-    let currentSection = '';
-    const slides = [];
+
     const limit = Number(maxLines) || 0;
+    const rawLines = cleaned.split('\n');
 
-    for (const block of blocks) {
-      const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
-      if (!lines.length) continue;
+    // Group lyrics into logical stanzas (splitting on blank lines OR recognized section headers)
+    const stanzas = [];
+    let currentSection = '';
+    let currentLines = [];
 
-      let section = currentSection;
-      const firstMatch = lines[0].match(/^\[([^\]]+)\]$/);
-      if (firstMatch) {
-        section = firstMatch[1].trim();
-        currentSection = section;
-        lines.shift();
+    const flushStanza = () => {
+      if (currentLines.length) {
+        stanzas.push({ section: currentSection, lines: currentLines });
+        currentLines = [];
       }
-      if (!lines.length) continue;
+    };
 
-      const lowerSec = section.toLowerCase();
+    for (const rawLine of rawLines) {
+      const line = rawLine.trim();
+      if (!line) {
+        flushStanza();
+        continue;
+      }
+      const detected = detectSectionHeader(line);
+      if (detected) {
+        flushStanza();
+        currentSection = detected;
+        continue;
+      }
+      currentLines.push(line);
+    }
+    flushStanza();
+
+    const slides = [];
+    for (const stanza of stanzas) {
+      const sec = stanza.section;
+      const lowerSec = sec.toLowerCase();
       let kind = 'verse';
       if (lowerSec.includes('pre')) kind = 'pre';
-      else if (lowerSec.includes('chorus')) kind = 'chorus';
+      else if (lowerSec.includes('chorus') || lowerSec.includes('refrain')) kind = 'chorus';
       else if (lowerSec.includes('bridge')) kind = 'bridge';
 
-      if (limit > 0 && lines.length > limit) {
-        const totalParts = Math.ceil(lines.length / limit);
-        for (let i = 0; i < lines.length; i += limit) {
+      if (limit > 0 && stanza.lines.length > limit) {
+        const totalParts = Math.ceil(stanza.lines.length / limit);
+        for (let i = 0; i < stanza.lines.length; i += limit) {
           const partNum = Math.floor(i / limit) + 1;
-          const chunk = lines.slice(i, i + limit);
+          const chunk = stanza.lines.slice(i, i + limit);
           slides.push({
-            section: section ? `${section} (${partNum}/${totalParts})` : '',
+            section: sec ? `${sec} (${partNum}/${totalParts})` : '',
             kind,
             text: chunk.join('\n'),
           });
         }
       } else {
         slides.push({
-          section,
+          section: sec,
           kind,
-          text: lines.join('\n'),
+          text: stanza.lines.join('\n'),
         });
       }
     }
@@ -252,6 +280,7 @@
     edSongArtist: document.getElementById('ed-song-artist'),
     edSongDay: document.getElementById('ed-song-day'),
     edSongLyrics: document.getElementById('ed-song-lyrics'),
+    edSplitPreview: document.getElementById('ed-split-preview'),
     btnSaveSong: document.getElementById('btn-save-song'),
     btnCancelSong: document.getElementById('btn-cancel-song'),
     btnDeleteSong: document.getElementById('btn-delete-song'),
@@ -806,6 +835,21 @@
     });
   }
 
+  function updateEditorSplitPreview() {
+    if (!els.edSplitPreview) return;
+    const raw = els.edSongLyrics.value || '';
+    const slides = parseLyricsToSlides(raw, lyricsPrefs.linesPerScreen);
+    if (!slides.length) {
+      els.edSplitPreview.textContent = 'Paste the full song lyrics above — slides will auto-generate here.';
+      return;
+    }
+    const modeDesc =
+      lyricsPrefs.linesPerScreen > 0
+        ? `${lyricsPrefs.linesPerScreen} lines per screen`
+        : 'auto stanza breaks';
+    els.edSplitPreview.textContent = `✦ Ready: Will automatically convert into ${slides.length} slide${slides.length === 1 ? '' : 's'} (${modeDesc}).`;
+  }
+
   function openSongEditor(asNew) {
     isEditingNewSong = Boolean(asNew);
     if (isEditingNewSong) {
@@ -824,6 +868,7 @@
       els.btnDeleteSong.style.display = 'inline-flex';
     }
     els.songEditor.hidden = false;
+    updateEditorSplitPreview();
     els.edSongLyrics.focus();
   }
 
@@ -968,6 +1013,7 @@
 
     els.btnNewSong.addEventListener('click', () => openSongEditor(true));
     els.btnEditSong.addEventListener('click', () => openSongEditor(false));
+    els.edSongLyrics.addEventListener('input', updateEditorSplitPreview);
     els.btnCancelSong.addEventListener('click', () => {
       els.songEditor.hidden = true;
     });
@@ -1049,6 +1095,7 @@
         els.lyricsLinesBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
         renderSongList();
         renderLyricCues();
+        updateEditorSplitPreview();
         // If currently live on a song, re-sync the current slide with the new line count
         if (state.mode === 'lyrics' && state.lyrics && !state.lyrics.cleared) {
           const song = getSelectedSong();

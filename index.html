@@ -215,13 +215,14 @@
                 </select>
               </div>
               <label class="editor-textarea-label">
-                <span>Paste lyrics below — leave a blank line between slides. Optional labels: <code>[Verse 1]</code>, <code>[Chorus]</code>, <code>[Bridge]</code></span>
+                <span>Paste the <strong>entire song lyrics</strong> below — it automatically converts into <strong>2-line slides</strong> (or your selected Lines / Screen). Section headers like <code>Verse 1</code>, <code>Chorus</code>, or <code>Bridge</code> are detected automatically!</span>
                 <textarea
                   id="ed-song-lyrics"
                   rows="10"
-                  placeholder="[Verse 1]&#10;Line 1 of verse&#10;Line 2 of verse&#10;&#10;[Chorus]&#10;Line 1 of chorus&#10;Line 2 of chorus"
+                  placeholder="Paste the full song lyrics here...&#10;&#10;Verse 1&#10;Line 1&#10;Line 2&#10;Line 3&#10;Line 4&#10;&#10;Chorus&#10;Line 1&#10;Line 2&#10;Line 3&#10;Line 4"
                 ></textarea>
               </label>
+              <div class="editor-split-preview" id="ed-split-preview">Paste lyrics to see auto-split slide count</div>
               <div class="editor-actions">
                 <button type="button" class="btn-go" id="btn-save-song">Save Song &amp; Build Slides</button>
                 <button type="button" class="btn-soft" id="btn-cancel-song">Cancel</button>
