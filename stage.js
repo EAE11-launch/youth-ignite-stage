@@ -299,6 +299,23 @@
     }
   });
 
+  // Notify console opener/parent immediately so file:// offline sync never misses initial state
+  try {
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage({ type: 'STAGE_READY' }, '*');
+    }
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'STAGE_READY' }, '*');
+    }
+  } catch {
+    // Ignore cross-origin errors
+  }
+
+  // Register offline Service Worker when served over HTTPS/HTTP
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
   /* ========================================================================
      60FPS CINEMATIC DUOTONE PARTICLE ENGINE (FIRE ORANGE + ELECTRIC CYAN)
      ======================================================================== */

@@ -347,6 +347,18 @@
       publishState();
     });
 
+    // Respond immediately when stage popup or preview iframe reports ready (guarantees file:// offline sync)
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'STAGE_READY') {
+        publishState();
+      }
+    });
+
+    // Register offline Service Worker when served over HTTPS/HTTP
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
     // Master quick buttons
     els.btnHero.addEventListener('click', () => setMode('hero', 'dual'));
 
