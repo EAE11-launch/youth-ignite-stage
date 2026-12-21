@@ -17,7 +17,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=10" />
+  <link rel="stylesheet" href="console.css?v=11" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -72,76 +72,100 @@
     <!-- LEFT COLUMN: CUE DECK -->
     <section class="deck-panel" aria-label="Stage Cues">
       <nav class="deck-tabs" role="tablist" aria-label="Cue categories">
-        <button type="button" role="tab" class="deck-tab is-active" id="dtab-slates" aria-selected="true" data-panel="panel-slates">
-          Session Slates
+        <button type="button" role="tab" class="deck-tab deck-tab--orange is-active" id="dtab-slates" aria-selected="true" data-panel="panel-slates">
+          <span class="dt-kicker">01 · SLATES</span>
+          <strong class="dt-name">Session Slates</strong>
+          <span class="dt-sub">Titles &amp; Speakers</span>
         </button>
-        <button type="button" role="tab" class="deck-tab" id="dtab-lyrics" aria-selected="false" data-panel="panel-lyrics">
-          Worship Lyrics
+        <button type="button" role="tab" class="deck-tab deck-tab--cyan" id="dtab-lyrics" aria-selected="false" data-panel="panel-lyrics">
+          <span class="dt-kicker">02 · WORSHIP</span>
+          <strong class="dt-name">Worship Lyrics</strong>
+          <span class="dt-sub">Auto 2-Line Songs</span>
         </button>
-        <button type="button" role="tab" class="deck-tab" id="dtab-messages" aria-selected="false" data-panel="panel-messages">
-          Message Slides (PDF / PPT)
+        <button type="button" role="tab" class="deck-tab deck-tab--amber" id="dtab-messages" aria-selected="false" data-panel="panel-messages">
+          <span class="dt-kicker">03 · DECKS</span>
+          <strong class="dt-name">Message Slides</strong>
+          <span class="dt-sub">PDF &amp; PowerPoint</span>
         </button>
-        <button type="button" role="tab" class="deck-tab" id="dtab-media" aria-selected="false" data-panel="panel-media">
-          Videos &amp; Media
+        <button type="button" role="tab" class="deck-tab deck-tab--coral" id="dtab-media" aria-selected="false" data-panel="panel-media">
+          <span class="dt-kicker">04 · MEDIA</span>
+          <strong class="dt-name">Videos &amp; Images</strong>
+          <span class="dt-sub">MP4 &amp; Graphics</span>
         </button>
-        <button type="button" role="tab" class="deck-tab" id="dtab-countdown" aria-selected="false" data-panel="panel-countdown">
-          Countdown &amp; Timers
+        <button type="button" role="tab" class="deck-tab deck-tab--orange" id="dtab-countdown" aria-selected="false" data-panel="panel-countdown">
+          <span class="dt-kicker">05 · TIMERS</span>
+          <strong class="dt-name">Countdowns</strong>
+          <span class="dt-sub">Breaks &amp; Groups</span>
         </button>
-        <button type="button" role="tab" class="deck-tab" id="dtab-conversations" aria-selected="false" data-panel="panel-conversations">
-          Day 3: Conversations (Q1–Q6)
+        <button type="button" role="tab" class="deck-tab deck-tab--cyan" id="dtab-conversations" aria-selected="false" data-panel="panel-conversations">
+          <span class="dt-kicker">06 · DAY 3 Q&amp;A</span>
+          <strong class="dt-name">Conversations</strong>
+          <span class="dt-sub">Questions Q1–Q6</span>
         </button>
-        <button type="button" role="tab" class="deck-tab" id="dtab-backdrops" aria-selected="false" data-panel="panel-backdrops">
-          Motion Backdrops &amp; Radar
+        <button type="button" role="tab" class="deck-tab deck-tab--dual" id="dtab-backdrops" aria-selected="false" data-panel="panel-backdrops">
+          <span class="dt-kicker">07 · VISUALS</span>
+          <strong class="dt-name">Backdrops &amp; QR</strong>
+          <span class="dt-sub">Hero, Verse, Radar</span>
         </button>
         <button type="button" role="tab" class="deck-tab deck-tab--edit" id="dtab-edit-texts" aria-selected="false" data-panel="panel-edit-texts">
-          ✎ Edit Texts
+          <span class="dt-kicker">08 · SETTINGS</span>
+          <strong class="dt-name">✎ Edit Texts</strong>
+          <span class="dt-sub">Customize All</span>
         </button>
       </nav>
 
       <!-- PANEL 1: SESSION SLATES -->
       <div class="tab-panel is-active" id="panel-slates" role="tabpanel" aria-labelledby="dtab-slates">
-        <div class="panel-intro">
-          <p>Click any session to fade it live, or click <strong>✎</strong> on any card to edit its text.</p>
-          <div class="day-filter-row" id="slate-day-filters">
-            <button type="button" class="mini-chip is-active" data-day-filter="all">All Days</button>
-            <button type="button" class="mini-chip" data-day-filter="Day 1 · Dec 28">Day 1 (Dec 28)</button>
-            <button type="button" class="mini-chip" data-day-filter="Day 2 · Dec 29">Day 2 (Dec 29)</button>
-            <button type="button" class="mini-chip" data-day-filter="Day 3 · Dec 30">Day 3 (Dec 30)</button>
-            <button type="button" class="btn-go btn-sm" id="btn-add-slate">+ Add Slate</button>
+        <div class="sec-box sec-box--orange">
+          <div class="sec-box-bar">
+            <span class="sec-box-label">PROGRAM SESSION SLATES</span>
+            <span class="sec-box-hint">Click any card to go live · Click ✎ to edit</span>
           </div>
-        </div>
-
-        <!-- Inline Slate Editor (Appears when adding or editing any slate) -->
-        <div class="inline-editor" id="slate-editor" hidden>
-          <div class="inline-editor-head">
-            <h3 id="slate-editor-heading">Edit Session Slate</h3>
-          </div>
-          <div class="custom-form">
-            <input type="text" id="ed-slate-day" placeholder="Day (e.g. Day 1 · Dec 28)" />
-            <input type="text" id="ed-slate-time" placeholder="Time (e.g. 7:30 – 9:30 PM)" />
-            <input type="text" id="ed-slate-kicker" placeholder="Top label (e.g. NIGHT 1 RALLY · THE WORD)" />
-            <input type="text" id="ed-slate-title" placeholder="Main headline (e.g. UNSTOPPABLE LOVE)" />
-            <input type="text" id="ed-slate-speaker" placeholder="Speaker / Subtitle" />
-            <input type="text" id="ed-slate-note" placeholder="Bottom note (optional)" />
-            <div class="custom-actions">
-              <select id="ed-slate-accent" aria-label="Lighting color accent">
-                <option value="dual">Dual Glow (Orange + Cyan)</option>
-                <option value="orange">Fire Orange Accent</option>
-                <option value="cyan">Electric Cyan Accent</option>
-              </select>
-              <button type="button" class="btn-go" id="btn-save-slate-live">Save &amp; Go Live</button>
-              <button type="button" class="btn-soft" id="btn-save-slate">Save</button>
-              <button type="button" class="btn-soft" id="btn-cancel-slate">Cancel</button>
-              <button type="button" class="btn-soft btn-danger-soft" id="btn-delete-slate">Delete</button>
+          <div class="panel-intro">
+            <div class="day-filter-row" id="slate-day-filters">
+              <button type="button" class="mini-chip is-active" data-day-filter="all">All Days</button>
+              <button type="button" class="mini-chip" data-day-filter="Day 1 · Dec 28">Day 1 (Dec 28)</button>
+              <button type="button" class="mini-chip" data-day-filter="Day 2 · Dec 29">Day 2 (Dec 29)</button>
+              <button type="button" class="mini-chip" data-day-filter="Day 3 · Dec 30">Day 3 (Dec 30)</button>
+              <button type="button" class="btn-go btn-sm" id="btn-add-slate">+ Add Slate</button>
             </div>
           </div>
+
+          <!-- Inline Slate Editor (Appears when adding or editing any slate) -->
+          <div class="inline-editor" id="slate-editor" hidden>
+            <div class="inline-editor-head">
+              <h3 id="slate-editor-heading">Edit Session Slate</h3>
+            </div>
+            <div class="custom-form">
+              <input type="text" id="ed-slate-day" placeholder="Day (e.g. Day 1 · Dec 28)" />
+              <input type="text" id="ed-slate-time" placeholder="Time (e.g. 7:30 – 9:30 PM)" />
+              <input type="text" id="ed-slate-kicker" placeholder="Top label (e.g. NIGHT 1 RALLY · THE WORD)" />
+              <input type="text" id="ed-slate-title" placeholder="Main headline (e.g. UNSTOPPABLE LOVE)" />
+              <input type="text" id="ed-slate-speaker" placeholder="Speaker / Subtitle" />
+              <input type="text" id="ed-slate-note" placeholder="Bottom note (optional)" />
+              <div class="custom-actions">
+                <select id="ed-slate-accent" aria-label="Lighting color accent">
+                  <option value="dual">Dual Glow (Orange + Cyan)</option>
+                  <option value="orange">Fire Orange Accent</option>
+                  <option value="cyan">Electric Cyan Accent</option>
+                </select>
+                <button type="button" class="btn-go" id="btn-save-slate-live">Save &amp; Go Live</button>
+                <button type="button" class="btn-soft" id="btn-save-slate">Save</button>
+                <button type="button" class="btn-soft" id="btn-cancel-slate">Cancel</button>
+                <button type="button" class="btn-soft btn-danger-soft" id="btn-delete-slate">Delete</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="slates-grid" id="slates-grid"></div>
         </div>
 
-        <div class="slates-grid" id="slates-grid"></div>
-
         <!-- Custom Spontaneous Slate -->
-        <div class="custom-box">
-          <h3>Custom Live Slate</h3>
+        <div class="sec-box sec-box--cyan">
+          <div class="sec-box-bar">
+            <span class="sec-box-label">QUICK CUSTOM SLATE (ONE-TIME)</span>
+            <span class="sec-box-hint">Send an instant headline live</span>
+          </div>
           <div class="custom-form">
             <input type="text" id="custom-kicker" placeholder="Top label (e.g. SPECIAL ANNOUNCEMENT)" />
             <input type="text" id="custom-title" placeholder="Main headline (e.g. PRAISE & WORSHIP)" />
@@ -161,22 +185,27 @@
 
       <!-- PANEL 1A: WORSHIP SONG LYRICS PRESENTER -->
       <div class="tab-panel" id="panel-lyrics" role="tabpanel" aria-labelledby="dtab-lyrics">
-        <div class="lyrics-top-bar">
-          <div>
-            <h2>Worship Song Lyrics</h2>
-            <p>All camp songs are pre-listed below. Paste lyrics once (blank lines = new slide) — saved offline automatically.</p>
-          </div>
-          <div class="lyrics-top-actions">
-            <button type="button" class="btn-go" id="btn-new-song">+ Add Song</button>
-            <button type="button" class="btn-soft" id="btn-export-songs" title="Save all songs to a JSON file">Export</button>
-            <button type="button" class="btn-soft" id="btn-import-songs" title="Load a saved JSON songbook">Import</button>
-            <input type="file" id="import-songs-input" accept=".json" hidden />
+        <div class="sec-box sec-box--cyan">
+          <div class="lyrics-top-bar">
+            <div>
+              <span class="sec-box-label">WORSHIP SONG LYRICS</span>
+              <p>Pre-loaded camp songbook — paste a whole song once and it auto-splits into 2-line slides.</p>
+            </div>
+            <div class="lyrics-top-actions">
+              <button type="button" class="btn-go" id="btn-new-song">+ Add Song</button>
+              <button type="button" class="btn-soft" id="btn-export-songs" title="Save all songs to a JSON file">Export</button>
+              <button type="button" class="btn-soft" id="btn-import-songs" title="Load a saved JSON songbook">Import</button>
+              <input type="file" id="import-songs-input" accept=".json" hidden />
+            </div>
           </div>
         </div>
 
         <div class="lyrics-workspace">
           <!-- Song Library Column -->
-          <div class="song-list-col">
+          <div class="sec-box sec-box--orange song-list-col">
+            <div class="sec-box-bar">
+              <span class="sec-box-label">1. SONG LIBRARY</span>
+            </div>
             <div class="day-filter-row" id="song-day-filters">
               <button type="button" class="mini-chip is-active" data-song-filter="all">All</button>
               <button type="button" class="mini-chip" data-song-filter="Day 1">Day 1</button>
@@ -189,55 +218,60 @@
 
           <!-- Active Song Cue Deck & Editor Column -->
           <div class="song-stage-col">
-            <div class="song-control-bar">
-              <div>
-                <span class="field-label" id="active-song-meta">SELECT A SONG</span>
-                <strong class="active-song-title" id="active-song-title">—</strong>
+            <div class="sec-box sec-box--cyan">
+              <div class="sec-box-bar">
+                <span class="sec-box-label">2. LIVE STAGE CONTROLS &amp; LAYOUT</span>
               </div>
-              <div class="song-btn-row">
-                <button type="button" class="btn-soft" id="btn-edit-song">Edit / Paste Lyrics</button>
-                <button type="button" class="btn-soft" id="btn-lyrics-prev" title="Arrow Left">←</button>
-                <button type="button" class="btn-soft" id="btn-lyrics-next" title="Arrow Right">→</button>
-                <button type="button" class="btn-soft" id="btn-lyrics-clear" title="Clear text but keep motion (Shortcut: C)">
-                  Clear Text <kbd>C</kbd>
-                </button>
-              </div>
-            </div>
-
-            <div class="lyrics-options-bar">
-              <div class="lyrics-opt-group">
-                <span class="opt-label">POSITION</span>
-                <div class="mood-toggle">
-                  <button type="button" class="mini-chip is-active" data-lyrics-pos="upper">Upper (Above Singers)</button>
-                  <button type="button" class="mini-chip" data-lyrics-pos="center">Center</button>
-                  <button type="button" class="mini-chip" data-lyrics-pos="lower">Lower</button>
+              <div class="song-control-bar">
+                <div>
+                  <span class="field-label" id="active-song-meta">SELECT A SONG</span>
+                  <strong class="active-song-title" id="active-song-title">—</strong>
+                </div>
+                <div class="song-btn-row">
+                  <button type="button" class="btn-soft" id="btn-edit-song">Edit / Paste Lyrics</button>
+                  <button type="button" class="btn-soft" id="btn-lyrics-prev" title="Arrow Left">←</button>
+                  <button type="button" class="btn-soft" id="btn-lyrics-next" title="Arrow Right">→</button>
+                  <button type="button" class="btn-soft" id="btn-lyrics-clear" title="Clear text but keep motion (Shortcut: C)">
+                    Clear Text <kbd>C</kbd>
+                  </button>
                 </div>
               </div>
 
-              <div class="lyrics-opt-group">
-                <span class="opt-label">LINES / SCREEN</span>
-                <div class="mood-toggle">
-                  <button type="button" class="mini-chip is-active" data-lyrics-lines="2">2 Lines</button>
-                  <button type="button" class="mini-chip" data-lyrics-lines="3">3 Lines</button>
-                  <button type="button" class="mini-chip" data-lyrics-lines="4">4 Lines</button>
-                  <button type="button" class="mini-chip" data-lyrics-lines="0">Auto</button>
+              <div class="lyrics-options-bar">
+                <div class="lyrics-opt-group">
+                  <span class="opt-label">POSITION</span>
+                  <div class="mood-toggle">
+                    <button type="button" class="mini-chip is-active" data-lyrics-pos="upper">Upper (Above Singers)</button>
+                    <button type="button" class="mini-chip" data-lyrics-pos="center">Center</button>
+                    <button type="button" class="mini-chip" data-lyrics-pos="lower">Lower</button>
+                  </div>
                 </div>
-              </div>
 
-              <div class="lyrics-opt-group">
-                <span class="opt-label">BACKDROP</span>
-                <div class="mood-toggle">
-                  <button type="button" class="mini-chip is-active" data-lyrics-mood="dual">Praise Glow</button>
-                  <button type="button" class="mini-chip" data-lyrics-mood="soaking">Soaking Calm</button>
+                <div class="lyrics-opt-group">
+                  <span class="opt-label">LINES / SCREEN</span>
+                  <div class="mood-toggle">
+                    <button type="button" class="mini-chip is-active" data-lyrics-lines="2">2 Lines</button>
+                    <button type="button" class="mini-chip" data-lyrics-lines="3">3 Lines</button>
+                    <button type="button" class="mini-chip" data-lyrics-lines="4">4 Lines</button>
+                    <button type="button" class="mini-chip" data-lyrics-lines="0">Auto</button>
+                  </div>
                 </div>
-              </div>
 
-              <div class="lyrics-opt-group">
-                <span class="opt-label">FONT SIZE</span>
-                <div class="font-stepper">
-                  <button type="button" class="mini-chip font-step-btn" id="btn-font-dec" title="Make lyrics smaller">A−</button>
-                  <button type="button" class="font-scale-readout" id="btn-font-reset" title="Reset font size to 100%">100%</button>
-                  <button type="button" class="mini-chip font-step-btn" id="btn-font-inc" title="Make lyrics bigger">A+</button>
+                <div class="lyrics-opt-group">
+                  <span class="opt-label">BACKDROP</span>
+                  <div class="mood-toggle">
+                    <button type="button" class="mini-chip is-active" data-lyrics-mood="dual">Praise Glow</button>
+                    <button type="button" class="mini-chip" data-lyrics-mood="soaking">Soaking Calm</button>
+                  </div>
+                </div>
+
+                <div class="lyrics-opt-group">
+                  <span class="opt-label">FONT SIZE</span>
+                  <div class="font-stepper">
+                    <button type="button" class="mini-chip font-step-btn" id="btn-font-dec" title="Make lyrics smaller">A−</button>
+                    <button type="button" class="font-scale-readout" id="btn-font-reset" title="Reset font size to 100%">100%</button>
+                    <button type="button" class="mini-chip font-step-btn" id="btn-font-inc" title="Make lyrics bigger">A+</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -272,67 +306,76 @@
             </div>
 
             <!-- Clickable ProPresenter-Style Lyric Slide Cards -->
-            <div class="lyric-cues-grid" id="lyric-cues-grid"></div>
+            <div class="sec-box sec-box--dual">
+              <div class="sec-box-bar">
+                <span class="sec-box-label">3. LYRIC SLIDE CUES</span>
+                <span class="sec-box-hint">Click any slide or use ← / → arrow keys</span>
+              </div>
+              <div class="lyric-cues-grid" id="lyric-cues-grid"></div>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- PANEL 1B: MESSAGE SLIDES (PDF / PPT / SLIDE IMAGES) -->
       <div class="tab-panel" id="panel-messages" role="tabpanel" aria-labelledby="dtab-messages">
-        <div class="msg-header">
-          <div>
-            <h2>Message Presentation Slots (PDF / PPTX / Slides)</h2>
+        <div class="sec-box sec-box--orange">
+          <div class="sec-box-bar">
+            <span class="sec-box-label">MESSAGE PRESENTATION SLOTS (PDF / PPTX / SLIDES)</span>
+            <span class="sec-box-hint">Drag &amp; drop onto any speaker slot</span>
+          </div>
+          <div class="msg-header">
             <p>
-              Upload speaker decks into their slots — saved offline automatically. Drag &amp; drop a
-              <strong>.pdf</strong>, <strong>.pptx / .ppt</strong>, or multiple <strong>.png / .jpg</strong> slide images onto any slot.
+              Upload speaker decks into their slots — saved offline automatically. Supports
+              <strong>.pdf</strong>, <strong>.pptx / .ppt</strong>, or multiple <strong>.png / .jpg</strong> slide images.
             </p>
+            <div class="msg-status-banner" id="msg-status-banner" hidden></div>
           </div>
-          <div class="msg-status-banner" id="msg-status-banner" hidden></div>
-        </div>
 
-        <!-- Active Deck Presenter Controls (Appears when a loaded slot is selected) -->
-        <div class="presenter-bar" id="presenter-bar" hidden>
-          <div class="presenter-top">
-            <div class="presenter-meta">
-              <span class="field-label" id="presenter-slot-label">SELECTED DECK</span>
-              <strong id="presenter-filename">—</strong>
-            </div>
-            <div class="presenter-nav">
-              <button type="button" class="btn-soft" id="btn-slide-prev" title="Arrow Left">← Prev</button>
-              <div class="slide-jump">
-                <input type="number" id="slide-jump-input" min="1" value="1" aria-label="Slide number" />
-                <span id="slide-total-label">/ 1</span>
+          <!-- Active Deck Presenter Controls (Appears when a loaded slot is selected) -->
+          <div class="presenter-bar" id="presenter-bar" hidden>
+            <div class="presenter-top">
+              <div class="presenter-meta">
+                <span class="field-label" id="presenter-slot-label">SELECTED DECK</span>
+                <strong id="presenter-filename">—</strong>
               </div>
-              <button type="button" class="btn-soft" id="btn-slide-next" title="Arrow Right">Next →</button>
-              <button type="button" class="btn-go" id="btn-slide-live">Go Live on LED</button>
+              <div class="presenter-nav">
+                <button type="button" class="btn-soft" id="btn-slide-prev" title="Arrow Left">← Prev</button>
+                <div class="slide-jump">
+                  <input type="number" id="slide-jump-input" min="1" value="1" aria-label="Slide number" />
+                  <span id="slide-total-label">/ 1</span>
+                </div>
+                <button type="button" class="btn-soft" id="btn-slide-next" title="Arrow Right">Next →</button>
+                <button type="button" class="btn-go" id="btn-slide-live">Go Live on LED</button>
+              </div>
             </div>
+            <p class="presenter-hint" id="presenter-hint"></p>
+            <div class="thumb-strip" id="thumb-strip"></div>
           </div>
-          <p class="presenter-hint" id="presenter-hint"></p>
-          <div class="thumb-strip" id="thumb-strip"></div>
-        </div>
 
-        <input
-          type="file"
-          id="deck-file-input"
-          accept=".pdf,.ppt,.pptx,.png,.jpg,.jpeg,.webp"
-          multiple
-          hidden
-        />
+          <input
+            type="file"
+            id="deck-file-input"
+            accept=".pdf,.ppt,.pptx,.png,.jpg,.jpeg,.webp"
+            multiple
+            hidden
+          />
 
-        <div class="msg-slots-grid" id="msg-slots-grid"></div>
+          <div class="msg-slots-grid" id="msg-slots-grid"></div>
 
-        <!-- Inline Message Slot Rename Editor -->
-        <div class="inline-editor" id="slot-editor" hidden>
-          <div class="inline-editor-head">
-            <h3>Edit Message Slot Label</h3>
-          </div>
-          <div class="custom-form">
-            <input type="text" id="ed-slot-day" placeholder="Day (e.g. Day 1 · Dec 28)" />
-            <input type="text" id="ed-slot-session" placeholder="Session Title" />
-            <input type="text" id="ed-slot-speaker" placeholder="Speaker Name" />
-            <div class="custom-actions">
-              <button type="button" class="btn-go" id="btn-save-slot">Save Slot Label</button>
-              <button type="button" class="btn-soft" id="btn-cancel-slot">Cancel</button>
+          <!-- Inline Message Slot Rename Editor -->
+          <div class="inline-editor" id="slot-editor" hidden>
+            <div class="inline-editor-head">
+              <h3>Edit Message Slot Label</h3>
+            </div>
+            <div class="custom-form">
+              <input type="text" id="ed-slot-day" placeholder="Day (e.g. Day 1 · Dec 28)" />
+              <input type="text" id="ed-slot-session" placeholder="Session Title" />
+              <input type="text" id="ed-slot-speaker" placeholder="Speaker Name" />
+              <div class="custom-actions">
+                <button type="button" class="btn-go" id="btn-save-slot">Save Slot Label</button>
+                <button type="button" class="btn-soft" id="btn-cancel-slot">Cancel</button>
+              </div>
             </div>
           </div>
         </div>
@@ -340,25 +383,32 @@
 
       <!-- PANEL 1C: VIDEOS & IMAGES MEDIA PLAYER -->
       <div class="tab-panel" id="panel-media" role="tabpanel" aria-labelledby="dtab-media">
-        <div class="media-header">
-          <div>
-            <h2>Videos &amp; Images Library</h2>
-            <p>
-              Upload <strong>MP4 / WEBM / MOV</strong> videos and <strong>PNG / JPG / GIF / WEBP</strong> images — stored offline and ready to play full-screen on the LED wall.
-            </p>
+        <div class="sec-box sec-box--orange">
+          <div class="media-header">
+            <div>
+              <span class="sec-box-label">1. UPLOAD VIDEOS &amp; IMAGES</span>
+              <p>
+                Supports <strong>MP4 / WEBM / MOV</strong> videos and <strong>PNG / JPG / GIF / WEBP</strong> images — saved offline automatically.
+              </p>
+            </div>
+            <button type="button" class="btn-go" id="btn-upload-any-media">+ Upload Video / Image</button>
           </div>
-          <button type="button" class="btn-go" id="btn-upload-any-media">+ Upload Video / Image</button>
+
+          <input
+            type="file"
+            id="media-file-input"
+            accept="video/*,image/*,.mp4,.webm,.mov,.m4v,.png,.jpg,.jpeg,.webp,.gif"
+            multiple
+            hidden
+          />
+
+          <div class="msg-status-banner" id="media-status-banner" hidden></div>
+
+          <!-- Drag & Drop Zone -->
+          <div class="media-dropzone" id="media-dropzone">
+            <span>Drop videos (.mp4, .webm, .mov) or images (.png, .jpg, .gif) here — or click <strong>+ Upload Video / Image</strong></span>
+          </div>
         </div>
-
-        <input
-          type="file"
-          id="media-file-input"
-          accept="video/*,image/*,.mp4,.webm,.mov,.m4v,.png,.jpg,.jpeg,.webp,.gif"
-          multiple
-          hidden
-        />
-
-        <div class="msg-status-banner" id="media-status-banner" hidden></div>
 
         <!-- Live Media / Video Player Controls Bar -->
         <div class="media-player-bar" id="media-player-bar" hidden>
@@ -412,75 +462,95 @@
           </div>
         </div>
 
-        <!-- Drag & Drop Zone -->
-        <div class="media-dropzone" id="media-dropzone">
-          <span>Drop videos (.mp4, .webm, .mov) or images (.png, .jpg, .gif) here — or click <strong>+ Upload Video / Image</strong></span>
+        <!-- Official Camp Video / Graphic Slots -->
+        <div class="sec-box sec-box--cyan">
+          <div class="sec-box-bar">
+            <span class="sec-box-label">2. OFFICIAL EVENT VIDEO &amp; GRAPHIC SLOTS</span>
+            <span class="sec-box-hint">Pre-named camp program videos</span>
+          </div>
+          <div class="media-slots-grid" id="media-slots-grid"></div>
         </div>
 
-        <!-- Official Camp Video / Graphic Slots -->
-        <h3 class="media-subhead">Official Event Video &amp; Graphic Slots</h3>
-        <div class="media-slots-grid" id="media-slots-grid"></div>
-
         <!-- Extra Uploaded Library -->
-        <h3 class="media-subhead">Additional Uploaded Videos &amp; Images</h3>
-        <div class="media-library-grid" id="media-library-grid"></div>
+        <div class="sec-box sec-box--dual">
+          <div class="sec-box-bar">
+            <span class="sec-box-label">3. ADDITIONAL UPLOADED VIDEOS &amp; IMAGES</span>
+            <span class="sec-box-hint">Unlimited extra media</span>
+          </div>
+          <div class="media-library-grid" id="media-library-grid"></div>
+        </div>
       </div>
 
       <!-- PANEL 2: COUNTDOWN & DISCUSSION TIMERS -->
       <div class="tab-panel" id="panel-countdown" role="tabpanel" aria-labelledby="dtab-countdown">
         <div class="timer-console">
-          <div class="timer-readout-bar">
-            <div>
-              <span class="field-label">LIVE TIMER STATUS</span>
-              <div class="console-digits" id="console-cd-digits">05:00</div>
+          <div class="sec-box sec-box--orange">
+            <div class="sec-box-bar">
+              <span class="sec-box-label">1. LIVE TIMER &amp; TRANSPORT</span>
             </div>
-            <div class="transport-group">
-              <button type="button" class="btn-go" id="cd-start-pause">Start &amp; Go Live</button>
-              <button type="button" class="btn-soft" id="cd-reset">Reset</button>
-              <button type="button" class="btn-soft" id="cd-show-only">Show Timer Screen</button>
-            </div>
-          </div>
-
-          <div class="timer-row">
-            <div>
-              <span class="field-label">QUICK DURATION PRESETS</span>
-              <div class="preset-row" id="cd-presets"></div>
-            </div>
-            <div>
-              <span class="field-label">LIVE ADJUSTMENTS (ON THE FLY)</span>
-              <div class="preset-row">
-                <button type="button" class="adj-btn" data-adjust="-60">-1 MIN</button>
-                <button type="button" class="adj-btn adj-btn--plus" data-adjust="60">+1 MIN</button>
-                <button type="button" class="adj-btn adj-btn--plus" data-adjust="300">+5 MIN</button>
+            <div class="timer-readout-bar">
+              <div>
+                <span class="field-label">LIVE TIMER STATUS</span>
+                <div class="console-digits" id="console-cd-digits">05:00</div>
+              </div>
+              <div class="transport-group">
+                <button type="button" class="btn-go" id="cd-start-pause">Start &amp; Go Live</button>
+                <button type="button" class="btn-soft" id="cd-reset">Reset</button>
+                <button type="button" class="btn-soft" id="cd-show-only">Show Timer Screen</button>
               </div>
             </div>
           </div>
 
-          <div class="target-time-box">
-            <span class="field-label">OR COUNT DOWN TO SPECIFIC CLOCK TIME (PH TIME)</span>
-            <div class="target-time-row">
-              <input type="time" id="cd-target-time" value="14:30" />
-              <button type="button" class="btn-soft" id="cd-apply-target">Set Target Time &amp; Start</button>
+          <div class="sec-box sec-box--cyan">
+            <div class="sec-box-bar">
+              <span class="sec-box-label">2. DURATION PRESETS &amp; TARGET CLOCK TIME</span>
+            </div>
+            <div class="timer-row">
+              <div>
+                <span class="field-label">QUICK DURATION PRESETS</span>
+                <div class="preset-row" id="cd-presets"></div>
+              </div>
+              <div>
+                <span class="field-label">LIVE ADJUSTMENTS (ON THE FLY)</span>
+                <div class="preset-row">
+                  <button type="button" class="adj-btn" data-adjust="-60">-1 MIN</button>
+                  <button type="button" class="adj-btn adj-btn--plus" data-adjust="60">+1 MIN</button>
+                  <button type="button" class="adj-btn adj-btn--plus" data-adjust="300">+5 MIN</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="target-time-box">
+              <span class="field-label">OR COUNT DOWN TO SPECIFIC CLOCK TIME (PH TIME)</span>
+              <div class="target-time-row">
+                <input type="time" id="cd-target-time" value="14:30" />
+                <button type="button" class="btn-soft" id="cd-apply-target">Set Target Time &amp; Start</button>
+              </div>
             </div>
           </div>
 
-          <div class="timer-copy-box">
-            <span class="field-label">COUNTDOWN HEADER PRESETS</span>
-            <div class="preset-row" id="cd-title-presets"></div>
+          <div class="sec-box sec-box--dual">
+            <div class="sec-box-bar">
+              <span class="sec-box-label">3. ON-SCREEN COUNTDOWN TEXT</span>
+            </div>
+            <div class="timer-copy-box">
+              <span class="field-label">COUNTDOWN HEADER PRESETS</span>
+              <div class="preset-row" id="cd-title-presets"></div>
 
-            <div class="copy-inputs">
-              <label>
-                <span>Top Pill Label</span>
-                <input type="text" id="cd-input-heading" value="SESSION STARTING SOON" />
-              </label>
-              <label>
-                <span>Up Next / Session Headline</span>
-                <input type="text" id="cd-input-upnext" value="OPENING SESSION — UNSTOPPABLE GOD" />
-              </label>
-              <label>
-                <span>Bottom Instruction Line</span>
-                <input type="text" id="cd-input-sub" value="Please find your seats and prepare your hearts" />
-              </label>
+              <div class="copy-inputs">
+                <label>
+                  <span>Top Pill Label</span>
+                  <input type="text" id="cd-input-heading" value="SESSION STARTING SOON" />
+                </label>
+                <label>
+                  <span>Up Next / Session Headline</span>
+                  <input type="text" id="cd-input-upnext" value="OPENING SESSION — UNSTOPPABLE GOD" />
+                </label>
+                <label>
+                  <span>Bottom Instruction Line</span>
+                  <input type="text" id="cd-input-sub" value="Please find your seats and prepare your hearts" />
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -488,77 +558,96 @@
 
       <!-- PANEL 3: DAY 3 "CONVERSATIONS" Q1–Q6 -->
       <div class="tab-panel" id="panel-conversations" role="tabpanel" aria-labelledby="dtab-conversations">
-        <div class="conv-header">
-          <div>
-            <h2>Day 3: “CONVERSATIONS” Presenter</h2>
-            <p>Click any question (or press keys <strong>1–6</strong>) to project live, or click <strong>✎</strong> to edit any question.</p>
+        <div class="sec-box sec-box--orange">
+          <div class="sec-box-bar">
+            <span class="sec-box-label">1. SESSION HEADER &amp; PANELISTS</span>
+            <span class="sec-box-hint">Press keys 1–6 to jump questions</span>
           </div>
-          <div class="conv-nav">
-            <button type="button" class="btn-soft" id="btn-add-question">+ Add Q</button>
-            <button type="button" class="btn-soft" id="btn-conv-intro">Intro Slate</button>
-            <button type="button" class="btn-soft" id="btn-q-prev">← Prev</button>
-            <button type="button" class="btn-go" id="btn-q-next">Next →</button>
-          </div>
-        </div>
-
-        <!-- Editable Conversations Footer & Panelists -->
-        <div class="conv-meta-edit">
-          <input type="text" id="ed-conv-label" placeholder="Footer title (CONVERSATIONS · HONEST QUESTIONS...)" aria-label="Conversations footer title" />
-          <input type="text" id="ed-conv-panelists" placeholder="Panelists line" aria-label="Conversations panelists" />
-        </div>
-
-        <!-- Inline Question Editor -->
-        <div class="inline-editor" id="question-editor" hidden>
-          <div class="inline-editor-head">
-            <h3 id="question-editor-heading">Edit Question</h3>
-          </div>
-          <div class="custom-form">
-            <input type="text" id="ed-q-tag" placeholder="Topic tag (e.g. SUFFERING & PRAYER)" />
-            <textarea id="ed-q-text" rows="3" placeholder="Full question text to display on LED wall..."></textarea>
-            <div class="custom-actions">
-              <button type="button" class="btn-go" id="btn-save-q-live">Save &amp; Go Live</button>
-              <button type="button" class="btn-soft" id="btn-save-q">Save</button>
-              <button type="button" class="btn-soft" id="btn-cancel-q">Cancel</button>
-              <button type="button" class="btn-soft btn-danger-soft" id="btn-delete-q">Delete</button>
+          <div class="conv-header">
+            <div>
+              <h2>Day 3: “CONVERSATIONS” Presenter</h2>
+              <p>Edit the footer &amp; panelists live below, or click <strong>✎</strong> on any question.</p>
+            </div>
+            <div class="conv-nav">
+              <button type="button" class="btn-soft" id="btn-add-question">+ Add Q</button>
+              <button type="button" class="btn-soft" id="btn-conv-intro">Intro Slate</button>
+              <button type="button" class="btn-soft" id="btn-q-prev">← Prev</button>
+              <button type="button" class="btn-go" id="btn-q-next">Next →</button>
             </div>
           </div>
+
+          <!-- Editable Conversations Footer & Panelists -->
+          <div class="conv-meta-edit">
+            <input type="text" id="ed-conv-label" placeholder="Footer title (CONVERSATIONS · HONEST QUESTIONS...)" aria-label="Conversations footer title" />
+            <input type="text" id="ed-conv-panelists" placeholder="Panelists line" aria-label="Conversations panelists" />
+          </div>
         </div>
 
-        <div class="questions-grid" id="questions-grid"></div>
+        <div class="sec-box sec-box--cyan">
+          <div class="sec-box-bar">
+            <span class="sec-box-label">2. DISCUSSION QUESTIONS (Q1–Q6)</span>
+            <span class="sec-box-hint">Click any question to project live</span>
+          </div>
+
+          <!-- Inline Question Editor -->
+          <div class="inline-editor" id="question-editor" hidden>
+            <div class="inline-editor-head">
+              <h3 id="question-editor-heading">Edit Question</h3>
+            </div>
+            <div class="custom-form">
+              <input type="text" id="ed-q-tag" placeholder="Topic tag (e.g. SUFFERING & PRAYER)" />
+              <textarea id="ed-q-text" rows="3" placeholder="Full question text to display on LED wall..."></textarea>
+              <div class="custom-actions">
+                <button type="button" class="btn-go" id="btn-save-q-live">Save &amp; Go Live</button>
+                <button type="button" class="btn-soft" id="btn-save-q">Save</button>
+                <button type="button" class="btn-soft" id="btn-cancel-q">Cancel</button>
+                <button type="button" class="btn-soft btn-danger-soft" id="btn-delete-q">Delete</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="questions-grid" id="questions-grid"></div>
+        </div>
       </div>
 
       <!-- PANEL 4: MOTION BACKDROPS, VERSE & SCHEDULE RADAR -->
       <div class="tab-panel" id="panel-backdrops" role="tabpanel" aria-labelledby="dtab-backdrops">
-        <div class="backdrops-grid">
-          <button type="button" class="backdrop-card backdrop-card--dual" data-backdrop="hero">
-            <span class="bd-tag">POSTER MOTION</span>
-            <strong>UNSTOPPABLE Hero Screen</strong>
-            <p>Animated poster composition with breathing compass star, particles, and Matthew 28:19–20.</p>
-          </button>
+        <div class="sec-box sec-box--dual">
+          <div class="sec-box-bar">
+            <span class="sec-box-label">MOTION BACKDROPS, THEME VERSE &amp; LIVE RADAR</span>
+            <span class="sec-box-hint">One-click ambient &amp; featured visuals</span>
+          </div>
+          <div class="backdrops-grid">
+            <button type="button" class="backdrop-card backdrop-card--dual" data-backdrop="hero">
+              <span class="bd-tag">POSTER MOTION</span>
+              <strong>UNSTOPPABLE Hero Screen</strong>
+              <p>Animated poster composition with breathing compass star, particles, and Matthew 28:19–20.</p>
+            </button>
 
-          <button type="button" class="backdrop-card backdrop-card--orange" data-backdrop="schedule">
-            <span class="bd-tag">LIVE SCHEDULE + QR</span>
-            <strong>Schedule Radar &amp; Large QR</strong>
-            <p>Auto-tracks current &amp; upcoming camp sessions beside a large scannable QR code.</p>
-          </button>
+            <button type="button" class="backdrop-card backdrop-card--orange" data-backdrop="schedule">
+              <span class="bd-tag">LIVE SCHEDULE + QR</span>
+              <strong>Schedule Radar &amp; Large QR</strong>
+              <p>Auto-tracks current &amp; upcoming camp sessions beside a large scannable QR code.</p>
+            </button>
 
-          <button type="button" class="backdrop-card backdrop-card--cyan" data-backdrop="scripture">
-            <span class="bd-tag">THEME VERSE</span>
-            <strong>Matthew 28:19–20 Fullscreen</strong>
-            <p>Clean broadcast display of the Great Commission theme verse for readings &amp; commissioning.</p>
-          </button>
+            <button type="button" class="backdrop-card backdrop-card--cyan" data-backdrop="scripture">
+              <span class="bd-tag">THEME VERSE</span>
+              <strong>Matthew 28:19–20 Fullscreen</strong>
+              <p>Clean broadcast display of the Great Commission theme verse for readings &amp; commissioning.</p>
+            </button>
 
-          <button type="button" class="backdrop-card backdrop-card--dual" data-backdrop="worship-ambient">
-            <span class="bd-tag">NO TEXT · WORSHIP</span>
-            <strong>Praise &amp; Worship Motion</strong>
-            <p>Pure obsidian, fire-orange &amp; electric-cyan kinetic glow + rising particles. Zero text.</p>
-          </button>
+            <button type="button" class="backdrop-card backdrop-card--dual" data-backdrop="worship-ambient">
+              <span class="bd-tag">NO TEXT · WORSHIP</span>
+              <strong>Praise &amp; Worship Motion</strong>
+              <p>Pure obsidian, fire-orange &amp; electric-cyan kinetic glow + rising particles. Zero text.</p>
+            </button>
 
-          <button type="button" class="backdrop-card backdrop-card--cyan" data-backdrop="soaking-ambient">
-            <span class="bd-tag">NO TEXT · CALM</span>
-            <strong>Soaking Worship / Prayer Glow</strong>
-            <p>Slow, serene deep-cyan and warm-ember ambient lighting for soaking worship &amp; altar ministry.</p>
-          </button>
+            <button type="button" class="backdrop-card backdrop-card--cyan" data-backdrop="soaking-ambient">
+              <span class="bd-tag">NO TEXT · CALM</span>
+              <strong>Soaking Worship / Prayer Glow</strong>
+              <p>Slow, serene deep-cyan and warm-ember ambient lighting for soaking worship &amp; altar ministry.</p>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -650,7 +739,7 @@
         <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=10"
+            src="stage.html?preview=1&v=11"
             title="Live LED Wall Preview"
             tabindex="-1"
           ></iframe>
@@ -692,9 +781,9 @@
     </aside>
   </main>
 
-  <script src="data.js?v=10"></script>
-  <script src="deckstore.js?v=10"></script>
-  <script src="mediastore.js?v=10"></script>
-  <script src="console.js?v=10"></script>
+  <script src="data.js?v=11"></script>
+  <script src="deckstore.js?v=11"></script>
+  <script src="mediastore.js?v=11"></script>
+  <script src="console.js?v=11"></script>
 </body>
 </html>
