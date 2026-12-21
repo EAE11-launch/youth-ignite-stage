@@ -168,13 +168,36 @@
             </div>
 
             <div class="lyrics-options-bar">
-              <div class="mood-toggle">
-                <button type="button" class="mini-chip is-active" data-lyrics-mood="dual">Praise Glow</button>
-                <button type="button" class="mini-chip" data-lyrics-mood="soaking">Soaking Calm</button>
+              <div class="lyrics-opt-group">
+                <span class="opt-label">POSITION</span>
+                <div class="mood-toggle">
+                  <button type="button" class="mini-chip is-active" data-lyrics-pos="upper">Upper (Above Singers)</button>
+                  <button type="button" class="mini-chip" data-lyrics-pos="center">Center</button>
+                  <button type="button" class="mini-chip" data-lyrics-pos="lower">Lower</button>
+                </div>
               </div>
+
+              <div class="lyrics-opt-group">
+                <span class="opt-label">LINES / SCREEN</span>
+                <div class="mood-toggle">
+                  <button type="button" class="mini-chip is-active" data-lyrics-lines="2">2 Lines</button>
+                  <button type="button" class="mini-chip" data-lyrics-lines="3">3 Lines</button>
+                  <button type="button" class="mini-chip" data-lyrics-lines="4">4 Lines</button>
+                  <button type="button" class="mini-chip" data-lyrics-lines="0">Auto</button>
+                </div>
+              </div>
+
+              <div class="lyrics-opt-group">
+                <span class="opt-label">BACKDROP</span>
+                <div class="mood-toggle">
+                  <button type="button" class="mini-chip is-active" data-lyrics-mood="dual">Praise Glow</button>
+                  <button type="button" class="mini-chip" data-lyrics-mood="soaking">Soaking Calm</button>
+                </div>
+              </div>
+
               <label class="large-toggle">
                 <input type="checkbox" id="chk-lyrics-large" />
-                <span>Large Stage Font</span>
+                <span>Large Font</span>
               </label>
             </div>
 

@@ -1161,11 +1161,41 @@ body {
 
 /* ==========================================================================
    MODE 9: WORSHIP SONG LYRICS OVER LIVE MOTION BACKDROP
+   Supports Upper (Above Singers), Center, and Lower positioning
    ========================================================================== */
 
 .scene--lyrics {
-  padding: 9vh 7vw;
-  background: radial-gradient(ellipse 75% 65% at 50% 50%, rgba(4, 7, 12, 0.56) 0%, rgba(4, 7, 12, 0.14) 72%, transparent 100%);
+  padding: 8.5vh 7vw;
+  align-items: flex-start;
+  background: linear-gradient(
+    180deg,
+    rgba(4, 7, 12, 0.72) 0%,
+    rgba(4, 7, 12, 0.44) 38%,
+    rgba(4, 7, 12, 0.08) 72%,
+    transparent 100%
+  );
+}
+
+.scene--lyrics[data-pos='upper'] {
+  align-items: flex-start;
+  padding-top: 8.5vh;
+}
+
+.scene--lyrics[data-pos='center'] {
+  align-items: center;
+  background: radial-gradient(ellipse 75% 65% at 50% 50%, rgba(4, 7, 12, 0.58) 0%, rgba(4, 7, 12, 0.14) 72%, transparent 100%);
+}
+
+.scene--lyrics[data-pos='lower'] {
+  align-items: flex-end;
+  padding-bottom: 11vh;
+  background: linear-gradient(
+    0deg,
+    rgba(4, 7, 12, 0.76) 0%,
+    rgba(4, 7, 12, 0.42) 38%,
+    rgba(4, 7, 12, 0.06) 72%,
+    transparent 100%
+  );
 }
 
 .lyrics-stage {

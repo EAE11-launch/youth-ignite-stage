@@ -3,7 +3,7 @@
    Caches the entire LED Wall Controller, Stage Display & Fonts for zero-Wi-Fi use
    ========================================================================== */
 
-const CACHE_NAME = 'yi2026-stage-offline-v3';
+const CACHE_NAME = 'yi2026-stage-offline-v4';
 const CORE_ASSETS = [
   './',
   './index.html',

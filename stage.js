@@ -44,6 +44,7 @@
       text: '',
       cleared: false,
       large: false,
+      position: 'upper', // upper | center | lower
     },
     updatedAt: Date.now(),
   };
@@ -384,6 +385,8 @@
 
     // Update Worship Lyrics Display
     const lyr = state.lyrics || {};
+    const pos = lyr.position || 'upper';
+    scenes.lyrics.dataset.pos = pos;
     const hasLyricText = !lyr.cleared && Boolean(lyr.text && lyr.text.trim());
     els.lyricsStage.classList.toggle('is-cleared', !hasLyricText);
     els.lyricsText.textContent = lyr.text || '';

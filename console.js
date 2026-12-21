@@ -13,12 +13,40 @@
   let lastNonBlackoutMode = 'hero';
 
   const SONGBOOK_KEY = 'yi2026_songbook_v1';
+  const LYRICS_PREFS_KEY = 'yi2026_lyrics_prefs_v1';
   let songs = loadSongbook();
+  let lyricsPrefs = loadLyricsPrefs();
   let songFilter = 'all';
   let selectedSongId = songs[0] ? songs[0].id : null;
   let activeLyricSlideIdx = 0;
-  let lyricsMood = 'dual';
+  let lyricsMood = lyricsPrefs.mood || 'dual';
   let isEditingNewSong = false;
+
+  function loadLyricsPrefs() {
+    try {
+      const raw = localStorage.getItem(LYRICS_PREFS_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        return {
+          position: p.position || 'upper',
+          linesPerScreen: typeof p.linesPerScreen === 'number' ? p.linesPerScreen : 2,
+          mood: p.mood || 'dual',
+          large: Boolean(p.large),
+        };
+      }
+    } catch {
+      // Ignore
+    }
+    return { position: 'upper', linesPerScreen: 2, mood: 'dual', large: false };
+  }
+
+  function saveLyricsPrefs() {
+    try {
+      localStorage.setItem(LYRICS_PREFS_KEY, JSON.stringify(lyricsPrefs));
+    } catch {
+      // Ignore
+    }
+  }
 
   function loadSongbook() {
     try {
@@ -41,12 +69,13 @@
     }
   }
 
-  function parseLyricsToSlides(rawLyrics) {
+  function parseLyricsToSlides(rawLyrics, maxLines = lyricsPrefs.linesPerScreen) {
     const cleaned = (rawLyrics || '').replace(/\r\n/g, '\n').trim();
     if (!cleaned) return [];
     const blocks = cleaned.split(/\n\s*\n+/).map((b) => b.trim()).filter(Boolean);
     let currentSection = '';
     const slides = [];
+    const limit = Number(maxLines) || 0;
 
     for (const block of blocks) {
       const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -67,11 +96,24 @@
       else if (lowerSec.includes('chorus')) kind = 'chorus';
       else if (lowerSec.includes('bridge')) kind = 'bridge';
 
-      slides.push({
-        section,
-        kind,
-        text: lines.join('\n'),
-      });
+      if (limit > 0 && lines.length > limit) {
+        const totalParts = Math.ceil(lines.length / limit);
+        for (let i = 0; i < lines.length; i += limit) {
+          const partNum = Math.floor(i / limit) + 1;
+          const chunk = lines.slice(i, i + limit);
+          slides.push({
+            section: section ? `${section} (${partNum}/${totalParts})` : '',
+            kind,
+            text: chunk.join('\n'),
+          });
+        }
+      } else {
+        slides.push({
+          section,
+          kind,
+          text: lines.join('\n'),
+        });
+      }
     }
     return slides;
   }
@@ -108,6 +150,7 @@
       slideIndex: 0,
       cleared: false,
       large: false,
+      position: 'upper',
     },
     updatedAt: Date.now(),
   };
@@ -200,6 +243,8 @@
     btnLyricsPrev: document.getElementById('btn-lyrics-prev'),
     btnLyricsNext: document.getElementById('btn-lyrics-next'),
     btnLyricsClear: document.getElementById('btn-lyrics-clear'),
+    lyricsPosBtns: Array.from(document.querySelectorAll('[data-lyrics-pos]')),
+    lyricsLinesBtns: Array.from(document.querySelectorAll('[data-lyrics-lines]')),
     lyricsMoodBtns: Array.from(document.querySelectorAll('[data-lyrics-mood]')),
     chkLyricsLarge: document.getElementById('chk-lyrics-large'),
     songEditor: document.getElementById('song-editor'),
@@ -691,7 +736,8 @@
       text: slide.text,
       slideIndex: clamped,
       cleared: false,
-      large: Boolean(els.chkLyricsLarge && els.chkLyricsLarge.checked),
+      large: Boolean(lyricsPrefs.large),
+      position: lyricsPrefs.position || 'upper',
     };
     setMode('lyrics', lyricsMood);
     renderLyricCues();
@@ -984,9 +1030,40 @@
 
     els.btnLyricsClear.addEventListener('click', clearLyricsTextOnly);
 
+    els.lyricsPosBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lyricsPrefs.position = btn.dataset.lyricsPos;
+        saveLyricsPrefs();
+        els.lyricsPosBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (state.lyrics) {
+          state.lyrics.position = lyricsPrefs.position;
+          publishState();
+        }
+      });
+    });
+
+    els.lyricsLinesBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lyricsPrefs.linesPerScreen = Number(btn.dataset.lyricsLines);
+        saveLyricsPrefs();
+        els.lyricsLinesBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderSongList();
+        renderLyricCues();
+        // If currently live on a song, re-sync the current slide with the new line count
+        if (state.mode === 'lyrics' && state.lyrics && !state.lyrics.cleared) {
+          const song = getSelectedSong();
+          if (song && song.id === state.lyrics.songId) {
+            sendLyricSlideLive(song, Math.min(activeLyricSlideIdx, Math.max(0, parseLyricsToSlides(song.lyrics).length - 1)));
+          }
+        }
+      });
+    });
+
     els.lyricsMoodBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         lyricsMood = btn.dataset.lyricsMood;
+        lyricsPrefs.mood = lyricsMood;
+        saveLyricsPrefs();
         els.lyricsMoodBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
         if (state.mode === 'lyrics') {
           state.accent = lyricsMood;
@@ -996,8 +1073,10 @@
     });
 
     els.chkLyricsLarge.addEventListener('change', () => {
+      lyricsPrefs.large = Boolean(els.chkLyricsLarge.checked);
+      saveLyricsPrefs();
       if (state.lyrics) {
-        state.lyrics.large = Boolean(els.chkLyricsLarge.checked);
+        state.lyrics.large = lyricsPrefs.large;
         publishState();
       }
     });
@@ -1281,6 +1360,22 @@
   els.cdUpNext.value = state.countdown.upNext;
   els.cdSub.value = state.countdown.sub;
   els.noticeInput.value = state.noticeText;
+
+  // Restore saved Worship Lyrics layout preferences (default: Upper + 2 Lines)
+  els.lyricsPosBtns.forEach((b) =>
+    b.classList.toggle('is-active', b.dataset.lyricsPos === lyricsPrefs.position)
+  );
+  els.lyricsLinesBtns.forEach((b) =>
+    b.classList.toggle('is-active', Number(b.dataset.lyricsLines) === lyricsPrefs.linesPerScreen)
+  );
+  els.lyricsMoodBtns.forEach((b) =>
+    b.classList.toggle('is-active', b.dataset.lyricsMood === lyricsPrefs.mood)
+  );
+  els.chkLyricsLarge.checked = Boolean(lyricsPrefs.large);
+  if (state.lyrics) {
+    state.lyrics.position = lyricsPrefs.position;
+    state.lyrics.large = lyricsPrefs.large;
+  }
 
   renderSlates();
   renderSongList();
