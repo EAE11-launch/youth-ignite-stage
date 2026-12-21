@@ -74,6 +74,17 @@
       fontScale: 1,
       position: 'upper', // upper | center | lower
     },
+    media: {
+      id: null,
+      kind: null, // 'video' | 'image'
+      name: '',
+      fit: 'contain', // 'contain' | 'cover'
+      loop: false,
+      volume: 1,
+      muted: false,
+      endAction: 'hold', // 'hold' | 'hero' | 'blackout'
+      revision: 0,
+    },
     updatedAt: Date.now(),
   };
 
@@ -81,6 +92,9 @@
   let lastHeroTitleRendered = null;
   let lastQrUrlRendered = null;
   const deckCache = new Map();
+  const mediaCache = new Map();
+  let activeMediaUrl = null;
+  let activeMediaKey = null;
   let activePdfUrl = null;
   let activePdfSlotRev = null;
   let activePdfRenderedKey = null;
@@ -98,6 +112,7 @@
         slate: { ...DEFAULT_STATE.slate, ...(parsed.slate || {}) },
         deck: { ...DEFAULT_STATE.deck, ...(parsed.deck || {}) },
         lyrics: { ...DEFAULT_STATE.lyrics, ...(parsed.lyrics || {}) },
+        media: { ...DEFAULT_STATE.media, ...(parsed.media || {}) },
       };
     } catch {
       return structuredClone(DEFAULT_STATE);
@@ -118,6 +133,7 @@
     ambient: document.getElementById('scene-ambient'),
     deck: document.getElementById('scene-deck'),
     lyrics: document.getElementById('scene-lyrics'),
+    media: document.getElementById('scene-media'),
   };
 
   const els = {
@@ -183,6 +199,8 @@
     lyricsCredit: document.getElementById('lyrics-credit'),
     lyricsSongTitle: document.getElementById('lyrics-song-title'),
     lyricsSongArtist: document.getElementById('lyrics-song-artist'),
+    stageVideo: document.getElementById('stage-video'),
+    stageMediaImg: document.getElementById('stage-media-img'),
   };
 
   function renderQrForUrl(url) {
@@ -408,7 +426,116 @@
     }
   }
 
+  const syncChannel = 'BroadcastChannel' in window ? new BroadcastChannel(CFG.channelName) : null;
+
+  function emitMediaTelemetry(ended = false) {
+    if (isPreview) return; // Only primary LED wall reports playback telemetry
+    const v = els.stageVideo;
+    const payload = {
+      id: state.media ? state.media.id : null,
+      currentTime: v.currentTime || 0,
+      duration: Number.isFinite(v.duration) ? v.duration : 0,
+      paused: v.paused,
+      ended,
+    };
+    const msg = { type: 'MEDIA_PROGRESS', payload };
+    if (syncChannel) syncChannel.postMessage(msg);
+    try {
+      if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*');
+    } catch {}
+  }
+
+  async function renderMediaStage(autoPlay = false) {
+    const m = state.media;
+    if (!m || !m.id) return;
+
+    const key = `${m.id}:${m.revision || 0}`;
+    let item = mediaCache.get(key);
+    if (!item && window.YI_MEDIA) {
+      try {
+        item = await window.YI_MEDIA.getMediaItem(m.id);
+        if (item) mediaCache.set(key, item);
+      } catch {
+        item = null;
+      }
+    }
+    if (!item || !item.blob) return;
+
+    const isFill = m.fit === 'cover';
+    els.stageVideo.classList.toggle('is-fill', isFill);
+    els.stageMediaImg.classList.toggle('is-fill', isFill);
+
+    if (activeMediaKey !== key) {
+      if (activeMediaUrl) URL.revokeObjectURL(activeMediaUrl);
+      activeMediaUrl = URL.createObjectURL(item.blob);
+      activeMediaKey = key;
+
+      if (item.kind === 'video') {
+        els.stageMediaImg.hidden = true;
+        els.stageVideo.hidden = false;
+        els.stageVideo.src = activeMediaUrl;
+        els.stageVideo.load();
+      } else {
+        els.stageVideo.pause();
+        els.stageVideo.hidden = true;
+        els.stageMediaImg.src = activeMediaUrl;
+        els.stageMediaImg.hidden = false;
+      }
+    }
+
+    if (item.kind === 'video') {
+      els.stageVideo.loop = Boolean(m.loop);
+      els.stageVideo.volume = typeof m.volume === 'number' ? Math.max(0, Math.min(1, m.volume)) : 1;
+      // Preview iframe is ALWAYS muted to avoid double-audio echo in the media booth
+      els.stageVideo.muted = isPreview ? true : Boolean(m.muted);
+      if (autoPlay) {
+        els.stageVideo.play().catch(() => {
+          els.stageVideo.muted = true;
+          els.stageVideo.play().catch(() => {});
+        });
+      }
+    }
+  }
+
+  function handleMediaCommand(cmd) {
+    if (!cmd) return;
+    const v = els.stageVideo;
+    if (cmd.action === 'play') {
+      renderMediaStage(true);
+    } else if (cmd.action === 'pause') {
+      v.pause();
+      emitMediaTelemetry(false);
+    } else if (cmd.action === 'restart') {
+      v.currentTime = 0;
+      renderMediaStage(true);
+    } else if (cmd.action === 'seek' && typeof cmd.time === 'number') {
+      if (Number.isFinite(v.duration) && v.duration > 0) {
+        v.currentTime = Math.max(0, Math.min(v.duration, cmd.time));
+        emitMediaTelemetry(false);
+      }
+    }
+  }
+
+  els.stageVideo.addEventListener('timeupdate', () => emitMediaTelemetry(false));
+  els.stageVideo.addEventListener('play', () => emitMediaTelemetry(false));
+  els.stageVideo.addEventListener('pause', () => emitMediaTelemetry(false));
+  els.stageVideo.addEventListener('ended', () => {
+    emitMediaTelemetry(true);
+    if (!isPreview && state.media && !state.media.loop) {
+      if (state.media.endAction === 'hero') {
+        const msg = { type: 'MEDIA_ENDED_ACTION', action: 'hero' };
+        if (syncChannel) syncChannel.postMessage(msg);
+        try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*'); } catch {}
+      } else if (state.media.endAction === 'blackout') {
+        const msg = { type: 'MEDIA_ENDED_ACTION', action: 'blackout' };
+        if (syncChannel) syncChannel.postMessage(msg);
+        try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*'); } catch {}
+      }
+    }
+  });
+
   function applyState(nextState) {
+    const prevMode = state.mode;
     state = {
       ...DEFAULT_STATE,
       ...nextState,
@@ -417,6 +544,7 @@
       slate: { ...DEFAULT_STATE.slate, ...(nextState.slate || {}) },
       deck: { ...DEFAULT_STATE.deck, ...(nextState.deck || {}) },
       lyrics: { ...DEFAULT_STATE.lyrics, ...(nextState.lyrics || {}) },
+      media: { ...DEFAULT_STATE.media, ...(nextState.media || {}) },
     };
 
     // Apply all editable branding, Hero, Scripture, Conversations & QR texts
@@ -528,6 +656,13 @@
       els.lyricsCredit.hidden = true;
     }
 
+    // Update Video / Image Media Stage (pause video cleanly if leaving media mode)
+    if (state.mode === 'media') {
+      renderMediaStage(false);
+    } else if (prevMode === 'media' && !els.stageVideo.paused) {
+      els.stageVideo.pause();
+    }
+
     // Overlays
     els.qrCorner.classList.toggle('is-visible', Boolean(state.showQR));
 
@@ -541,15 +676,20 @@
      SYNC CHANNELS (BroadcastChannel + localStorage + postMessage)
      ======================================================================== */
 
-  if ('BroadcastChannel' in window) {
-    const channel = new BroadcastChannel(CFG.channelName);
-    channel.addEventListener('message', (e) => {
+  if (syncChannel) {
+    syncChannel.addEventListener('message', (e) => {
       if (e.data && e.data.type === 'STAGE_STATE') {
         applyState(e.data.payload);
       } else if (e.data && e.data.type === 'DECK_PAYLOAD' && e.data.payload) {
         const d = e.data.payload;
         deckCache.set(`${d.slotId}:${d.revision || 0}`, d.deck);
         if (state.mode === 'deck') renderDeckSlide();
+      } else if (e.data && e.data.type === 'MEDIA_PAYLOAD' && e.data.payload) {
+        const m = e.data.payload;
+        mediaCache.set(`${m.id}:${m.revision || 0}`, m.item);
+        if (state.mode === 'media') renderMediaStage(Boolean(m.autoPlay));
+      } else if (e.data && e.data.type === 'MEDIA_CMD') {
+        handleMediaCommand(e.data.payload);
       }
     });
   }
@@ -571,6 +711,12 @@
       const d = e.data.payload;
       deckCache.set(`${d.slotId}:${d.revision || 0}`, d.deck);
       if (state.mode === 'deck') renderDeckSlide();
+    } else if (e.data && e.data.type === 'MEDIA_PAYLOAD' && e.data.payload) {
+      const m = e.data.payload;
+      mediaCache.set(`${m.id}:${m.revision || 0}`, m.item);
+      if (state.mode === 'media') renderMediaStage(Boolean(m.autoPlay));
+    } else if (e.data && e.data.type === 'MEDIA_CMD') {
+      handleMediaCommand(e.data.payload);
     }
   });
 

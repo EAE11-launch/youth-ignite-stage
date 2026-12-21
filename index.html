@@ -17,7 +17,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=9" />
+  <link rel="stylesheet" href="console.css?v=10" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -80,6 +80,9 @@
         </button>
         <button type="button" role="tab" class="deck-tab" id="dtab-messages" aria-selected="false" data-panel="panel-messages">
           Message Slides (PDF / PPT)
+        </button>
+        <button type="button" role="tab" class="deck-tab" id="dtab-media" aria-selected="false" data-panel="panel-media">
+          Videos &amp; Media
         </button>
         <button type="button" role="tab" class="deck-tab" id="dtab-countdown" aria-selected="false" data-panel="panel-countdown">
           Countdown &amp; Timers
@@ -335,6 +338,94 @@
         </div>
       </div>
 
+      <!-- PANEL 1C: VIDEOS & IMAGES MEDIA PLAYER -->
+      <div class="tab-panel" id="panel-media" role="tabpanel" aria-labelledby="dtab-media">
+        <div class="media-header">
+          <div>
+            <h2>Videos &amp; Images Library</h2>
+            <p>
+              Upload <strong>MP4 / WEBM / MOV</strong> videos and <strong>PNG / JPG / GIF / WEBP</strong> images — stored offline and ready to play full-screen on the LED wall.
+            </p>
+          </div>
+          <button type="button" class="btn-go" id="btn-upload-any-media">+ Upload Video / Image</button>
+        </div>
+
+        <input
+          type="file"
+          id="media-file-input"
+          accept="video/*,image/*,.mp4,.webm,.mov,.m4v,.png,.jpg,.jpeg,.webp,.gif"
+          multiple
+          hidden
+        />
+
+        <div class="msg-status-banner" id="media-status-banner" hidden></div>
+
+        <!-- Live Media / Video Player Controls Bar -->
+        <div class="media-player-bar" id="media-player-bar" hidden>
+          <div class="mp-top">
+            <div>
+              <span class="field-label" id="mp-kind-label">VIDEO PLAYER</span>
+              <strong id="mp-active-name">—</strong>
+            </div>
+            <div class="mp-transport">
+              <button type="button" class="btn-go btn-sm" id="btn-vid-play">▶ Play</button>
+              <button type="button" class="btn-soft btn-sm" id="btn-vid-pause">⏸ Pause</button>
+              <button type="button" class="btn-soft btn-sm" id="btn-vid-restart">⏮ Restart</button>
+              <button type="button" class="btn-go btn-sm" id="btn-media-golive">Show Live</button>
+            </div>
+          </div>
+
+          <div class="mp-video-controls" id="mp-video-controls">
+            <div class="mp-seek-row">
+              <span class="mp-time" id="mp-time-cur">00:00</span>
+              <input type="range" id="mp-seek" min="0" max="100" step="0.1" value="0" aria-label="Video timeline" />
+              <span class="mp-time" id="mp-time-dur">00:00</span>
+            </div>
+
+            <div class="mp-settings-row">
+              <label class="mp-vol-wrap">
+                <span>Vol</span>
+                <input type="range" id="mp-volume" min="0" max="1" step="0.05" value="1" aria-label="Video volume" />
+              </label>
+              <button type="button" class="mini-chip" id="btn-vid-mute">🔊 Sound On</button>
+              <label class="mp-chk">
+                <input type="checkbox" id="chk-vid-loop" />
+                <span>Loop</span>
+              </label>
+              <label class="mp-select-wrap">
+                <span>On End:</span>
+                <select id="sel-vid-end" aria-label="Action when video finishes">
+                  <option value="hold">Hold Last Frame</option>
+                  <option value="hero">Return to Hero</option>
+                  <option value="blackout">Fade to Blackout</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="mp-fit-row">
+            <span class="opt-label">DISPLAY FIT</span>
+            <div class="mood-toggle">
+              <button type="button" class="mini-chip is-active" data-media-fit="contain">Fit (No Crop)</button>
+              <button type="button" class="mini-chip" data-media-fit="cover">Fill Screen</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div class="media-dropzone" id="media-dropzone">
+          <span>Drop videos (.mp4, .webm, .mov) or images (.png, .jpg, .gif) here — or click <strong>+ Upload Video / Image</strong></span>
+        </div>
+
+        <!-- Official Camp Video / Graphic Slots -->
+        <h3 class="media-subhead">Official Event Video &amp; Graphic Slots</h3>
+        <div class="media-slots-grid" id="media-slots-grid"></div>
+
+        <!-- Extra Uploaded Library -->
+        <h3 class="media-subhead">Additional Uploaded Videos &amp; Images</h3>
+        <div class="media-library-grid" id="media-library-grid"></div>
+      </div>
+
       <!-- PANEL 2: COUNTDOWN & DISCUSSION TIMERS -->
       <div class="tab-panel" id="panel-countdown" role="tabpanel" aria-labelledby="dtab-countdown">
         <div class="timer-console">
@@ -559,7 +650,7 @@
         <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=9"
+            src="stage.html?preview=1&v=10"
             title="Live LED Wall Preview"
             tabindex="-1"
           ></iframe>
@@ -601,8 +692,9 @@
     </aside>
   </main>
 
-  <script src="data.js?v=9"></script>
-  <script src="deckstore.js?v=9"></script>
-  <script src="console.js?v=9"></script>
+  <script src="data.js?v=10"></script>
+  <script src="deckstore.js?v=10"></script>
+  <script src="mediastore.js?v=10"></script>
+  <script src="console.js?v=10"></script>
 </body>
 </html>

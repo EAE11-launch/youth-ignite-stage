@@ -254,7 +254,8 @@ body {
 .stage-body[data-mode='ambient'] .stage-topbar,
 .stage-body[data-mode='blackout'] .stage-topbar,
 .stage-body[data-mode='deck'] .stage-topbar,
-.stage-body[data-mode='lyrics'] .stage-topbar {
+.stage-body[data-mode='lyrics'] .stage-topbar,
+.stage-body[data-mode='media'] .stage-topbar {
   opacity: 0;
   pointer-events: none;
 }
@@ -1308,6 +1309,31 @@ body {
   font-family: var(--font-geo);
   font-size: 0.8cqw;
   color: var(--orange-bright);
+}
+
+/* ==========================================================================
+   MODE 10: FULLSCREEN VIDEO & IMAGE PLAYER
+   ========================================================================== */
+
+.scene--media {
+  padding: 0;
+  background: #000000;
+}
+
+.stage-media-el {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: #000000;
+}
+
+.stage-media-el.is-fill {
+  object-fit: cover;
+}
+
+.stage-media-el[hidden] {
+  display: none !important;
 }
 
 /* ==========================================================================

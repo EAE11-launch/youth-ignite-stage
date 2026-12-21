@@ -256,6 +256,17 @@
       fontScale: 1,
       position: 'upper',
     },
+    media: {
+      id: null,
+      kind: null,
+      name: '',
+      fit: 'contain',
+      loop: false,
+      volume: 1,
+      muted: false,
+      endAction: 'hold',
+      revision: 0,
+    },
     updatedAt: Date.now(),
   };
 
@@ -263,6 +274,10 @@
   let deckSummaries = new Map();
   let activeLoadedDeck = null;
   let pendingUploadSlotId = null;
+  let mediaSummaries = new Map();
+  let activeLoadedMedia = null;
+  let pendingMediaSlotId = null;
+  let isSeekingMedia = false;
 
   function loadState() {
     try {
@@ -276,6 +291,7 @@
         slate: { ...DEFAULT_STATE.slate, ...(parsed.slate || {}) },
         deck: { ...DEFAULT_STATE.deck, ...(parsed.deck || {}) },
         lyrics: { ...DEFAULT_STATE.lyrics, ...(parsed.lyrics || {}) },
+        media: { ...DEFAULT_STATE.media, ...(parsed.media || {}) },
       };
     } catch {
       return structuredClone(DEFAULT_STATE);
@@ -406,6 +422,28 @@
     btnCancelSong: document.getElementById('btn-cancel-song'),
     btnDeleteSong: document.getElementById('btn-delete-song'),
     lyricCuesGrid: document.getElementById('lyric-cues-grid'),
+    btnUploadAnyMedia: document.getElementById('btn-upload-any-media'),
+    mediaFileInput: document.getElementById('media-file-input'),
+    mediaStatusBanner: document.getElementById('media-status-banner'),
+    mediaPlayerBar: document.getElementById('media-player-bar'),
+    mpKindLabel: document.getElementById('mp-kind-label'),
+    mpActiveName: document.getElementById('mp-active-name'),
+    mpVideoControls: document.getElementById('mp-video-controls'),
+    btnVidPlay: document.getElementById('btn-vid-play'),
+    btnVidPause: document.getElementById('btn-vid-pause'),
+    btnVidRestart: document.getElementById('btn-vid-restart'),
+    btnMediaGoLive: document.getElementById('btn-media-golive'),
+    mpTimeCur: document.getElementById('mp-time-cur'),
+    mpTimeDur: document.getElementById('mp-time-dur'),
+    mpSeek: document.getElementById('mp-seek'),
+    mpVolume: document.getElementById('mp-volume'),
+    btnVidMute: document.getElementById('btn-vid-mute'),
+    chkVidLoop: document.getElementById('chk-vid-loop'),
+    selVidEnd: document.getElementById('sel-vid-end'),
+    mediaFitBtns: Array.from(document.querySelectorAll('[data-media-fit]')),
+    mediaDropzone: document.getElementById('media-dropzone'),
+    mediaSlotsGrid: document.getElementById('media-slots-grid'),
+    mediaLibraryGrid: document.getElementById('media-library-grid'),
   };
 
   /* ========================================================================
@@ -1128,6 +1166,272 @@
   }
 
   /* ========================================================================
+     VIDEOS & IMAGES MEDIA LIBRARY + LIVE VIDEO TRANSPORT
+     ======================================================================== */
+
+  function formatMediaTime(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function showMediaStatus(msg, isError = false) {
+    if (!els.mediaStatusBanner) return;
+    if (!msg) {
+      els.mediaStatusBanner.hidden = true;
+      return;
+    }
+    els.mediaStatusBanner.textContent = msg;
+    els.mediaStatusBanner.classList.toggle('is-error', isError);
+    els.mediaStatusBanner.hidden = false;
+  }
+
+  function broadcastMediaPayload(id, item, revision, autoPlay = false) {
+    const packet = { type: 'MEDIA_PAYLOAD', payload: { id, item, revision, autoPlay } };
+    if (channel) channel.postMessage(packet);
+    if (els.previewIframe && els.previewIframe.contentWindow) {
+      els.previewIframe.contentWindow.postMessage(packet, '*');
+    }
+    if (stagePopup && !stagePopup.closed) {
+      stagePopup.postMessage(packet, '*');
+    }
+  }
+
+  function sendMediaCommand(action, extra = {}) {
+    const packet = { type: 'MEDIA_CMD', payload: { action, ...extra } };
+    if (channel) channel.postMessage(packet);
+    if (els.previewIframe && els.previewIframe.contentWindow) {
+      els.previewIframe.contentWindow.postMessage(packet, '*');
+    }
+    if (stagePopup && !stagePopup.closed) {
+      stagePopup.postMessage(packet, '*');
+    }
+  }
+
+  async function refreshMediaLibrary() {
+    if (!window.YI_MEDIA) return;
+    try {
+      const list = await window.YI_MEDIA.getAllMediaSummaries();
+      mediaSummaries = new Map(list.map((m) => [m.id, m]));
+    } catch {
+      mediaSummaries = new Map();
+    }
+    renderMediaGrids();
+  }
+
+  function renderMediaPlayerBar() {
+    if (!activeLoadedMedia) {
+      els.mediaPlayerBar.hidden = true;
+      return;
+    }
+    const m = activeLoadedMedia;
+    const isVideo = m.kind === 'video';
+    els.mediaPlayerBar.hidden = false;
+    els.mpKindLabel.textContent = isVideo ? 'VIDEO PLAYER · LIVE LED CONTROL' : 'IMAGE DISPLAY · FULLSCREEN';
+    els.mpActiveName.textContent = m.name || m.fileName;
+    els.mpVideoControls.hidden = !isVideo;
+    els.btnVidPlay.style.display = isVideo ? 'inline-flex' : 'none';
+    els.btnVidPause.style.display = isVideo ? 'inline-flex' : 'none';
+    els.btnVidRestart.style.display = isVideo ? 'inline-flex' : 'none';
+
+    if (isVideo) {
+      const dur = m.duration || 0;
+      els.mpTimeDur.textContent = formatMediaTime(dur);
+      els.mpSeek.max = String(dur > 0 ? dur : 100);
+      els.mpVolume.value = String(state.media.volume ?? 1);
+      els.chkVidLoop.checked = Boolean(state.media.loop);
+      els.selVidEnd.value = state.media.endAction || 'hold';
+      els.btnVidMute.textContent = state.media.muted ? '🔇 Muted' : '🔊 Sound On';
+      els.btnVidMute.classList.toggle('is-active', Boolean(state.media.muted));
+    }
+
+    const fit = state.media.fit || 'contain';
+    els.mediaFitBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.mediaFit === fit));
+  }
+
+  async function playMediaItemLive(mediaId, autoPlay = true) {
+    if (!window.YI_MEDIA) return;
+    const item = await window.YI_MEDIA.getMediaItem(mediaId);
+    if (!item) return;
+
+    activeLoadedMedia = item;
+    const rev = item.uploadedAt || Date.now();
+    state.media = {
+      ...state.media,
+      id: item.id,
+      kind: item.kind,
+      name: item.name || item.fileName,
+      revision: rev,
+    };
+
+    broadcastMediaPayload(item.id, item, rev, autoPlay);
+    renderMediaPlayerBar();
+    setMode('media', 'dual');
+    if (item.kind === 'video' && autoPlay) {
+      setTimeout(() => sendMediaCommand('play'), 120);
+    }
+    renderMediaGrids();
+  }
+
+  async function handleMediaUpload(fileList, slotId = null) {
+    const files = Array.from(fileList || []);
+    if (!files.length || !window.YI_MEDIA) return;
+
+    try {
+      showMediaStatus(`Saving ${files.length} media file(s) offline...`, false);
+      let lastSaved = null;
+
+      if (slotId) {
+        const slot = (CFG.mediaSlots || []).find((s) => s.id === slotId);
+        lastSaved = await window.YI_MEDIA.ingestMediaFile(files[0], {
+          id: slotId,
+          name: slot ? slot.title : files[0].name,
+          subtitle: slot ? slot.subtitle : '',
+          isSlot: true,
+        });
+      } else {
+        for (const f of files) {
+          lastSaved = await window.YI_MEDIA.ingestMediaFile(f, { isSlot: false });
+        }
+      }
+
+      await refreshMediaLibrary();
+      if (lastSaved) {
+        await playMediaItemLive(lastSaved.id, lastSaved.kind === 'video');
+        showMediaStatus(
+          `Uploaded "${lastSaved.fileName}" (${window.YI_MEDIA.formatBytes(lastSaved.size)}) — saved offline & ready on LED wall!`,
+          false
+        );
+      }
+    } catch (err) {
+      showMediaStatus(err && err.message ? err.message : 'Could not upload media file.', true);
+    }
+  }
+
+  function renderMediaGrids() {
+    if (!els.mediaSlotsGrid || !els.mediaLibraryGrid) return;
+
+    const slots = CFG.mediaSlots || [];
+    const slotIds = new Set(slots.map((s) => s.id));
+
+    els.mediaSlotsGrid.innerHTML = slots
+      .map((slot) => {
+        const item = mediaSummaries.get(slot.id);
+        const isLive = state.mode === 'media' && state.media && state.media.id === slot.id;
+        return `
+          <div class="media-card ${item ? 'is-loaded' : ''} ${isLive ? 'is-live' : ''}" data-media-slot="${slot.id}">
+            <div>
+              <div class="media-thumb-box">
+                ${
+                  item && item.thumbUrl
+                    ? `<img src="${item.thumbUrl}" alt="${escapeText(slot.title)}" />`
+                    : `<span>Drop ${slot.expected === 'video' ? 'MP4 / Video' : 'Image'} here</span>`
+                }
+                <span class="media-kind-badge ${(item ? item.kind : slot.expected) === 'video' ? 'media-kind-badge--video' : ''}">
+                  ${(item ? item.kind : slot.expected).toUpperCase()}
+                </span>
+                ${item && item.kind === 'video' && item.duration ? `<span class="media-dur-badge">${formatMediaTime(item.duration)}</span>` : ''}
+              </div>
+              <div class="ms-day" style="margin-top:8px;">${escapeText(slot.day)}</div>
+              <div class="ms-session">${escapeText(slot.title)}</div>
+              <div class="ms-speaker">${escapeText(slot.subtitle)}</div>
+              ${item ? `<div class="ms-file" title="${escapeText(item.fileName)}">${escapeText(item.fileName)} (${window.YI_MEDIA.formatBytes(item.size)})</div>` : ''}
+            </div>
+            <div class="ms-actions">
+              ${
+                item
+                  ? `<button type="button" class="btn-go" data-play-media="${slot.id}">${item.kind === 'video' ? '▶ Play Live' : 'Show Live'}</button>
+                     <button type="button" class="btn-soft" data-upload-media-slot="${slot.id}">Replace</button>
+                     <button type="button" class="btn-soft" data-del-media="${slot.id}">Clear</button>`
+                  : `<button type="button" class="btn-soft" data-upload-media-slot="${slot.id}">Upload ${slot.expected === 'video' ? 'Video' : 'Image'}</button>`
+              }
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const extras = Array.from(mediaSummaries.values())
+      .filter((m) => !slotIds.has(m.id))
+      .sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+
+    if (!extras.length) {
+      els.mediaLibraryGrid.innerHTML =
+        '<div class="media-empty-note">No extra videos or images uploaded yet. Use <strong>+ Upload Video / Image</strong> above to add unlimited files.</div>';
+    } else {
+      els.mediaLibraryGrid.innerHTML = extras
+        .map((item) => {
+          const isLive = state.mode === 'media' && state.media && state.media.id === item.id;
+          return `
+            <div class="media-card is-loaded ${isLive ? 'is-live' : ''}">
+              <div>
+                <div class="media-thumb-box">
+                  ${item.thumbUrl ? `<img src="${item.thumbUrl}" alt="${escapeText(item.name)}" />` : `<span>${item.kind.toUpperCase()}</span>`}
+                  <span class="media-kind-badge ${item.kind === 'video' ? 'media-kind-badge--video' : ''}">${item.kind.toUpperCase()}</span>
+                  ${item.kind === 'video' && item.duration ? `<span class="media-dur-badge">${formatMediaTime(item.duration)}</span>` : ''}
+                </div>
+                <div class="ms-session" style="margin-top:8px;">${escapeText(item.name)}</div>
+                <div class="ms-file" title="${escapeText(item.fileName)}">${escapeText(item.fileName)} (${window.YI_MEDIA.formatBytes(item.size)})</div>
+              </div>
+              <div class="ms-actions">
+                <button type="button" class="btn-go" data-play-media="${item.id}">${item.kind === 'video' ? '▶ Play Live' : 'Show Live'}</button>
+                <button type="button" class="btn-soft" data-del-media="${item.id}">Delete</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    document.querySelectorAll('[data-upload-media-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pendingMediaSlotId = btn.dataset.uploadMediaSlot;
+        els.mediaFileInput.value = '';
+        els.mediaFileInput.click();
+      });
+    });
+
+    document.querySelectorAll('[data-play-media]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playMediaItemLive(btn.dataset.playMedia, true);
+      });
+    });
+
+    document.querySelectorAll('[data-del-media]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.delMedia;
+        await window.YI_MEDIA.deleteMediaItem(id);
+        if (activeLoadedMedia && activeLoadedMedia.id === id) {
+          activeLoadedMedia = null;
+          renderMediaPlayerBar();
+        }
+        if (state.mode === 'media' && state.media && state.media.id === id) {
+          setMode('hero', 'dual');
+        }
+        await refreshMediaLibrary();
+        showMediaStatus('Media item removed.', false);
+      });
+    });
+
+    els.mediaSlotsGrid.querySelectorAll('[data-media-slot]').forEach((card) => {
+      const sid = card.dataset.mediaSlot;
+      card.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        card.classList.add('is-dragover');
+      });
+      card.addEventListener('dragleave', () => card.classList.remove('is-dragover'));
+      card.addEventListener('drop', (e) => {
+        e.preventDefault();
+        card.classList.remove('is-dragover');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          handleMediaUpload(e.dataTransfer.files, sid);
+        }
+      });
+    });
+  }
+
+  /* ========================================================================
      SYNC CONSOLE UI HIGHLIGHTS
      ======================================================================== */
 
@@ -1163,6 +1467,7 @@
         state.lyrics && state.lyrics.cleared
           ? 'LYRICS CLEARED (MOTION)'
           : `LYRICS: ${(state.lyrics && state.lyrics.songTitle) || 'WORSHIP'}`,
+      media: `${state.media && state.media.kind === 'video' ? 'VIDEO' : 'IMAGE'}: ${(state.media && state.media.name) || 'MEDIA'}`,
       blackout: 'SCREEN BLACKOUT',
     };
     els.modeReadout.textContent = modeLabels[state.mode] || state.mode.toUpperCase();
@@ -1227,13 +1532,123 @@
     });
 
     // Respond immediately when stage popup or preview iframe reports ready (guarantees file:// offline sync)
-    window.addEventListener('message', (e) => {
-      if (e.data && e.data.type === 'STAGE_READY') {
+    const handleStageFeedback = (data) => {
+      if (!data) return;
+      if (data.type === 'STAGE_READY') {
         if (activeLoadedDeck && state.deck && state.deck.slotId === activeLoadedDeck.slotId) {
           broadcastDeckPayload(state.deck.slotId, activeLoadedDeck, state.deck.revision);
         }
+        if (activeLoadedMedia && state.media && state.media.id === activeLoadedMedia.id) {
+          broadcastMediaPayload(state.media.id, activeLoadedMedia, state.media.revision, false);
+        }
         publishState();
+      } else if (data.type === 'MEDIA_PROGRESS' && data.payload) {
+        const p = data.payload;
+        if (!isSeekingMedia && els.mpSeek && p.duration > 0) {
+          els.mpSeek.max = String(p.duration);
+          els.mpSeek.value = String(p.currentTime || 0);
+          els.mpTimeCur.textContent = formatMediaTime(p.currentTime || 0);
+          els.mpTimeDur.textContent = formatMediaTime(p.duration || 0);
+        }
+      } else if (data.type === 'MEDIA_ENDED_ACTION') {
+        if (data.action === 'hero') setMode('hero', 'dual');
+        else if (data.action === 'blackout') setMode('blackout');
       }
+    };
+
+    window.addEventListener('message', (e) => handleStageFeedback(e.data));
+    if (channel) {
+      channel.addEventListener('message', (e) => handleStageFeedback(e.data));
+    }
+
+    // Videos & Images Upload + Player Controls
+    els.btnUploadAnyMedia.addEventListener('click', () => {
+      pendingMediaSlotId = null;
+      els.mediaFileInput.value = '';
+      els.mediaFileInput.click();
+    });
+
+    els.mediaDropzone.addEventListener('click', () => {
+      pendingMediaSlotId = null;
+      els.mediaFileInput.value = '';
+      els.mediaFileInput.click();
+    });
+
+    els.mediaDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      els.mediaDropzone.classList.add('is-dragover');
+    });
+    els.mediaDropzone.addEventListener('dragleave', () => {
+      els.mediaDropzone.classList.remove('is-dragover');
+    });
+    els.mediaDropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      els.mediaDropzone.classList.remove('is-dragover');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        handleMediaUpload(e.dataTransfer.files, null);
+      }
+    });
+
+    els.mediaFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length) {
+        handleMediaUpload(e.target.files, pendingMediaSlotId);
+      }
+    });
+
+    els.btnVidPlay.addEventListener('click', () => {
+      if (!activeLoadedMedia) return;
+      setMode('media', 'dual');
+      sendMediaCommand('play');
+    });
+    els.btnVidPause.addEventListener('click', () => sendMediaCommand('pause'));
+    els.btnVidRestart.addEventListener('click', () => {
+      if (!activeLoadedMedia) return;
+      setMode('media', 'dual');
+      sendMediaCommand('restart');
+    });
+    els.btnMediaGoLive.addEventListener('click', () => {
+      if (!activeLoadedMedia) return;
+      playMediaItemLive(activeLoadedMedia.id, activeLoadedMedia.kind === 'video');
+    });
+
+    els.mpSeek.addEventListener('pointerdown', () => { isSeekingMedia = true; });
+    els.mpSeek.addEventListener('input', () => {
+      els.mpTimeCur.textContent = formatMediaTime(Number(els.mpSeek.value));
+    });
+    els.mpSeek.addEventListener('change', () => {
+      isSeekingMedia = false;
+      sendMediaCommand('seek', { time: Number(els.mpSeek.value) });
+    });
+
+    els.mpVolume.addEventListener('input', () => {
+      state.media.volume = Number(els.mpVolume.value);
+      if (state.media.volume > 0) state.media.muted = false;
+      renderMediaPlayerBar();
+      publishState();
+    });
+
+    els.btnVidMute.addEventListener('click', () => {
+      state.media.muted = !state.media.muted;
+      renderMediaPlayerBar();
+      publishState();
+    });
+
+    els.chkVidLoop.addEventListener('change', () => {
+      state.media.loop = Boolean(els.chkVidLoop.checked);
+      publishState();
+    });
+
+    els.selVidEnd.addEventListener('change', () => {
+      state.media.endAction = els.selVidEnd.value;
+      publishState();
+    });
+
+    els.mediaFitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.media.fit = btn.dataset.mediaFit;
+        renderMediaPlayerBar();
+        publishState();
+      });
     });
 
     // Message Slides File Input & Presenter Controls
@@ -1939,6 +2354,12 @@
   refreshDeckSummaries().then(() => {
     if (state.deck && state.deck.slotId && deckSummaries.has(state.deck.slotId)) {
       selectSlotForPresenter(state.deck.slotId, false);
+    }
+  });
+  refreshMediaLibrary().then(async () => {
+    if (state.media && state.media.id && mediaSummaries.has(state.media.id) && window.YI_MEDIA) {
+      activeLoadedMedia = await window.YI_MEDIA.getMediaItem(state.media.id);
+      renderMediaPlayerBar();
     }
   });
   publishState();
