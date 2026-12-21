@@ -412,12 +412,15 @@
       return;
     }
 
-    if (deck.kind === 'pdf' && deck.pdfBlob) {
+    if (deck.kind === 'pdf' && (deck.pdfUrl || deck.pdfBlob)) {
       const pageNum = idx + 1;
       const renderKey = `${cacheKey}#${pageNum}`;
       if (activePdfSlotRev !== cacheKey) {
-        if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
-        activePdfUrl = URL.createObjectURL(deck.pdfBlob);
+        if (activePdfUrl && activePdfUrl.startsWith('blob:')) URL.revokeObjectURL(activePdfUrl);
+        activePdfUrl =
+          typeof deck.pdfUrl === 'string' && deck.pdfUrl.startsWith('/api/decks/blob/')
+            ? deck.pdfUrl
+            : URL.createObjectURL(deck.pdfBlob);
         activePdfSlotRev = cacheKey;
       }
       if (activePdfRenderedKey !== renderKey) {
@@ -491,15 +494,18 @@
         item = null;
       }
     }
-    if (!item || !item.blob) return;
+    if (!item || (!item.mediaUrl && !item.blob)) return;
 
     const isFill = m.fit === 'cover';
     els.stageVideo.classList.toggle('is-fill', isFill);
     els.stageMediaImg.classList.toggle('is-fill', isFill);
 
     if (activeMediaKey !== key) {
-      if (activeMediaUrl) URL.revokeObjectURL(activeMediaUrl);
-      activeMediaUrl = URL.createObjectURL(item.blob);
+      if (activeMediaUrl && activeMediaUrl.startsWith('blob:')) URL.revokeObjectURL(activeMediaUrl);
+      activeMediaUrl =
+        typeof item.mediaUrl === 'string' && item.mediaUrl.startsWith('/api/media/blob/')
+          ? item.mediaUrl
+          : URL.createObjectURL(item.blob);
       activeMediaKey = key;
 
       if (item.kind === 'video') {
@@ -765,8 +771,24 @@
     // Ignore cross-origin errors
   }
 
-  // Register offline Service Worker when served over HTTPS/HTTP
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // Hydrate last saved stage state from local offline .exe disk storage if available
+  if (window.YI_DESKTOP) {
+    window.YI_DESKTOP.kvGet('stage_state').then((diskState) => {
+      if (diskState && typeof diskState === 'object') {
+        if (!state.updatedAt || (diskState.updatedAt && diskState.updatedAt >= state.updatedAt)) {
+          applyState(diskState);
+        }
+      }
+    });
+  }
+
+  // Register offline Service Worker only on hosted web (not local .exe server)
+  if (
+    'serviceWorker' in navigator &&
+    location.protocol.startsWith('http') &&
+    location.hostname !== '127.0.0.1' &&
+    location.hostname !== 'localhost'
+  ) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 

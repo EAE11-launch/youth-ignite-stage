@@ -102,12 +102,56 @@
   let editingQuestionIdx = null;
   let editingSlotId = null;
 
-  function saveEditableContent() {
+  const pendingKvTimers = new Map();
+  const pendingKvPayloads = new Map();
+  let desktopHydrated = false;
+
+  function persistDesktopKv(key, data, immediate = false) {
+    if (!window.YI_DESKTOP) return;
+    if (!desktopHydrated) return; // Prevent overwriting saved disk files before startup load finishes
+    pendingKvPayloads.set(key, data);
+    if (pendingKvTimers.has(key)) {
+      clearTimeout(pendingKvTimers.get(key));
+      pendingKvTimers.delete(key);
+    }
+    const flush = () => {
+      pendingKvTimers.delete(key);
+      const payload = pendingKvPayloads.get(key);
+      pendingKvPayloads.delete(key);
+      if (payload !== undefined) {
+        window.YI_DESKTOP.kvSet(key, payload);
+      }
+    };
+    if (immediate) {
+      flush();
+    } else {
+      pendingKvTimers.set(key, setTimeout(flush, 140));
+    }
+  }
+
+  function flushAllPendingDesktopKv() {
+    if (!window.YI_DESKTOP || !desktopHydrated) return;
+    for (const [key, timer] of pendingKvTimers.entries()) {
+      clearTimeout(timer);
+      pendingKvTimers.delete(key);
+      const payload = pendingKvPayloads.get(key);
+      pendingKvPayloads.delete(key);
+      if (payload !== undefined) {
+        window.YI_DESKTOP.kvSet(key, payload);
+      }
+    }
+  }
+
+  window.addEventListener('pagehide', flushAllPendingDesktopKv);
+  window.addEventListener('beforeunload', flushAllPendingDesktopKv);
+
+  function saveEditableContent(immediate = false) {
     try {
       localStorage.setItem(CONTENT_KEY, JSON.stringify(content));
     } catch {
       // Ignore storage quota error
     }
+    persistDesktopKv('content', content, immediate);
   }
 
   let songs = loadSongbook();
@@ -142,6 +186,7 @@
     } catch {
       // Ignore
     }
+    persistDesktopKv('lyrics_prefs', lyricsPrefs, true);
   }
 
   function loadSongbook() {
@@ -163,6 +208,7 @@
     } catch {
       // Ignore storage error
     }
+    persistDesktopKv('songbook', songs, true);
   }
 
   const SECTION_HEADER_RE =
@@ -486,6 +532,7 @@
     } catch {
       // Ignore storage quota issues
     }
+    persistDesktopKv('stage_state', state, false);
     const packet = { type: 'STAGE_STATE', payload: state };
     if (channel) channel.postMessage(packet);
     if (els.previewIframe && els.previewIframe.contentWindow) {
@@ -1910,8 +1957,13 @@
       }
     });
 
-    // Register offline Service Worker when served over HTTPS/HTTP
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    // Register offline Service Worker only on hosted web (not local .exe server)
+    if (
+      'serviceWorker' in navigator &&
+      location.protocol.startsWith('http') &&
+      location.hostname !== '127.0.0.1' &&
+      location.hostname !== 'localhost'
+    ) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
@@ -1920,6 +1972,7 @@
       btn.addEventListener('click', () => {
         state.aspectRatio = btn.dataset.aspectBtn === '4:3' ? '4:3' : '16:9';
         publishState();
+        persistDesktopKv('stage_state', state, true);
       });
     });
 
@@ -1990,7 +2043,7 @@
       } else {
         content.slates.unshift(nextObj);
       }
-      saveEditableContent();
+      saveEditableContent(true);
       els.slateEditor.hidden = true;
       renderSlates();
       if (goLive || (state.mode === 'slate' && state.slate && state.slate.id === nextObj.id)) {
@@ -2004,7 +2057,7 @@
     els.btnDeleteSlate.addEventListener('click', () => {
       if (!editingSlateId) return;
       content.slates = content.slates.filter((s) => s.id !== editingSlateId);
-      saveEditableContent();
+      saveEditableContent(true);
       els.slateEditor.hidden = true;
       renderSlates();
     });
@@ -2019,7 +2072,7 @@
       slot.day = els.edSlotDay.value.trim() || slot.day;
       slot.session = els.edSlotSession.value.trim() || slot.session;
       slot.speaker = els.edSlotSpeaker.value.trim();
-      saveEditableContent();
+      saveEditableContent(true);
       els.slotEditor.hidden = true;
       renderMessageSlots();
       renderPresenterBar();
@@ -2060,7 +2113,7 @@
           text,
         };
       }
-      saveEditableContent();
+      saveEditableContent(true);
       els.questionEditor.hidden = true;
       renderQuestions();
       if (goLive || (state.mode === 'question' && state.questionIndex === targetIdx)) {
@@ -2073,7 +2126,7 @@
     els.btnDeleteQ.addEventListener('click', () => {
       if (editingQuestionIdx === null || content.questions.length <= 1) return;
       content.questions.splice(editingQuestionIdx, 1);
-      saveEditableContent();
+      saveEditableContent(true);
       els.questionEditor.hidden = true;
       renderQuestions();
     });
@@ -2188,7 +2241,7 @@
 
     els.btnResetAllText.addEventListener('click', () => {
       content = createDefaultContent();
-      saveEditableContent();
+      saveEditableContent(true);
       syncBrandInputsFromContent();
       renderSlates();
       renderQuestions();
@@ -2206,7 +2259,7 @@
       }
       if (!content.quickNotices.includes(txt)) {
         content.quickNotices.unshift(txt);
-        saveEditableContent();
+        saveEditableContent(true);
         renderQuickNotices();
       }
     });
@@ -2410,46 +2463,128 @@
      INIT
      ======================================================================== */
 
-  els.cdHeading.value = state.countdown.heading;
-  els.cdUpNext.value = state.countdown.upNext;
-  els.cdSub.value = state.countdown.sub;
-  els.noticeInput.value = state.noticeText;
+  function applyPrefsToControls() {
+    els.cdHeading.value = state.countdown.heading;
+    els.cdUpNext.value = state.countdown.upNext;
+    els.cdSub.value = state.countdown.sub;
+    els.noticeInput.value = state.noticeText;
 
-  // Restore saved Worship Lyrics layout preferences (default: Upper + 2 Lines)
-  els.lyricsPosBtns.forEach((b) =>
-    b.classList.toggle('is-active', b.dataset.lyricsPos === lyricsPrefs.position)
-  );
-  els.lyricsLinesBtns.forEach((b) =>
-    b.classList.toggle('is-active', Number(b.dataset.lyricsLines) === lyricsPrefs.linesPerScreen)
-  );
-  els.lyricsMoodBtns.forEach((b) =>
-    b.classList.toggle('is-active', b.dataset.lyricsMood === lyricsPrefs.mood)
-  );
-  els.btnFontReset.textContent = `${Math.round((lyricsPrefs.fontScale || 1) * 100)}%`;
-  if (state.lyrics) {
-    state.lyrics.position = lyricsPrefs.position;
-    state.lyrics.fontScale = lyricsPrefs.fontScale || 1;
+    // Restore saved Worship Lyrics layout preferences (default: Upper + 2 Lines)
+    els.lyricsPosBtns.forEach((b) =>
+      b.classList.toggle('is-active', b.dataset.lyricsPos === lyricsPrefs.position)
+    );
+    els.lyricsLinesBtns.forEach((b) =>
+      b.classList.toggle('is-active', Number(b.dataset.lyricsLines) === lyricsPrefs.linesPerScreen)
+    );
+    els.lyricsMoodBtns.forEach((b) =>
+      b.classList.toggle('is-active', b.dataset.lyricsMood === lyricsPrefs.mood)
+    );
+    els.btnFontReset.textContent = `${Math.round((lyricsPrefs.fontScale || 1) * 100)}%`;
+    if (state.lyrics) {
+      state.lyrics.position = lyricsPrefs.position;
+      state.lyrics.fontScale = lyricsPrefs.fontScale || 1;
+    }
   }
 
-  syncBrandInputsFromContent();
-  renderSlates();
-  renderSongList();
-  renderLyricCues();
-  renderQuestions();
-  renderPresets();
-  bindEvents();
-  refreshDeckSummaries().then(() => {
-    if (state.deck && state.deck.slotId && deckSummaries.has(state.deck.slotId)) {
-      selectSlotForPresenter(state.deck.slotId, false);
+  async function initApp() {
+    applyPrefsToControls();
+    syncBrandInputsFromContent();
+    renderSlates();
+    renderSongList();
+    renderLyricCues();
+    renderQuestions();
+    renderPresets();
+    bindEvents();
+
+    // Hydrate saved songs, texts, preferences, and state from offline .exe disk folder first
+    if (window.YI_DESKTOP) {
+      const info = await window.YI_DESKTOP.checkDesktopMode();
+      if (info.desktop) {
+        const [diskSongs, diskContent, diskPrefs, diskState] = await Promise.all([
+          window.YI_DESKTOP.kvGet('songbook'),
+          window.YI_DESKTOP.kvGet('content'),
+          window.YI_DESKTOP.kvGet('lyrics_prefs'),
+          window.YI_DESKTOP.kvGet('stage_state'),
+        ]);
+
+        if (Array.isArray(diskSongs) && diskSongs.length) {
+          songs = diskSongs;
+          selectedSongId = songs[0].id;
+          try { localStorage.setItem(SONGBOOK_KEY, JSON.stringify(songs)); } catch {}
+        }
+
+        if (diskContent && typeof diskContent === 'object') {
+          const def = createDefaultContent();
+          content = {
+            branding: { ...def.branding, ...(diskContent.branding || {}) },
+            slates: Array.isArray(diskContent.slates) && diskContent.slates.length ? diskContent.slates : def.slates,
+            questions: Array.isArray(diskContent.questions) && diskContent.questions.length ? diskContent.questions : def.questions,
+            messageSlots: Array.isArray(diskContent.messageSlots) && diskContent.messageSlots.length ? diskContent.messageSlots : def.messageSlots,
+            quickNotices: Array.isArray(diskContent.quickNotices) ? diskContent.quickNotices : def.quickNotices,
+          };
+          try { localStorage.setItem(CONTENT_KEY, JSON.stringify(content)); } catch {}
+        }
+
+        if (diskPrefs && typeof diskPrefs === 'object') {
+          lyricsPrefs = {
+            position: diskPrefs.position || 'upper',
+            linesPerScreen: typeof diskPrefs.linesPerScreen === 'number' ? diskPrefs.linesPerScreen : 2,
+            mood: diskPrefs.mood || 'dual',
+            fontScale: typeof diskPrefs.fontScale === 'number' ? Math.max(0.6, Math.min(1.6, diskPrefs.fontScale)) : 1,
+          };
+          lyricsMood = lyricsPrefs.mood || 'dual';
+          try { localStorage.setItem(LYRICS_PREFS_KEY, JSON.stringify(lyricsPrefs)); } catch {}
+        }
+
+        if (diskState && typeof diskState === 'object') {
+          state = {
+            ...DEFAULT_STATE,
+            ...diskState,
+            branding: content.branding,
+            countdown: { ...DEFAULT_STATE.countdown, ...(diskState.countdown || {}) },
+            slate: { ...DEFAULT_STATE.slate, ...(diskState.slate || {}) },
+            deck: { ...DEFAULT_STATE.deck, ...(diskState.deck || {}) },
+            lyrics: { ...DEFAULT_STATE.lyrics, ...(diskState.lyrics || {}) },
+            media: { ...DEFAULT_STATE.media, ...(diskState.media || {}) },
+          };
+          try { localStorage.setItem(CFG.storageKey, JSON.stringify(state)); } catch {}
+        }
+
+        desktopHydrated = true;
+
+        // First-run seed: if disk had no songbook yet, write current songbook/content/prefs to disk right away
+        if (!Array.isArray(diskSongs)) persistDesktopKv('songbook', songs, true);
+        if (!diskContent) persistDesktopKv('content', content, true);
+        if (!diskPrefs) persistDesktopKv('lyrics_prefs', lyricsPrefs, true);
+
+        applyPrefsToControls();
+        syncBrandInputsFromContent();
+        renderSlates();
+        renderSongList();
+        renderLyricCues();
+        renderQuestions();
+        renderPresets();
+      } else {
+        desktopHydrated = true;
+      }
+    } else {
+      desktopHydrated = true;
     }
-  });
-  refreshMediaLibrary().then(async () => {
+
+    await refreshDeckSummaries();
+    if (state.deck && state.deck.slotId && deckSummaries.has(state.deck.slotId)) {
+      await selectSlotForPresenter(state.deck.slotId, false);
+    }
+
+    await refreshMediaLibrary();
     if (state.media && state.media.id && mediaSummaries.has(state.media.id) && window.YI_MEDIA) {
       activeLoadedMedia = await window.YI_MEDIA.getMediaItem(state.media.id);
       renderMediaPlayerBar();
     }
-  });
-  publishState();
 
-  setInterval(updateConsoleTimerReadout, 250);
+    publishState();
+    setInterval(updateConsoleTimerReadout, 250);
+  }
+
+  initApp();
 })();

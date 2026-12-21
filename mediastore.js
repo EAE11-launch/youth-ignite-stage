@@ -23,7 +23,47 @@
     });
   }
 
+  async function isDesktop() {
+    return Boolean(global.YI_DESKTOP && (await global.YI_DESKTOP.isDesktopMode()));
+  }
+
   async function saveMediaItem(item) {
+    if (await isDesktop()) {
+      const safeId = encodeURIComponent(item.id);
+      const mime = item.mimeType || (item.kind === 'video' ? 'video/mp4' : 'image/png');
+      const uploadedAt = item.uploadedAt || Date.now();
+
+      const blobRes = await fetch(`/api/media/blob/${safeId}?mime=${encodeURIComponent(mime)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': mime },
+        body: item.blob,
+      });
+      if (!blobRes.ok) throw new Error('Could not save media file to disk.');
+
+      const mediaUrl = `/api/media/blob/${safeId}?mime=${encodeURIComponent(mime)}&rev=${uploadedAt}`;
+      const meta = {
+        id: item.id,
+        name: item.name,
+        subtitle: item.subtitle || '',
+        kind: item.kind,
+        fileName: item.fileName,
+        mimeType: mime,
+        size: item.size || 0,
+        duration: item.duration || 0,
+        thumbUrl: item.thumbUrl || null,
+        isSlot: Boolean(item.isSlot),
+        uploadedAt,
+        mediaUrl,
+      };
+      const metaRes = await fetch(`/api/media/meta/${safeId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify(meta),
+      });
+      if (!metaRes.ok) throw new Error('Could not save media metadata to disk.');
+      return meta;
+    }
+
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -34,6 +74,17 @@
   }
 
   async function getMediaItem(id) {
+    if (await isDesktop()) {
+      const safeId = encodeURIComponent(id);
+      const res = await fetch(`/api/media/meta/${safeId}`, { cache: 'no-store' });
+      if (!res.ok) return null;
+      const meta = await res.json();
+      if (!meta) return null;
+      const mime = meta.mimeType || (meta.kind === 'video' ? 'video/mp4' : 'image/png');
+      meta.mediaUrl = `/api/media/blob/${safeId}?mime=${encodeURIComponent(mime)}&rev=${meta.uploadedAt || 0}`;
+      return meta;
+    }
+
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
@@ -44,6 +95,25 @@
   }
 
   async function getAllMediaSummaries() {
+    if (await isDesktop()) {
+      const res = await fetch('/api/media', { cache: 'no-store' });
+      if (!res.ok) return [];
+      const arr = await res.json();
+      return (Array.isArray(arr) ? arr : []).map((m) => ({
+        id: m.id,
+        name: m.name,
+        subtitle: m.subtitle || '',
+        kind: m.kind,
+        fileName: m.fileName,
+        mimeType: m.mimeType,
+        size: m.size || 0,
+        duration: m.duration || 0,
+        thumbUrl: m.thumbUrl || null,
+        isSlot: Boolean(m.isSlot),
+        uploadedAt: m.uploadedAt || 0,
+      }));
+    }
+
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
@@ -68,16 +138,12 @@
     });
   }
 
-  async function deleteMediaItem(id) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      // Use readwrite transaction
-      db.close();
-    });
-  }
-
   async function removeMediaItem(id) {
+    if (await isDesktop()) {
+      await fetch(`/api/media/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      return;
+    }
+
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');

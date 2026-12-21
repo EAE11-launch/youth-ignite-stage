@@ -9,6 +9,65 @@
   const DB_NAME = 'yi2026_message_decks_v1';
   const STORE_NAME = 'decks';
 
+  /* ========================================================================
+     SHARED DESKTOP DISK PERSISTENCE BRIDGE (Used when running offline .exe)
+     ======================================================================== */
+
+  let desktopProbePromise = null;
+
+  function checkDesktopMode() {
+    if (desktopProbePromise) return desktopProbePromise;
+    if (location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
+      desktopProbePromise = Promise.resolve({ desktop: false, dataDir: '' });
+      return desktopProbePromise;
+    }
+    desktopProbePromise = fetch('/api/health', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => ({
+        desktop: Boolean(data && data.ok && data.desktop),
+        dataDir: (data && data.dataDir) || '',
+      }))
+      .catch(() => ({ desktop: false, dataDir: '' }));
+    return desktopProbePromise;
+  }
+
+  async function isDesktopMode() {
+    const info = await checkDesktopMode();
+    return info.desktop;
+  }
+
+  async function kvGet(key) {
+    if (!(await isDesktopMode())) return null;
+    try {
+      const res = await fetch('/api/kv/' + encodeURIComponent(key), { cache: 'no-store' });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
+
+  async function kvSet(key, value) {
+    if (!(await isDesktopMode())) return false;
+    try {
+      const res = await fetch('/api/kv/' + encodeURIComponent(key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify(value),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  global.YI_DESKTOP = {
+    checkDesktopMode,
+    isDesktopMode,
+    kvGet,
+    kvSet,
+  };
+
   function openDB() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
@@ -24,6 +83,61 @@
   }
 
   async function saveDeck(deck) {
+    if (await isDesktopMode()) {
+      const safeSlot = encodeURIComponent(deck.slotId);
+      const uploadedAt = deck.uploadedAt || Date.now();
+      if (deck.kind === 'pdf' && deck.pdfBlob) {
+        const blobRes = await fetch(`/api/decks/blob/${safeSlot}?mime=application%2Fpdf`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/pdf' },
+          body: deck.pdfBlob,
+        });
+        if (!blobRes.ok) throw new Error('Could not save PDF file to disk.');
+        const pdfUrl = `/api/decks/blob/${safeSlot}?mime=application%2Fpdf&rev=${uploadedAt}`;
+        const meta = {
+          slotId: deck.slotId,
+          fileName: deck.fileName,
+          kind: 'pdf',
+          slideCount: deck.slideCount || 1,
+          uploadedAt,
+          converter: deck.converter || 'native-pdf',
+          hasBlob: true,
+          pdfUrl,
+        };
+        const metaRes = await fetch(`/api/decks/meta/${safeSlot}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          body: JSON.stringify(meta),
+        });
+        if (!metaRes.ok) throw new Error('Could not save PDF metadata to disk.');
+        return { ...meta, pdfBlob: deck.pdfBlob };
+      }
+
+      const slidesPayload = JSON.stringify({ slides: deck.slides || [] });
+      const blobRes = await fetch(`/api/decks/blob/${safeSlot}?mime=application%2Fjson`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: slidesPayload,
+      });
+      if (!blobRes.ok) throw new Error('Could not save slides to disk.');
+      const meta = {
+        slotId: deck.slotId,
+        fileName: deck.fileName,
+        kind: deck.kind,
+        slideCount: deck.slideCount || (deck.slides ? deck.slides.length : 0),
+        uploadedAt,
+        converter: deck.converter || null,
+        hasSlidesBlob: true,
+      };
+      const metaRes = await fetch(`/api/decks/meta/${safeSlot}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify(meta),
+      });
+      if (!metaRes.ok) throw new Error('Could not save slide deck metadata to disk.');
+      return { ...meta, slides: deck.slides || [] };
+    }
+
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -34,6 +148,26 @@
   }
 
   async function getDeck(slotId) {
+    if (await isDesktopMode()) {
+      const safeSlot = encodeURIComponent(slotId);
+      const metaRes = await fetch(`/api/decks/meta/${safeSlot}`, { cache: 'no-store' });
+      if (!metaRes.ok) return null;
+      const meta = await metaRes.json();
+      if (!meta) return null;
+      if (meta.kind === 'pdf') {
+        meta.pdfUrl = `/api/decks/blob/${safeSlot}?mime=application%2Fpdf&rev=${meta.uploadedAt || 0}`;
+        return meta;
+      }
+      const blobRes = await fetch(`/api/decks/blob/${safeSlot}`, { cache: 'no-store' });
+      if (blobRes.ok) {
+        const data = await blobRes.json();
+        meta.slides = Array.isArray(data && data.slides) ? data.slides : [];
+      } else if (!Array.isArray(meta.slides)) {
+        meta.slides = [];
+      }
+      return meta;
+    }
+
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
@@ -44,6 +178,20 @@
   }
 
   async function getAllDeckSummaries() {
+    if (await isDesktopMode()) {
+      const res = await fetch('/api/decks', { cache: 'no-store' });
+      if (!res.ok) return [];
+      const arr = await res.json();
+      return (Array.isArray(arr) ? arr : []).map((d) => ({
+        slotId: d.slotId,
+        fileName: d.fileName,
+        kind: d.kind,
+        slideCount: d.slideCount || (d.slides ? d.slides.length : 0),
+        uploadedAt: d.uploadedAt,
+        converter: d.converter || null,
+      }));
+    }
+
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
@@ -64,6 +212,11 @@
   }
 
   async function deleteDeck(slotId) {
+    if (await isDesktopMode()) {
+      await fetch(`/api/decks/${encodeURIComponent(slotId)}`, { method: 'DELETE' });
+      return;
+    }
+
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
