@@ -37,6 +37,14 @@
       label: '',
       revision: 0,
     },
+    lyrics: {
+      songTitle: '',
+      songArtist: '',
+      section: '',
+      text: '',
+      cleared: false,
+      large: false,
+    },
     updatedAt: Date.now(),
   };
 
@@ -57,6 +65,7 @@
         countdown: { ...DEFAULT_STATE.countdown, ...(parsed.countdown || {}) },
         slate: { ...DEFAULT_STATE.slate, ...(parsed.slate || {}) },
         deck: { ...DEFAULT_STATE.deck, ...(parsed.deck || {}) },
+        lyrics: { ...DEFAULT_STATE.lyrics, ...(parsed.lyrics || {}) },
       };
     } catch {
       return structuredClone(DEFAULT_STATE);
@@ -76,6 +85,7 @@
     schedule: document.getElementById('scene-schedule'),
     ambient: document.getElementById('scene-ambient'),
     deck: document.getElementById('scene-deck'),
+    lyrics: document.getElementById('scene-lyrics'),
   };
 
   const els = {
@@ -114,6 +124,12 @@
     pptxBullets: document.getElementById('pptx-bullets'),
     pptxMedia: document.getElementById('pptx-media'),
     pptxMediaImg: document.getElementById('pptx-media-img'),
+    lyricsStage: document.getElementById('lyrics-stage'),
+    lyricsSectionTag: document.getElementById('lyrics-section-tag'),
+    lyricsText: document.getElementById('lyrics-text'),
+    lyricsCredit: document.getElementById('lyrics-credit'),
+    lyricsSongTitle: document.getElementById('lyrics-song-title'),
+    lyricsSongArtist: document.getElementById('lyrics-song-artist'),
   };
 
   // Generate crisp, 100% offline scannable SVG QR codes for the live delegate schedule
@@ -322,6 +338,7 @@
       countdown: { ...DEFAULT_STATE.countdown, ...(nextState.countdown || {}) },
       slate: { ...DEFAULT_STATE.slate, ...(nextState.slate || {}) },
       deck: { ...DEFAULT_STATE.deck, ...(nextState.deck || {}) },
+      lyrics: { ...DEFAULT_STATE.lyrics, ...(nextState.lyrics || {}) },
     };
 
     document.body.dataset.mode = state.mode;
@@ -363,6 +380,30 @@
     // Update Message Presentation Deck when entering deck mode
     if (state.mode === 'deck') {
       renderDeckSlide();
+    }
+
+    // Update Worship Lyrics Display
+    const lyr = state.lyrics || {};
+    const hasLyricText = !lyr.cleared && Boolean(lyr.text && lyr.text.trim());
+    els.lyricsStage.classList.toggle('is-cleared', !hasLyricText);
+    els.lyricsText.textContent = lyr.text || '';
+    const lineCount = (lyr.text || '').split('\n').length;
+    els.lyricsText.classList.toggle('is-large', Boolean(lyr.large) && lineCount <= 4);
+    els.lyricsText.classList.toggle('is-dense', lineCount >= 6 || (lyr.text || '').length > 155);
+
+    if (lyr.section && hasLyricText) {
+      els.lyricsSectionTag.textContent = lyr.section;
+      els.lyricsSectionTag.hidden = false;
+    } else {
+      els.lyricsSectionTag.hidden = true;
+    }
+
+    if (lyr.songTitle && hasLyricText) {
+      els.lyricsSongTitle.textContent = lyr.songTitle;
+      els.lyricsSongArtist.textContent = lyr.songArtist || '';
+      els.lyricsCredit.hidden = false;
+    } else {
+      els.lyricsCredit.hidden = true;
     }
 
     // Overlays

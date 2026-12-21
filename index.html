@@ -71,6 +71,9 @@
         <button type="button" role="tab" class="deck-tab is-active" id="dtab-slates" aria-selected="true" data-panel="panel-slates">
           Session Slates
         </button>
+        <button type="button" role="tab" class="deck-tab" id="dtab-lyrics" aria-selected="false" data-panel="panel-lyrics">
+          Worship Lyrics
+        </button>
         <button type="button" role="tab" class="deck-tab" id="dtab-messages" aria-selected="false" data-panel="panel-messages">
           Message Slides (PDF / PPT)
         </button>
@@ -115,6 +118,96 @@
               </select>
               <button type="button" class="btn-go" id="btn-send-custom-slate">Send Custom Slate Live</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 1A: WORSHIP SONG LYRICS PRESENTER -->
+      <div class="tab-panel" id="panel-lyrics" role="tabpanel" aria-labelledby="dtab-lyrics">
+        <div class="lyrics-top-bar">
+          <div>
+            <h2>Worship Song Lyrics</h2>
+            <p>All camp songs are pre-listed below. Paste lyrics once (blank lines = new slide) — saved offline automatically.</p>
+          </div>
+          <div class="lyrics-top-actions">
+            <button type="button" class="btn-go" id="btn-new-song">+ Add Song</button>
+            <button type="button" class="btn-soft" id="btn-export-songs" title="Save all songs to a JSON file">Export</button>
+            <button type="button" class="btn-soft" id="btn-import-songs" title="Load a saved JSON songbook">Import</button>
+            <input type="file" id="import-songs-input" accept=".json" hidden />
+          </div>
+        </div>
+
+        <div class="lyrics-workspace">
+          <!-- Song Library Column -->
+          <div class="song-list-col">
+            <div class="day-filter-row" id="song-day-filters">
+              <button type="button" class="mini-chip is-active" data-song-filter="all">All</button>
+              <button type="button" class="mini-chip" data-song-filter="Day 1">Day 1</button>
+              <button type="button" class="mini-chip" data-song-filter="Day 2">Day 2</button>
+              <button type="button" class="mini-chip" data-song-filter="Day 3">Day 3</button>
+              <button type="button" class="mini-chip" data-song-filter="Custom">Custom</button>
+            </div>
+            <div class="song-list" id="song-list"></div>
+          </div>
+
+          <!-- Active Song Cue Deck & Editor Column -->
+          <div class="song-stage-col">
+            <div class="song-control-bar">
+              <div>
+                <span class="field-label" id="active-song-meta">SELECT A SONG</span>
+                <strong class="active-song-title" id="active-song-title">—</strong>
+              </div>
+              <div class="song-btn-row">
+                <button type="button" class="btn-soft" id="btn-edit-song">Edit / Paste Lyrics</button>
+                <button type="button" class="btn-soft" id="btn-lyrics-prev" title="Arrow Left">←</button>
+                <button type="button" class="btn-soft" id="btn-lyrics-next" title="Arrow Right">→</button>
+                <button type="button" class="btn-soft" id="btn-lyrics-clear" title="Clear text but keep motion (Shortcut: C)">
+                  Clear Text <kbd>C</kbd>
+                </button>
+              </div>
+            </div>
+
+            <div class="lyrics-options-bar">
+              <div class="mood-toggle">
+                <button type="button" class="mini-chip is-active" data-lyrics-mood="dual">Praise Glow</button>
+                <button type="button" class="mini-chip" data-lyrics-mood="soaking">Soaking Calm</button>
+              </div>
+              <label class="large-toggle">
+                <input type="checkbox" id="chk-lyrics-large" />
+                <span>Large Stage Font</span>
+              </label>
+            </div>
+
+            <!-- Inline Song & Lyrics Editor -->
+            <div class="song-editor" id="song-editor" hidden>
+              <div class="editor-grid">
+                <input type="text" id="ed-song-title" placeholder="Song Title (e.g. Tribes)" />
+                <input type="text" id="ed-song-artist" placeholder="Artist / Worship Team" />
+                <select id="ed-song-day" aria-label="Camp Day">
+                  <option value="Day 1">Day 1</option>
+                  <option value="Day 1 & 2">Day 1 &amp; 2</option>
+                  <option value="Day 2">Day 2</option>
+                  <option value="Day 3">Day 3</option>
+                  <option value="Custom">Custom</option>
+                </select>
+              </div>
+              <label class="editor-textarea-label">
+                <span>Paste lyrics below — leave a blank line between slides. Optional labels: <code>[Verse 1]</code>, <code>[Chorus]</code>, <code>[Bridge]</code></span>
+                <textarea
+                  id="ed-song-lyrics"
+                  rows="10"
+                  placeholder="[Verse 1]&#10;Line 1 of verse&#10;Line 2 of verse&#10;&#10;[Chorus]&#10;Line 1 of chorus&#10;Line 2 of chorus"
+                ></textarea>
+              </label>
+              <div class="editor-actions">
+                <button type="button" class="btn-go" id="btn-save-song">Save Song &amp; Build Slides</button>
+                <button type="button" class="btn-soft" id="btn-cancel-song">Cancel</button>
+                <button type="button" class="btn-soft btn-danger-soft" id="btn-delete-song">Delete Song</button>
+              </div>
+            </div>
+
+            <!-- Clickable ProPresenter-Style Lyric Slide Cards -->
+            <div class="lyric-cues-grid" id="lyric-cues-grid"></div>
           </div>
         </div>
       </div>

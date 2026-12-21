@@ -471,6 +471,341 @@ select:focus {
 }
 
 /* ==========================================================================
+   PANEL 1A: WORSHIP SONG LYRICS PRESENTER
+   ========================================================================== */
+
+.lyrics-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.lyrics-top-bar h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 25px;
+  letter-spacing: 0.02em;
+}
+
+.lyrics-top-bar p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.lyrics-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.lyrics-workspace {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.song-list-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.song-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 520px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.song-row-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: #ffffff;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.song-row-btn:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.song-row-btn.is-selected {
+  border-color: var(--cyan-core);
+  background: linear-gradient(115deg, rgba(8, 196, 232, 0.14), rgba(16, 22, 31, 0.92));
+}
+
+.song-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px;
+}
+
+.song-row-day {
+  font-family: var(--font-geo);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--orange-bright);
+  text-transform: uppercase;
+}
+
+.song-row-count {
+  font-family: var(--font-geo);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.song-row-count.has-lyrics {
+  color: var(--cyan-bright);
+}
+
+.song-row-title {
+  font-family: var(--font-geo);
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.song-row-artist {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.song-stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.song-control-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(8, 13, 20, 0.85);
+  border: 1px solid var(--border-subtle);
+}
+
+.active-song-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.05;
+  color: #ffffff;
+}
+
+.song-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lyrics-options-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mood-toggle {
+  display: flex;
+  gap: 6px;
+}
+
+.large-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.song-editor {
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(6, 10, 16, 0.92);
+  border: 1px solid rgba(8, 196, 232, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.song-editor[hidden] {
+  display: none !important;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 0.7fr;
+  gap: 8px;
+}
+
+.editor-textarea-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.editor-textarea-label code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--cyan-bright);
+}
+
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--bg-input);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+
+textarea:focus {
+  border-color: var(--cyan-core);
+  box-shadow: 0 0 0 3px rgba(8, 196, 232, 0.15);
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-danger-soft {
+  margin-left: auto;
+  border-color: rgba(255, 59, 59, 0.4);
+  color: #ffa5a5;
+}
+
+.btn-danger-soft:hover {
+  background: rgba(255, 59, 59, 0.18);
+}
+
+.lyric-cues-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 9px;
+}
+
+.lyric-cue-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 6px;
+  padding: 12px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid rgba(255, 255, 255, 0.25);
+  background: var(--bg-card);
+  color: #ffffff;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.lyric-cue-card[data-kind='chorus'] {
+  border-top-color: var(--orange-core);
+}
+
+.lyric-cue-card[data-kind='bridge'] {
+  border-top-color: var(--cyan-core);
+}
+
+.lyric-cue-card[data-kind='pre'] {
+  border-top-color: #ffba66;
+}
+
+.lyric-cue-card:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-2px);
+}
+
+.lyric-cue-card.is-live {
+  border-color: var(--orange-core);
+  box-shadow: 0 0 0 1px var(--orange-core), 0 8px 20px rgba(255, 107, 26, 0.22);
+  background: linear-gradient(140deg, rgba(255, 107, 26, 0.16), rgba(16, 22, 31, 0.94));
+}
+
+.lc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-family: var(--font-geo);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cyan-bright);
+}
+
+.lyric-cue-card[data-kind='chorus'] .lc-head {
+  color: var(--orange-bright);
+}
+
+.lc-body {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #edf3fb;
+  white-space: pre-line;
+}
+
+.empty-lyrics-card {
+  grid-column: 1 / -1;
+  padding: 28px 20px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  background: rgba(8, 12, 18, 0.6);
+  text-align: center;
+}
+
+.empty-lyrics-card p {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+@media (max-width: 780px) {
+  .lyrics-workspace,
+  .editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
    PANEL 1B: MESSAGE SLIDES (PDF / PPTX / SLIDE IMAGES)
    ========================================================================== */
 

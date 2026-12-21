@@ -231,7 +231,8 @@ body {
 
 .stage-body[data-mode='ambient'] .stage-topbar,
 .stage-body[data-mode='blackout'] .stage-topbar,
-.stage-body[data-mode='deck'] .stage-topbar {
+.stage-body[data-mode='deck'] .stage-topbar,
+.stage-body[data-mode='lyrics'] .stage-topbar {
   opacity: 0;
   pointer-events: none;
 }
@@ -1156,6 +1157,103 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 1.8vh 4vw rgba(0, 0, 0, 0.65);
   object-fit: contain;
+}
+
+/* ==========================================================================
+   MODE 9: WORSHIP SONG LYRICS OVER LIVE MOTION BACKDROP
+   ========================================================================== */
+
+.scene--lyrics {
+  padding: 9vh 7vw;
+  background: radial-gradient(ellipse 75% 65% at 50% 50%, rgba(4, 7, 12, 0.56) 0%, rgba(4, 7, 12, 0.14) 72%, transparent 100%);
+}
+
+.lyrics-stage {
+  width: 100%;
+  max-width: 84vw;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 0.35s ease, transform 0.35s var(--ease-cinematic);
+}
+
+.lyrics-stage.is-cleared {
+  opacity: 0;
+  transform: scale(0.98);
+}
+
+.lyrics-section-tag {
+  margin-bottom: 2.2vh;
+  padding: 0.55vh 1.4vw;
+  border-radius: 999px;
+  background: rgba(8, 13, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: var(--font-geo);
+  font-size: 0.95vw;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--cyan-bright);
+}
+
+.lyrics-section-tag[hidden],
+.lyrics-credit[hidden] {
+  display: none !important;
+}
+
+.lyrics-text {
+  font-family: var(--font-geo);
+  font-size: clamp(2rem, 4.35vw, 5vw);
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: 0.015em;
+  color: #ffffff;
+  white-space: pre-line;
+  text-shadow:
+    0 4px 28px rgba(0, 0, 0, 0.92),
+    0 2px 10px rgba(0, 0, 0, 0.85),
+    0 0 32px rgba(0, 0, 0, 0.55);
+}
+
+.lyrics-text.is-large {
+  font-size: clamp(2.4rem, 5.2vw, 6vw);
+  line-height: 1.22;
+}
+
+.lyrics-text.is-dense {
+  font-size: clamp(1.6rem, 3.3vw, 3.8vw);
+  line-height: 1.32;
+}
+
+.lyrics-credit {
+  position: fixed;
+  left: 3.6vw;
+  bottom: 3.4vh;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2vh;
+  opacity: 0.72;
+  transition: opacity 0.35s ease;
+}
+
+.stage-body.has-notice .lyrics-credit {
+  bottom: 13.5vh;
+}
+
+.lyrics-credit strong {
+  font-family: var(--font-geo);
+  font-size: 0.95vw;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.lyrics-credit span {
+  font-family: var(--font-geo);
+  font-size: 0.8vw;
+  color: var(--orange-bright);
 }
 
 /* ==========================================================================

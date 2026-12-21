@@ -12,6 +12,70 @@
   let activeSlateFilter = 'all';
   let lastNonBlackoutMode = 'hero';
 
+  const SONGBOOK_KEY = 'yi2026_songbook_v1';
+  let songs = loadSongbook();
+  let songFilter = 'all';
+  let selectedSongId = songs[0] ? songs[0].id : null;
+  let activeLyricSlideIdx = 0;
+  let lyricsMood = 'dual';
+  let isEditingNewSong = false;
+
+  function loadSongbook() {
+    try {
+      const raw = localStorage.getItem(SONGBOOK_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch {
+      // Fall back to default camp song list
+    }
+    return structuredClone(CFG.defaultSongs || []);
+  }
+
+  function saveSongbook() {
+    try {
+      localStorage.setItem(SONGBOOK_KEY, JSON.stringify(songs));
+    } catch {
+      // Ignore storage error
+    }
+  }
+
+  function parseLyricsToSlides(rawLyrics) {
+    const cleaned = (rawLyrics || '').replace(/\r\n/g, '\n').trim();
+    if (!cleaned) return [];
+    const blocks = cleaned.split(/\n\s*\n+/).map((b) => b.trim()).filter(Boolean);
+    let currentSection = '';
+    const slides = [];
+
+    for (const block of blocks) {
+      const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+      if (!lines.length) continue;
+
+      let section = currentSection;
+      const firstMatch = lines[0].match(/^\[([^\]]+)\]$/);
+      if (firstMatch) {
+        section = firstMatch[1].trim();
+        currentSection = section;
+        lines.shift();
+      }
+      if (!lines.length) continue;
+
+      const lowerSec = section.toLowerCase();
+      let kind = 'verse';
+      if (lowerSec.includes('pre')) kind = 'pre';
+      else if (lowerSec.includes('chorus')) kind = 'chorus';
+      else if (lowerSec.includes('bridge')) kind = 'bridge';
+
+      slides.push({
+        section,
+        kind,
+        text: lines.join('\n'),
+      });
+    }
+    return slides;
+  }
+
   const DEFAULT_STATE = {
     mode: 'hero',
     accent: 'dual',
@@ -35,6 +99,16 @@
       label: '',
       revision: 0,
     },
+    lyrics: {
+      songId: null,
+      songTitle: '',
+      songArtist: '',
+      section: '',
+      text: '',
+      slideIndex: 0,
+      cleared: false,
+      large: false,
+    },
     updatedAt: Date.now(),
   };
 
@@ -54,6 +128,7 @@
         countdown: { ...DEFAULT_STATE.countdown, ...(parsed.countdown || {}) },
         slate: { ...DEFAULT_STATE.slate, ...(parsed.slate || {}) },
         deck: { ...DEFAULT_STATE.deck, ...(parsed.deck || {}) },
+        lyrics: { ...DEFAULT_STATE.lyrics, ...(parsed.lyrics || {}) },
       };
     } catch {
       return structuredClone(DEFAULT_STATE);
@@ -113,6 +188,29 @@
     slideJumpInput: document.getElementById('slide-jump-input'),
     slideTotalLabel: document.getElementById('slide-total-label'),
     thumbStrip: document.getElementById('thumb-strip'),
+    songFilters: Array.from(document.querySelectorAll('[data-song-filter]')),
+    songList: document.getElementById('song-list'),
+    activeSongMeta: document.getElementById('active-song-meta'),
+    activeSongTitle: document.getElementById('active-song-title'),
+    btnNewSong: document.getElementById('btn-new-song'),
+    btnExportSongs: document.getElementById('btn-export-songs'),
+    btnImportSongs: document.getElementById('btn-import-songs'),
+    importSongsInput: document.getElementById('import-songs-input'),
+    btnEditSong: document.getElementById('btn-edit-song'),
+    btnLyricsPrev: document.getElementById('btn-lyrics-prev'),
+    btnLyricsNext: document.getElementById('btn-lyrics-next'),
+    btnLyricsClear: document.getElementById('btn-lyrics-clear'),
+    lyricsMoodBtns: Array.from(document.querySelectorAll('[data-lyrics-mood]')),
+    chkLyricsLarge: document.getElementById('chk-lyrics-large'),
+    songEditor: document.getElementById('song-editor'),
+    edSongTitle: document.getElementById('ed-song-title'),
+    edSongArtist: document.getElementById('ed-song-artist'),
+    edSongDay: document.getElementById('ed-song-day'),
+    edSongLyrics: document.getElementById('ed-song-lyrics'),
+    btnSaveSong: document.getElementById('btn-save-song'),
+    btnCancelSong: document.getElementById('btn-cancel-song'),
+    btnDeleteSong: document.getElementById('btn-delete-song'),
+    lyricCuesGrid: document.getElementById('lyric-cues-grid'),
   };
 
   /* ========================================================================
@@ -527,6 +625,163 @@
   }
 
   /* ========================================================================
+     WORSHIP SONG LYRICS LIBRARY & CUE CONTROLLER
+     ======================================================================== */
+
+  function getSelectedSong() {
+    return songs.find((s) => s.id === selectedSongId) || songs[0] || null;
+  }
+
+  function escapeText(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function renderSongList() {
+    if (!els.songList) return;
+    const filtered =
+      songFilter === 'all'
+        ? songs
+        : songs.filter((s) => (s.day || '').includes(songFilter));
+
+    els.songList.innerHTML = filtered
+      .map((s) => {
+        const slides = parseLyricsToSlides(s.lyrics);
+        const selected = s.id === selectedSongId;
+        return `
+          <button type="button" class="song-row-btn ${selected ? 'is-selected' : ''}" data-song-id="${s.id}">
+            <span class="song-row-top">
+              <span class="song-row-day">${escapeText(s.day || 'Camp')}</span>
+              <span class="song-row-count ${slides.length ? 'has-lyrics' : ''}">
+                ${slides.length ? `${slides.length} slides` : 'Add lyrics'}
+              </span>
+            </span>
+            <strong class="song-row-title">${escapeText(s.title)}</strong>
+            <span class="song-row-artist">${escapeText(s.artist || '')}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    els.songList.querySelectorAll('.song-row-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedSongId = btn.dataset.songId;
+        isEditingNewSong = false;
+        els.songEditor.hidden = true;
+        renderSongList();
+        renderLyricCues();
+      });
+    });
+  }
+
+  function sendLyricSlideLive(song, slideIdx) {
+    const slides = parseLyricsToSlides(song.lyrics);
+    if (!slides.length) return;
+    const clamped = Math.max(0, Math.min(slides.length - 1, slideIdx));
+    activeLyricSlideIdx = clamped;
+    const slide = slides[clamped];
+
+    state.lyrics = {
+      songId: song.id,
+      songTitle: song.title,
+      songArtist: song.artist || '',
+      section: slide.section || '',
+      text: slide.text,
+      slideIndex: clamped,
+      cleared: false,
+      large: Boolean(els.chkLyricsLarge && els.chkLyricsLarge.checked),
+    };
+    setMode('lyrics', lyricsMood);
+    renderLyricCues();
+  }
+
+  function clearLyricsTextOnly() {
+    state.lyrics = {
+      ...(state.lyrics || {}),
+      cleared: true,
+    };
+    setMode('lyrics', lyricsMood);
+    renderLyricCues();
+  }
+
+  function renderLyricCues() {
+    const song = getSelectedSong();
+    if (!song) {
+      els.activeSongMeta.textContent = 'NO SONG SELECTED';
+      els.activeSongTitle.textContent = 'Click + Add Song';
+      els.lyricCuesGrid.innerHTML = '';
+      return;
+    }
+
+    selectedSongId = song.id;
+    els.activeSongMeta.textContent = `${song.day || 'WORSHIP'} · ${song.artist || 'YOUTH IGNITE 2026'}`;
+    els.activeSongTitle.textContent = song.title;
+
+    const slides = parseLyricsToSlides(song.lyrics);
+    if (!slides.length) {
+      els.lyricCuesGrid.innerHTML = `
+        <div class="empty-lyrics-card">
+          <p>No lyrics added yet for <strong>${escapeText(song.title)}</strong>.</p>
+          <button type="button" class="btn-go" id="btn-empty-paste">Paste Lyrics Now</button>
+        </div>
+      `;
+      const pasteBtn = document.getElementById('btn-empty-paste');
+      if (pasteBtn) pasteBtn.addEventListener('click', () => openSongEditor(false));
+      return;
+    }
+
+    els.lyricCuesGrid.innerHTML = slides
+      .map((sl, idx) => {
+        const isLive =
+          state.mode === 'lyrics' &&
+          state.lyrics &&
+          !state.lyrics.cleared &&
+          state.lyrics.songId === song.id &&
+          state.lyrics.slideIndex === idx;
+
+        return `
+          <button type="button" class="lyric-cue-card ${isLive ? 'is-live' : ''}" data-kind="${sl.kind}" data-lyric-idx="${idx}">
+            <span class="lc-head">
+              <span>${escapeText(sl.section || `Slide ${idx + 1}`)}</span>
+              <span>#${idx + 1}</span>
+            </span>
+            <span class="lc-body">${escapeText(sl.text)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    els.lyricCuesGrid.querySelectorAll('.lyric-cue-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sendLyricSlideLive(song, Number(btn.dataset.lyricIdx));
+      });
+    });
+  }
+
+  function openSongEditor(asNew) {
+    isEditingNewSong = Boolean(asNew);
+    if (isEditingNewSong) {
+      els.edSongTitle.value = '';
+      els.edSongArtist.value = '';
+      els.edSongDay.value = 'Custom';
+      els.edSongLyrics.value = '';
+      els.btnDeleteSong.style.display = 'none';
+    } else {
+      const song = getSelectedSong();
+      if (!song) return;
+      els.edSongTitle.value = song.title || '';
+      els.edSongArtist.value = song.artist || '';
+      els.edSongDay.value = song.day || 'Day 1';
+      els.edSongLyrics.value = song.lyrics || '';
+      els.btnDeleteSong.style.display = 'inline-flex';
+    }
+    els.songEditor.hidden = false;
+    els.edSongLyrics.focus();
+  }
+
+  /* ========================================================================
      SYNC CONSOLE UI HIGHLIGHTS
      ======================================================================== */
 
@@ -550,6 +805,10 @@
       schedule: 'LIVE SCHEDULE RADAR',
       ambient: state.accent === 'soaking' ? 'SOAKING MOTION' : 'WORSHIP MOTION',
       deck: `SLIDES: ${(state.deck && state.deck.label) || 'PRESENTATION'} (#${(state.deck ? state.deck.slideIndex : 0) + 1})`,
+      lyrics:
+        state.lyrics && state.lyrics.cleared
+          ? 'LYRICS CLEARED (MOTION)'
+          : `LYRICS: ${(state.lyrics && state.lyrics.songTitle) || 'WORSHIP'}`,
       blackout: 'SCREEN BLACKOUT',
     };
     els.modeReadout.textContent = modeLabels[state.mode] || state.mode.toUpperCase();
@@ -649,6 +908,129 @@
       const page = Number(els.slideJumpInput.value);
       if (Number.isFinite(page) && page >= 1) {
         goToSlide(page - 1, true);
+      }
+    });
+
+    // Worship Lyrics Controls & Editor
+    els.songFilters.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        songFilter = chip.dataset.songFilter;
+        els.songFilters.forEach((c) => c.classList.toggle('is-active', c === chip));
+        renderSongList();
+      });
+    });
+
+    els.btnNewSong.addEventListener('click', () => openSongEditor(true));
+    els.btnEditSong.addEventListener('click', () => openSongEditor(false));
+    els.btnCancelSong.addEventListener('click', () => {
+      els.songEditor.hidden = true;
+    });
+
+    els.btnSaveSong.addEventListener('click', () => {
+      const title = els.edSongTitle.value.trim();
+      if (!title) {
+        els.edSongTitle.focus();
+        return;
+      }
+      const artist = els.edSongArtist.value.trim();
+      const day = els.edSongDay.value;
+      const lyrics = els.edSongLyrics.value;
+
+      if (isEditingNewSong) {
+        const newSong = {
+          id: 'song-custom-' + Date.now(),
+          day,
+          title,
+          artist,
+          lyrics,
+        };
+        songs.unshift(newSong);
+        selectedSongId = newSong.id;
+      } else {
+        const cur = getSelectedSong();
+        if (cur) {
+          cur.title = title;
+          cur.artist = artist;
+          cur.day = day;
+          cur.lyrics = lyrics;
+        }
+      }
+      saveSongbook();
+      els.songEditor.hidden = true;
+      renderSongList();
+      renderLyricCues();
+    });
+
+    els.btnDeleteSong.addEventListener('click', () => {
+      const cur = getSelectedSong();
+      if (!cur) return;
+      songs = songs.filter((s) => s.id !== cur.id);
+      selectedSongId = songs[0] ? songs[0].id : null;
+      saveSongbook();
+      els.songEditor.hidden = true;
+      renderSongList();
+      renderLyricCues();
+    });
+
+    els.btnLyricsPrev.addEventListener('click', () => {
+      const song = getSelectedSong();
+      if (song) sendLyricSlideLive(song, activeLyricSlideIdx - 1);
+    });
+
+    els.btnLyricsNext.addEventListener('click', () => {
+      const song = getSelectedSong();
+      if (song) sendLyricSlideLive(song, activeLyricSlideIdx + 1);
+    });
+
+    els.btnLyricsClear.addEventListener('click', clearLyricsTextOnly);
+
+    els.lyricsMoodBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lyricsMood = btn.dataset.lyricsMood;
+        els.lyricsMoodBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (state.mode === 'lyrics') {
+          state.accent = lyricsMood;
+          publishState();
+        }
+      });
+    });
+
+    els.chkLyricsLarge.addEventListener('change', () => {
+      if (state.lyrics) {
+        state.lyrics.large = Boolean(els.chkLyricsLarge.checked);
+        publishState();
+      }
+    });
+
+    els.btnExportSongs.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(songs, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'YouthIgnite2026-Songbook.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    els.btnImportSongs.addEventListener('click', () => {
+      els.importSongsInput.value = '';
+      els.importSongsInput.click();
+    });
+
+    els.importSongsInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (Array.isArray(parsed) && parsed.length) {
+          songs = parsed;
+          selectedSongId = songs[0].id;
+          saveSongbook();
+          renderSongList();
+          renderLyricCues();
+        }
+      } catch {
+        // Ignore invalid JSON file
       }
     });
 
@@ -860,6 +1242,24 @@
           return;
         }
       }
+      if (state.mode === 'lyrics') {
+        const song = getSelectedSong();
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+          e.preventDefault();
+          if (song) sendLyricSlideLive(song, activeLyricSlideIdx + 1);
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          if (song) sendLyricSlideLive(song, activeLyricSlideIdx - 1);
+          return;
+        }
+        if (key === 'c') {
+          e.preventDefault();
+          clearLyricsTextOnly();
+          return;
+        }
+      }
       if (key === 'l') {
         setMode('hero', 'dual');
       } else if (key === 'b') {
@@ -883,6 +1283,8 @@
   els.noticeInput.value = state.noticeText;
 
   renderSlates();
+  renderSongList();
+  renderLyricCues();
   renderQuestions();
   renderPresets();
   bindEvents();

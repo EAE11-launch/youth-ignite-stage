@@ -61,6 +61,30 @@ window.YI_STAGE_CONFIG = {
     { id: 'msg-extra', day: 'Any Day', session: 'Extra / Guest Message Deck', speaker: 'Announcements, Lyrics or Guest Speaker' },
   ],
 
+  defaultSongs: [
+    {
+      id: 'song-apostles-creed',
+      day: 'Day 1',
+      title: "The Apostle's Creed",
+      artist: 'Opening Worship · Zoey',
+      lyrics:
+        "[Opening Declaration]\nI believe in God, the Father Almighty,\nCreator of heaven and earth.\n\n[Declaration]\nI believe in Jesus Christ,\nHis only Son, our Lord.\n\n[Declaration]\nI believe in the Holy Spirit,\nthe communion of saints,\nthe forgiveness of sins,\nand the life everlasting. Amen.",
+    },
+    { id: 'song-king-of-kings', day: 'Day 1', title: 'King of Kings / O Come Let Us Adore Him', artist: 'Response Song', lyrics: '' },
+    { id: 'song-tribes', day: 'Day 1', title: 'Tribes', artist: 'Victory Worship', lyrics: '' },
+    { id: 'song-king-in-room', day: 'Day 1', title: 'The King is in the Room', artist: 'Phil Wickham', lyrics: '' },
+    { id: 'song-thank-god', day: 'Day 1', title: 'Thank God I Am Free', artist: 'Elevation Rhythm', lyrics: '' },
+    { id: 'song-lion-lamb', day: 'Day 1', title: 'Lion and the Lamb', artist: 'Worship Initiative, Shane & Shane', lyrics: '' },
+    { id: 'song-mercy', day: 'Day 1', title: 'MERCY', artist: 'Night 1 Worship', lyrics: '' },
+    { id: 'song-glorious-joy', day: 'Day 1', title: 'Glorious / The Joy', artist: 'Night 1 Praise', lyrics: '' },
+    { id: 'song-perfect-love', day: 'Day 1', title: 'The Perfect Love of Jesus', artist: 'Night 1 Praise', lyrics: '' },
+    { id: 'song-all-because', day: 'Day 1 & 2', title: 'All Because of Jesus', artist: 'Charity Gayle', lyrics: '' },
+    { id: 'song-beautiful', day: 'Day 1 & 2', title: 'You Make Everything Beautiful', artist: 'Rebecca St. James', lyrics: '' },
+    { id: 'song-goodbye-yesterday', day: 'Day 2', title: 'Goodbye Yesterday with Washed', artist: 'Night 2 Praise', lyrics: '' },
+    { id: 'song-10000-reasons', day: 'Day 3', title: '10,000 Reasons (Reggae Version)', artist: 'Day 3 Morning Worship', lyrics: '' },
+    { id: 'song-i-believe', day: 'Day 3', title: 'I BELIEVE', artist: 'Charity Gayle · Song of Faith', lyrics: '' },
+  ],
+
   slates: [
     // DAY 1 — DEC 28
     {
