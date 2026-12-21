@@ -17,7 +17,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=7" />
+  <link rel="stylesheet" href="console.css?v=8" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -40,6 +40,10 @@
     </div>
 
     <div class="master-controls">
+      <div class="aspect-toggle" role="group" aria-label="LED wall aspect ratio">
+        <button type="button" class="aspect-btn is-active" data-aspect-btn="16:9" title="Widescreen 16:9 LED Wall">16:9</button>
+        <button type="button" class="aspect-btn" data-aspect-btn="4:3" title="Standard 4:3 LED Wall / Projector">4:3</button>
+      </div>
       <button type="button" class="m-btn m-btn--hero" id="btn-hero" title="Shortcut: L">
         <span>Hero Logo</span>
         <kbd>L</kbd>
@@ -409,11 +413,11 @@
           <span class="mode-readout" id="mode-readout">HERO MOTION</span>
         </div>
 
-        <div class="preview-frame">
+        <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=7"
-            title="Live 16:9 LED Wall Preview"
+            src="stage.html?preview=1&v=8"
+            title="Live LED Wall Preview"
             tabindex="-1"
           ></iframe>
         </div>
@@ -453,8 +457,8 @@
     </aside>
   </main>
 
-  <script src="data.js?v=7"></script>
-  <script src="deckstore.js?v=7"></script>
-  <script src="console.js?v=7"></script>
+  <script src="data.js?v=8"></script>
+  <script src="deckstore.js?v=8"></script>
+  <script src="console.js?v=8"></script>
 </body>
 </html>

@@ -15,8 +15,9 @@
   }
 
   const DEFAULT_STATE = {
-    mode: 'hero', // hero | countdown | slate | question | scripture | schedule | ambient | blackout
+    mode: 'hero', // hero | countdown | slate | question | scripture | schedule | ambient | blackout | deck | lyrics
     accent: 'dual', // dual | orange | cyan | soaking
+    aspectRatio: '16:9', // 16:9 | 4:3
     showQR: true,
     noticeVisible: false,
     noticeText: '',
@@ -344,6 +345,11 @@
 
     document.body.dataset.mode = state.mode;
     document.body.dataset.accent = state.accent || 'dual';
+    const nextAspect = state.aspectRatio === '4:3' ? '4:3' : '16:9';
+    if (document.body.dataset.aspect !== nextAspect) {
+      document.body.dataset.aspect = nextAspect;
+      requestAnimationFrame(resizeCanvas);
+    }
 
     // Toggle active scene cleanly
     Object.entries(scenes).forEach(([key, el]) => {
@@ -477,21 +483,29 @@
      60FPS CINEMATIC DUOTONE PARTICLE ENGINE (FIRE ORANGE + ELECTRIC CYAN)
      ======================================================================== */
 
+  const stageCanvas = document.getElementById('stage-canvas');
   const canvas = document.getElementById('particle-canvas');
   const ctx = canvas.getContext('2d');
   const particles = [];
   const PARTICLE_COUNT = isPreview ? 36 : 72;
 
+  function getStageSize() {
+    return {
+      w: (stageCanvas && stageCanvas.clientWidth) || window.innerWidth,
+      h: (stageCanvas && stageCanvas.clientHeight) || window.innerHeight,
+    };
+  }
+
   function resizeCanvas() {
+    const { w, h } = getStageSize();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(window.innerWidth * dpr);
-    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   function spawnParticle(initial = false) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const { w, h } = getStageSize();
     const isOrange = Math.random() < 0.52;
     return {
       x: isOrange ? Math.random() * (w * 0.56) : w * 0.44 + Math.random() * (w * 0.56),
@@ -514,8 +528,7 @@
   }
 
   function animateParticles(ts) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const { w, h } = getStageSize();
     ctx.clearRect(0, 0, w, h);
 
     if (state.mode !== 'blackout') {

@@ -3,18 +3,18 @@
    Always fetches fresh updates when online; falls back to cache when offline
    ========================================================================== */
 
-const CACHE_NAME = 'yi2026-stage-offline-v7';
+const CACHE_NAME = 'yi2026-stage-offline-v8';
 const CORE_ASSETS = [
   './',
   './index.html',
   './stage.html',
-  './console.css?v=7',
-  './console.js?v=7',
-  './stage.css?v=7',
-  './stage.js?v=7',
-  './data.js?v=7',
-  './qrcode.js?v=7',
-  './deckstore.js?v=7',
+  './console.css?v=8',
+  './console.js?v=8',
+  './stage.css?v=8',
+  './stage.js?v=8',
+  './data.js?v=8',
+  './qrcode.js?v=8',
+  './deckstore.js?v=8',
 ];
 
 self.addEventListener('install', (event) => {

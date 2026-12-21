@@ -132,6 +132,38 @@ body {
   gap: 8px;
 }
 
+.aspect-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: rgba(5, 8, 13, 0.85);
+}
+
+.aspect-btn {
+  padding: 6px 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-geo);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.aspect-btn:hover {
+  color: #ffffff;
+}
+
+.aspect-btn.is-active {
+  background: linear-gradient(120deg, var(--orange-core), var(--cyan-core));
+  color: #05070a;
+}
+
 kbd {
   display: inline-flex;
   align-items: center;
@@ -1487,6 +1519,13 @@ textarea:focus {
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: #000000;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+  margin-inline: auto;
+  transition: aspect-ratio 0.25s ease, max-width 0.25s ease;
+}
+
+.preview-frame[data-aspect='4:3'] {
+  aspect-ratio: 4 / 3;
+  max-width: 440px;
 }
 
 .preview-frame iframe {

@@ -154,6 +154,7 @@
   const DEFAULT_STATE = {
     mode: 'hero',
     accent: 'dual',
+    aspectRatio: '16:9',
     showQR: true,
     noticeVisible: false,
     noticeText: '',
@@ -212,7 +213,9 @@
   }
 
   const els = {
+    previewFrame: document.getElementById('preview-frame'),
     previewIframe: document.getElementById('stage-preview'),
+    aspectBtns: Array.from(document.querySelectorAll('[data-aspect-btn]')),
     btnLaunch: document.getElementById('btn-launch-stage'),
     btnHero: document.getElementById('btn-hero'),
     btnToggleQr: document.getElementById('btn-toggle-qr'),
@@ -891,8 +894,16 @@
     els.btnToggleQr.classList.toggle('is-on', Boolean(state.showQR));
     els.btnToggleQr.setAttribute('aria-pressed', String(Boolean(state.showQR)));
 
+    const ar = state.aspectRatio === '4:3' ? '4:3' : '16:9';
+    if (els.previewFrame) {
+      els.previewFrame.dataset.aspect = ar;
+    }
+    els.aspectBtns.forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.aspectBtn === ar);
+    });
+
     els.onAirBadge.classList.toggle('is-blackout', isBlackout);
-    els.onAirText.textContent = isBlackout ? 'BLACKOUT ACTIVE' : 'LIVE ON LED WALL';
+    els.onAirText.textContent = isBlackout ? 'BLACKOUT ACTIVE' : `LIVE ON LED (${ar})`;
 
     const modeLabels = {
       hero: 'UNSTOPPABLE HERO',
@@ -1200,6 +1211,14 @@
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+
+    // Aspect Ratio Toggle (16:9 / 4:3)
+    els.aspectBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.aspectRatio = btn.dataset.aspectBtn === '4:3' ? '4:3' : '16:9';
+        publishState();
+      });
+    });
 
     // Master quick buttons
     els.btnHero.addEventListener('click', () => setMode('hero', 'dual'));
