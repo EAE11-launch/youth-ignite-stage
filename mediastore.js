@@ -140,7 +140,8 @@
 
   async function removeMediaItem(id) {
     if (await isDesktop()) {
-      await fetch(`/api/media/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await fetch(`/api/media/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Could not delete media file from disk.');
       return;
     }
 

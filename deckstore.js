@@ -213,7 +213,8 @@
 
   async function deleteDeck(slotId) {
     if (await isDesktopMode()) {
-      await fetch(`/api/decks/${encodeURIComponent(slotId)}`, { method: 'DELETE' });
+      const res = await fetch(`/api/decks/${encodeURIComponent(slotId)}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Could not delete presentation file from disk.');
       return;
     }
 

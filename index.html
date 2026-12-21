@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=13" />
+  <link rel="stylesheet" href="console.css?v=14" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -234,6 +234,7 @@
                 </div>
                 <div class="song-btn-row">
                   <button type="button" class="btn-soft" id="btn-edit-song">Edit / Paste Lyrics</button>
+                  <button type="button" class="btn-soft btn-delete" id="btn-delete-song-quick" title="Delete this song">🗑 Delete Song</button>
                   <button type="button" class="btn-soft" id="btn-lyrics-prev" title="Arrow Left">←</button>
                   <button type="button" class="btn-soft" id="btn-lyrics-next" title="Arrow Right">→</button>
                   <button type="button" class="btn-soft" id="btn-lyrics-clear" title="Clear text but keep motion (Shortcut: C)">
@@ -327,7 +328,10 @@
         <div class="sec-box sec-box--orange">
           <div class="sec-box-bar">
             <span class="sec-box-label">MESSAGE PRESENTATION SLOTS (PDF / PPTX / SLIDES)</span>
-            <span class="sec-box-hint">Drag &amp; drop onto any speaker slot</span>
+            <div class="sec-box-actions">
+              <span class="sec-box-hint">Drag &amp; drop onto any speaker slot</span>
+              <button type="button" class="btn-soft btn-delete btn-sm" id="btn-delete-all-decks" hidden>🗑 Delete All Decks</button>
+            </div>
           </div>
           <div class="msg-header">
             <p>
@@ -352,6 +356,7 @@
                 </div>
                 <button type="button" class="btn-soft" id="btn-slide-next" title="Arrow Right">Next →</button>
                 <button type="button" class="btn-go" id="btn-slide-live">Go Live on LED</button>
+                <button type="button" class="btn-soft btn-delete" id="btn-slide-delete" title="Delete this uploaded deck permanently">🗑 Delete File</button>
               </div>
             </div>
             <p class="presenter-hint" id="presenter-hint"></p>
@@ -427,6 +432,7 @@
               <button type="button" class="btn-soft btn-sm" id="btn-vid-pause">⏸ Pause</button>
               <button type="button" class="btn-soft btn-sm" id="btn-vid-restart">⏮ Restart</button>
               <button type="button" class="btn-go btn-sm" id="btn-media-golive">Show Live</button>
+              <button type="button" class="btn-soft btn-delete btn-sm" id="btn-media-delete" title="Delete this uploaded video or image permanently">🗑 Delete File</button>
             </div>
           </div>
 
@@ -480,7 +486,10 @@
         <div class="sec-box sec-box--dual">
           <div class="sec-box-bar">
             <span class="sec-box-label">3. ADDITIONAL UPLOADED VIDEOS &amp; IMAGES</span>
-            <span class="sec-box-hint">Unlimited extra media</span>
+            <div class="sec-box-actions">
+              <span class="sec-box-hint">Unlimited extra media</span>
+              <button type="button" class="btn-soft btn-delete btn-sm" id="btn-delete-all-extra-media" hidden>🗑 Delete All Extra</button>
+            </div>
           </div>
           <div class="media-library-grid" id="media-library-grid"></div>
         </div>
@@ -744,7 +753,7 @@
         <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=13"
+            src="stage.html?preview=1&v=14"
             title="Live LED Wall Preview"
             tabindex="-1"
           ></iframe>
@@ -786,9 +795,9 @@
     </aside>
   </main>
 
-  <script src="data.js?v=13"></script>
-  <script src="deckstore.js?v=13"></script>
-  <script src="mediastore.js?v=13"></script>
-  <script src="console.js?v=13"></script>
+  <script src="data.js?v=14"></script>
+  <script src="deckstore.js?v=14"></script>
+  <script src="mediastore.js?v=14"></script>
+  <script src="console.js?v=14"></script>
 </body>
 </html>

@@ -465,6 +465,8 @@
     btnSlidePrev: document.getElementById('btn-slide-prev'),
     btnSlideNext: document.getElementById('btn-slide-next'),
     btnSlideLive: document.getElementById('btn-slide-live'),
+    btnSlideDelete: document.getElementById('btn-slide-delete'),
+    btnDeleteAllDecks: document.getElementById('btn-delete-all-decks'),
     slideJumpInput: document.getElementById('slide-jump-input'),
     slideTotalLabel: document.getElementById('slide-total-label'),
     thumbStrip: document.getElementById('thumb-strip'),
@@ -477,6 +479,7 @@
     btnImportSongs: document.getElementById('btn-import-songs'),
     importSongsInput: document.getElementById('import-songs-input'),
     btnEditSong: document.getElementById('btn-edit-song'),
+    btnDeleteSongQuick: document.getElementById('btn-delete-song-quick'),
     btnLyricsPrev: document.getElementById('btn-lyrics-prev'),
     btnLyricsNext: document.getElementById('btn-lyrics-next'),
     btnLyricsClear: document.getElementById('btn-lyrics-clear'),
@@ -507,6 +510,8 @@
     btnVidPause: document.getElementById('btn-vid-pause'),
     btnVidRestart: document.getElementById('btn-vid-restart'),
     btnMediaGoLive: document.getElementById('btn-media-golive'),
+    btnMediaDelete: document.getElementById('btn-media-delete'),
+    btnDeleteAllExtraMedia: document.getElementById('btn-delete-all-extra-media'),
     mpTimeCur: document.getElementById('mp-time-cur'),
     mpTimeDur: document.getElementById('mp-time-dur'),
     mpSeek: document.getElementById('mp-seek'),
@@ -973,8 +978,50 @@
     els.edSlotSession.focus();
   }
 
+  function broadcastDeckDeleted(slotId) {
+    const packet = { type: 'DECK_DELETED', payload: { slotId } };
+    if (channel) channel.postMessage(packet);
+    if (els.previewIframe && els.previewIframe.contentWindow) {
+      els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
+    }
+    if (stagePopup && !stagePopup.closed) {
+      stagePopup.postMessage(packet, targetOrigin);
+    }
+  }
+
+  async function removeDeckById(sid, skipConfirm = false) {
+    if (!sid || !window.YI_DECKS) return;
+    const sum = deckSummaries.get(sid);
+    const label = sum ? sum.fileName : 'this presentation file';
+    if (!skipConfirm && !window.confirm(`Delete "${label}" permanently?`)) return;
+    try {
+      broadcastDeckDeleted(sid);
+      if (activeLoadedDeck && activeLoadedDeck.slotId === sid) {
+        activeLoadedDeck = null;
+        renderPresenterBar();
+      }
+      if (state.deck && state.deck.slotId === sid) {
+        state.deck = { slotId: null, slideIndex: 0, label: '', revision: 0 };
+        if (state.mode === 'deck') {
+          setMode('hero', 'dual');
+        } else {
+          publishState();
+        }
+        persistDesktopKv('stage_state', state, true);
+      }
+      await window.YI_DECKS.deleteDeck(sid);
+      await refreshDeckSummaries();
+      showMsgStatus(`Deleted "${label}".`, false);
+    } catch (err) {
+      showMsgStatus(err && err.message ? err.message : 'Could not delete presentation file.', true);
+    }
+  }
+
   function renderMessageSlots() {
     if (!els.msgSlotsGrid) return;
+    if (els.btnDeleteAllDecks) {
+      els.btnDeleteAllDecks.hidden = deckSummaries.size === 0;
+    }
     els.msgSlotsGrid.innerHTML = content.messageSlots
       .map((slot) => {
         const sum = deckSummaries.get(slot.id);
@@ -1003,7 +1050,7 @@
                 sum
                   ? `<button type="button" class="btn-go" data-present-slot="${slot.id}">Present</button>
                      <button type="button" class="btn-soft" data-upload-slot="${slot.id}">Replace</button>
-                     <button type="button" class="btn-soft" data-delete-slot="${slot.id}">Clear</button>`
+                     <button type="button" class="btn-soft btn-delete" data-delete-slot="${slot.id}">🗑 Delete</button>`
                   : `<button type="button" class="btn-soft" data-upload-slot="${slot.id}">Upload PDF / PPT / Slides</button>`
               }
             </div>
@@ -1034,18 +1081,8 @@
     });
 
     els.msgSlotsGrid.querySelectorAll('[data-delete-slot]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const sid = btn.dataset.deleteSlot;
-        await window.YI_DECKS.deleteDeck(sid);
-        if (activeLoadedDeck && activeLoadedDeck.slotId === sid) {
-          activeLoadedDeck = null;
-          renderPresenterBar();
-        }
-        if (state.mode === 'deck' && state.deck.slotId === sid) {
-          setMode('hero', 'dual');
-        }
-        await refreshDeckSummaries();
-        showMsgStatus('Slot cleared.', false);
+      btn.addEventListener('click', () => {
+        removeDeckById(btn.dataset.deleteSlot);
       });
     });
 
@@ -1387,6 +1424,45 @@
     }
   }
 
+  function broadcastMediaDeleted(id) {
+    const packet = { type: 'MEDIA_DELETED', payload: { id } };
+    if (channel) channel.postMessage(packet);
+    if (els.previewIframe && els.previewIframe.contentWindow) {
+      els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
+    }
+    if (stagePopup && !stagePopup.closed) {
+      stagePopup.postMessage(packet, targetOrigin);
+    }
+  }
+
+  async function removeMediaById(id, skipConfirm = false) {
+    if (!id || !window.YI_MEDIA) return;
+    const sum = mediaSummaries.get(id);
+    const label = sum ? (sum.fileName || sum.name) : 'this media file';
+    if (!skipConfirm && !window.confirm(`Delete "${label}" permanently?`)) return;
+    try {
+      broadcastMediaDeleted(id);
+      if (activeLoadedMedia && activeLoadedMedia.id === id) {
+        activeLoadedMedia = null;
+        renderMediaPlayerBar();
+      }
+      if (state.media && state.media.id === id) {
+        state.media = { ...state.media, id: null, kind: null, name: '', revision: 0 };
+        if (state.mode === 'media') {
+          setMode('hero', 'dual');
+        } else {
+          publishState();
+        }
+        persistDesktopKv('stage_state', state, true);
+      }
+      await window.YI_MEDIA.deleteMediaItem(id);
+      await refreshMediaLibrary();
+      showMediaStatus(`Deleted "${label}".`, false);
+    } catch (err) {
+      showMediaStatus(err && err.message ? err.message : 'Could not delete media file.', true);
+    }
+  }
+
   function renderMediaGrids() {
     if (!els.mediaSlotsGrid || !els.mediaLibraryGrid) return;
 
@@ -1421,7 +1497,7 @@
                 item
                   ? `<button type="button" class="btn-go" data-play-media="${slot.id}">${item.kind === 'video' ? '▶ Play Live' : 'Show Live'}</button>
                      <button type="button" class="btn-soft" data-upload-media-slot="${slot.id}">Replace</button>
-                     <button type="button" class="btn-soft" data-del-media="${slot.id}">Clear</button>`
+                     <button type="button" class="btn-soft btn-delete" data-del-media="${slot.id}">🗑 Delete</button>`
                   : `<button type="button" class="btn-soft" data-upload-media-slot="${slot.id}">Upload ${slot.expected === 'video' ? 'Video' : 'Image'}</button>`
               }
             </div>
@@ -1433,6 +1509,10 @@
     const extras = Array.from(mediaSummaries.values())
       .filter((m) => !slotIds.has(m.id))
       .sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+
+    if (els.btnDeleteAllExtraMedia) {
+      els.btnDeleteAllExtraMedia.hidden = extras.length === 0;
+    }
 
     if (!extras.length) {
       els.mediaLibraryGrid.innerHTML =
@@ -1454,7 +1534,7 @@
               </div>
               <div class="ms-actions">
                 <button type="button" class="btn-go" data-play-media="${item.id}">${item.kind === 'video' ? '▶ Play Live' : 'Show Live'}</button>
-                <button type="button" class="btn-soft" data-del-media="${item.id}">Delete</button>
+                <button type="button" class="btn-soft btn-delete" data-del-media="${item.id}">🗑 Delete</button>
               </div>
             </div>
           `;
@@ -1477,18 +1557,8 @@
     });
 
     document.querySelectorAll('[data-del-media]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const id = btn.dataset.delMedia;
-        await window.YI_MEDIA.deleteMediaItem(id);
-        if (activeLoadedMedia && activeLoadedMedia.id === id) {
-          activeLoadedMedia = null;
-          renderMediaPlayerBar();
-        }
-        if (state.mode === 'media' && state.media && state.media.id === id) {
-          setMode('hero', 'dual');
-        }
-        await refreshMediaLibrary();
-        showMediaStatus('Media item removed.', false);
+      btn.addEventListener('click', () => {
+        removeMediaById(btn.dataset.delMedia);
       });
     });
 
@@ -1691,6 +1761,24 @@
       if (!activeLoadedMedia) return;
       playMediaItemLive(activeLoadedMedia.id, activeLoadedMedia.kind === 'video');
     });
+    if (els.btnMediaDelete) {
+      els.btnMediaDelete.addEventListener('click', () => {
+        if (!activeLoadedMedia) return;
+        removeMediaById(activeLoadedMedia.id);
+      });
+    }
+    if (els.btnDeleteAllExtraMedia) {
+      els.btnDeleteAllExtraMedia.addEventListener('click', async () => {
+        const slotIds = new Set((CFG.mediaSlots || []).map((s) => s.id));
+        const extras = Array.from(mediaSummaries.values()).filter((m) => !slotIds.has(m.id));
+        if (!extras.length) return;
+        if (!window.confirm(`Delete all ${extras.length} uploaded extra video/image file(s) permanently?`)) return;
+        for (const item of extras) {
+          await removeMediaById(item.id, true);
+        }
+        showMediaStatus(`Deleted ${extras.length} uploaded media file(s).`, false);
+      });
+    }
 
     els.mpSeek.addEventListener('pointerdown', () => { isSeekingMedia = true; });
     els.mpSeek.addEventListener('input', () => {
@@ -1753,6 +1841,26 @@
         setMode('deck', 'dual');
       }
     });
+
+    if (els.btnSlideDelete) {
+      els.btnSlideDelete.addEventListener('click', () => {
+        if (activeLoadedDeck) {
+          removeDeckById(activeLoadedDeck.slotId);
+        }
+      });
+    }
+
+    if (els.btnDeleteAllDecks) {
+      els.btnDeleteAllDecks.addEventListener('click', async () => {
+        const ids = Array.from(deckSummaries.keys());
+        if (!ids.length) return;
+        if (!window.confirm(`Delete all ${ids.length} uploaded presentation file(s) permanently?`)) return;
+        for (const sid of ids) {
+          await removeDeckById(sid, true);
+        }
+        showMsgStatus(`Deleted ${ids.length} presentation deck(s).`, false);
+      });
+    }
 
     els.slideJumpInput.addEventListener('change', () => {
       const page = Number(els.slideJumpInput.value);
@@ -1817,21 +1925,26 @@
       }
     });
 
-    els.btnDeleteSong.addEventListener('click', () => {
+    const deleteCurrentSong = () => {
       const cur = getSelectedSong();
       if (!cur) return;
+      if (!window.confirm(`Delete song "${cur.title}" permanently?`)) return;
       songs = songs.filter((s) => s.id !== cur.id);
       selectedSongId = songs[0] ? songs[0].id : null;
       saveSongbook();
       els.songEditor.hidden = true;
       renderSongList();
       renderLyricCues();
-      // Immediately send the first auto-split slide live if the song has lyrics
       const saved = getSelectedSong();
-      if (saved && parseLyricsToSlides(saved.lyrics).length > 0) {
+      if (saved && parseLyricsToSlides(saved.lyrics).length > 0 && state.mode === 'lyrics') {
         sendLyricSlideLive(saved, 0);
       }
-    });
+    };
+
+    els.btnDeleteSong.addEventListener('click', deleteCurrentSong);
+    if (els.btnDeleteSongQuick) {
+      els.btnDeleteSongQuick.addEventListener('click', deleteCurrentSong);
+    }
 
     els.btnLyricsPrev.addEventListener('click', () => {
       const song = getSelectedSong();

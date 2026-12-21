@@ -714,6 +714,44 @@
      SYNC CHANNELS (BroadcastChannel + localStorage + postMessage)
      ======================================================================== */
 
+  function purgeDeletedDeck(slotId) {
+    if (!slotId) return;
+    for (const k of Array.from(deckCache.keys())) {
+      if (k.startsWith(slotId + ':')) deckCache.delete(k);
+    }
+    if (activePdfSlotRev && activePdfSlotRev.startsWith(slotId + ':')) {
+      if (activePdfUrl && activePdfUrl.startsWith('blob:')) URL.revokeObjectURL(activePdfUrl);
+      activePdfUrl = null;
+      activePdfSlotRev = null;
+      activePdfRenderedKey = null;
+      els.deckPdfWrap.replaceChildren();
+      els.deckPdfWrap.hidden = true;
+    }
+    if (state.deck && state.deck.slotId === slotId) {
+      els.deckSlideImg.removeAttribute('src');
+      els.deckImgWrap.hidden = true;
+      els.deckPptxWrap.hidden = true;
+    }
+  }
+
+  function purgeDeletedMedia(id) {
+    if (!id) return;
+    for (const k of Array.from(mediaCache.keys())) {
+      if (k.startsWith(id + ':')) mediaCache.delete(k);
+    }
+    if (activeMediaKey && activeMediaKey.startsWith(id + ':')) {
+      els.stageVideo.pause();
+      els.stageVideo.removeAttribute('src');
+      els.stageVideo.load();
+      els.stageVideo.hidden = true;
+      els.stageMediaImg.removeAttribute('src');
+      els.stageMediaImg.hidden = true;
+      if (activeMediaUrl && activeMediaUrl.startsWith('blob:')) URL.revokeObjectURL(activeMediaUrl);
+      activeMediaUrl = null;
+      activeMediaKey = null;
+    }
+  }
+
   if (syncChannel) {
     syncChannel.addEventListener('message', (e) => {
       if (e.data && e.data.type === 'STAGE_STATE') {
@@ -722,10 +760,14 @@
         const d = e.data.payload;
         deckCache.set(`${d.slotId}:${d.revision || 0}`, d.deck);
         if (state.mode === 'deck') renderDeckSlide();
+      } else if (e.data && e.data.type === 'DECK_DELETED' && e.data.payload) {
+        purgeDeletedDeck(e.data.payload.slotId);
       } else if (e.data && e.data.type === 'MEDIA_PAYLOAD' && e.data.payload) {
         const m = e.data.payload;
         mediaCache.set(`${m.id}:${m.revision || 0}`, m.item);
         if (state.mode === 'media') renderMediaStage(Boolean(m.autoPlay));
+      } else if (e.data && e.data.type === 'MEDIA_DELETED' && e.data.payload) {
+        purgeDeletedMedia(e.data.payload.id);
       } else if (e.data && e.data.type === 'MEDIA_CMD') {
         handleMediaCommand(e.data.payload);
       }
@@ -750,10 +792,14 @@
       const d = e.data.payload;
       deckCache.set(`${d.slotId}:${d.revision || 0}`, d.deck);
       if (state.mode === 'deck') renderDeckSlide();
+    } else if (e.data && e.data.type === 'DECK_DELETED' && e.data.payload) {
+      purgeDeletedDeck(e.data.payload.slotId);
     } else if (e.data && e.data.type === 'MEDIA_PAYLOAD' && e.data.payload) {
       const m = e.data.payload;
       mediaCache.set(`${m.id}:${m.revision || 0}`, m.item);
       if (state.mode === 'media') renderMediaStage(Boolean(m.autoPlay));
+    } else if (e.data && e.data.type === 'MEDIA_DELETED' && e.data.payload) {
+      purgeDeletedMedia(e.data.payload.id);
     } else if (e.data && e.data.type === 'MEDIA_CMD') {
       handleMediaCommand(e.data.payload);
     }
