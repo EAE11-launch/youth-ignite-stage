@@ -1,0 +1,438 @@
+/* ==========================================================================
+   YOUTH IGNITE 2026 — LED WALL STAGE RENDERER & REAL-TIME SYNC ENGINE
+   Syncs live with Control Console via BroadcastChannel + localStorage fallback
+   ========================================================================== */
+
+'use strict';
+
+(function () {
+  const CFG = window.YI_STAGE_CONFIG;
+  const params = new URLSearchParams(window.location.search);
+  const isPreview = params.get('preview') === '1';
+
+  if (isPreview) {
+    document.body.classList.add('is-preview');
+  }
+
+  const DEFAULT_STATE = {
+    mode: 'hero', // hero | countdown | slate | question | scripture | schedule | ambient | blackout
+    accent: 'dual', // dual | orange | cyan | soaking
+    showQR: true,
+    noticeVisible: false,
+    noticeText: '',
+    countdown: {
+      heading: 'SESSION STARTING SOON',
+      upNext: 'OPENING SESSION — UNSTOPPABLE GOD',
+      sub: 'Please find your seats and prepare your hearts',
+      durationSec: 300,
+      remainingSec: 300,
+      running: false,
+      endAtMs: null,
+    },
+    slate: CFG.slates[1], // Opening Session: UNSTOPPABLE GOD
+    questionIndex: 0,
+    updatedAt: Date.now(),
+  };
+
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(CFG.storageKey);
+      if (!raw) return structuredClone(DEFAULT_STATE);
+      const parsed = JSON.parse(raw);
+      return {
+        ...DEFAULT_STATE,
+        ...parsed,
+        countdown: { ...DEFAULT_STATE.countdown, ...(parsed.countdown || {}) },
+        slate: { ...DEFAULT_STATE.slate, ...(parsed.slate || {}) },
+      };
+    } catch {
+      return structuredClone(DEFAULT_STATE);
+    }
+  }
+
+  /* ========================================================================
+     DOM REFERENCES & STATIC QR CODE RENDERING
+     ======================================================================== */
+
+  const scenes = {
+    hero: document.getElementById('scene-hero'),
+    countdown: document.getElementById('scene-countdown'),
+    slate: document.getElementById('scene-slate'),
+    question: document.getElementById('scene-question'),
+    scripture: document.getElementById('scene-scripture'),
+    schedule: document.getElementById('scene-schedule'),
+    ambient: document.getElementById('scene-ambient'),
+  };
+
+  const els = {
+    clock: document.getElementById('stage-clock'),
+    dayPill: document.getElementById('stage-day-pill'),
+    cdKicker: document.getElementById('cd-kicker'),
+    cdDigits: document.getElementById('cd-digits'),
+    cdFill: document.getElementById('cd-fill'),
+    cdUpnext: document.getElementById('cd-upnext'),
+    cdSub: document.getElementById('cd-sub'),
+    slateDay: document.getElementById('slate-day'),
+    slateKicker: document.getElementById('slate-kicker'),
+    slateTitle: document.getElementById('slate-title'),
+    slateSpeaker: document.getElementById('slate-speaker'),
+    slateNote: document.getElementById('slate-note'),
+    qBadge: document.getElementById('q-badge'),
+    qTopic: document.getElementById('q-topic'),
+    qText: document.getElementById('q-text'),
+    radarStatus: document.getElementById('radar-status-label'),
+    radarCards: document.getElementById('radar-cards'),
+    radarQr: document.getElementById('radar-qr-svg'),
+    cornerQr: document.getElementById('corner-qr-svg'),
+    qrCorner: document.getElementById('qr-corner'),
+    lowerThird: document.getElementById('lower-third'),
+    ltText: document.getElementById('lt-text'),
+    fsHint: document.getElementById('fs-hint'),
+  };
+
+  // Generate crisp, 100% offline scannable SVG QR codes for the live delegate schedule
+  const qrSvg = window.YI_QR.renderSVG(CFG.scheduleUrl, { border: 2 });
+  els.cornerQr.innerHTML = qrSvg;
+  els.radarQr.innerHTML = qrSvg;
+
+  /* ========================================================================
+     TIME & SCHEDULE RADAR (PHILIPPINE TIME UTC+8)
+     ======================================================================== */
+
+  function getManilaNow() {
+    const now = new Date();
+    const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+    return new Date(utcMs + 8 * 3600000);
+  }
+
+  function formatDateISO(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function toMinutes(hhmm) {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function updateClock() {
+    const m = getManilaNow();
+    let h = m.getHours();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    const min = String(m.getMinutes()).padStart(2, '0');
+    els.clock.textContent = `${h}:${min} ${ampm}`;
+
+    const iso = formatDateISO(m);
+    if (iso === '2026-12-28') els.dayPill.textContent = 'DAY 1 · DEC 28';
+    else if (iso === '2026-12-29') els.dayPill.textContent = 'DAY 2 · DEC 29';
+    else if (iso === '2026-12-30') els.dayPill.textContent = 'DAY 3 · DEC 30';
+    else els.dayPill.textContent = 'DEC 28–30, 2026';
+  }
+
+  function renderScheduleRadar() {
+    const m = getManilaNow();
+    const iso = formatDateISO(m);
+    const nowMins = m.getHours() * 60 + m.getMinutes();
+
+    const todaySlots = CFG.scheduleSlots.filter((s) => s.date === iso);
+    let display = [];
+
+    if (todaySlots.length) {
+      const currentIdx = todaySlots.findIndex(
+        (s) => nowMins >= toMinutes(s.start) && nowMins < toMinutes(s.end)
+      );
+      if (currentIdx !== -1) {
+        els.radarStatus.textContent = 'LIVE CAMP SCHEDULE · HAPPENING NOW';
+        display = todaySlots.slice(currentIdx, currentIdx + 3).map((s, idx) => ({
+          ...s,
+          badge: idx === 0 ? '● HAPPENING NOW' : idx === 1 ? 'UP NEXT' : 'LATER TODAY',
+          isNow: idx === 0,
+        }));
+      } else {
+        const nextIdx = todaySlots.findIndex((s) => toMinutes(s.start) > nowMins);
+        els.radarStatus.textContent = 'LIVE CAMP SCHEDULE · COMING UP';
+        const slice = nextIdx !== -1 ? todaySlots.slice(nextIdx, nextIdx + 3) : todaySlots.slice(-3);
+        display = slice.map((s, idx) => ({
+          ...s,
+          badge: idx === 0 ? '● UP NEXT' : 'COMING UP',
+          isNow: idx === 0,
+        }));
+      }
+    } else {
+      els.radarStatus.textContent = 'DAY 1 HIGHLIGHTS · DEC 28, 2026';
+      display = [
+        { ...CFG.scheduleSlots[1], badge: '● REGISTRATION', isNow: true },
+        { ...CFG.scheduleSlots[2], badge: 'OPENING SESSION', isNow: false },
+        { ...CFG.scheduleSlots[5], badge: 'AFTERNOON EQUIPPING', isNow: false },
+      ];
+    }
+
+    els.radarCards.innerHTML = display
+      .map(
+        (item) => `
+        <div class="radar-item ${item.isNow ? 'radar-item--now' : ''}">
+          <div class="radar-item-top">
+            <span class="radar-tag">${item.badge}</span>
+            <span class="radar-time">${item.time}</span>
+          </div>
+          <h3 class="radar-title">${item.title}</h3>
+          <p class="radar-sub">${item.sub}</p>
+        </div>`
+      )
+      .join('');
+  }
+
+  /* ========================================================================
+     COUNTDOWN TICKER
+     ======================================================================== */
+
+  function formatTimer(totalSeconds) {
+    const sec = Math.max(0, Math.ceil(totalSeconds));
+    const hrs = Math.floor(sec / 3600);
+    const mins = Math.floor((sec % 3600) / 60);
+    const rem = sec % 60;
+    if (hrs > 0) {
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+    return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+
+  function updateCountdownDisplay() {
+    const cd = state.countdown;
+    let remaining = cd.remainingSec;
+    if (cd.running && cd.endAtMs) {
+      remaining = Math.max(0, (cd.endAtMs - Date.now()) / 1000);
+    }
+
+    els.cdDigits.textContent = formatTimer(remaining);
+    els.cdDigits.classList.toggle('is-urgent', remaining > 0 && remaining <= 30);
+
+    const pct = cd.durationSec > 0 ? Math.max(0, Math.min(100, (remaining / cd.durationSec) * 100)) : 0;
+    els.cdFill.style.width = `${pct}%`;
+  }
+
+  /* ========================================================================
+     RENDER STAGE STATE
+     ======================================================================== */
+
+  function applyState(nextState) {
+    state = {
+      ...DEFAULT_STATE,
+      ...nextState,
+      countdown: { ...DEFAULT_STATE.countdown, ...(nextState.countdown || {}) },
+      slate: { ...DEFAULT_STATE.slate, ...(nextState.slate || {}) },
+    };
+
+    document.body.dataset.mode = state.mode;
+    document.body.dataset.accent = state.accent || 'dual';
+
+    // Toggle active scene cleanly
+    Object.entries(scenes).forEach(([key, el]) => {
+      if (!el) return;
+      el.classList.toggle('is-active', key === state.mode);
+    });
+
+    // Update Countdown copy
+    els.cdKicker.textContent = state.countdown.heading || 'SESSION STARTING SOON';
+    els.cdUpnext.textContent = state.countdown.upNext || '';
+    els.cdUpnext.style.display = state.countdown.upNext ? 'block' : 'none';
+    els.cdSub.textContent = state.countdown.sub || '';
+    updateCountdownDisplay();
+
+    // Update Session Slate copy
+    els.slateDay.textContent = state.slate.day || 'YOUTH IGNITE 2026';
+    els.slateKicker.textContent = state.slate.kicker || '';
+    els.slateTitle.textContent = state.slate.title || 'UNSTOPPABLE';
+    els.slateSpeaker.textContent = state.slate.speaker || '';
+    els.slateNote.textContent = state.slate.note || '';
+
+    // Update Conversations Q1–Q6
+    const qIdx = Math.max(0, Math.min(CFG.conversationsQuestions.length - 1, state.questionIndex || 0));
+    const q = CFG.conversationsQuestions[qIdx];
+    els.qBadge.textContent = `QUESTION 0${q.num} OF 0${CFG.conversationsQuestions.length}`;
+    els.qTopic.textContent = q.tag;
+    els.qText.textContent = q.text;
+    els.qText.classList.toggle('is-long', q.text.length > 125);
+
+    // Update Schedule Radar when entering schedule mode
+    if (state.mode === 'schedule') {
+      renderScheduleRadar();
+    }
+
+    // Overlays
+    els.qrCorner.classList.toggle('is-visible', Boolean(state.showQR));
+
+    const showNotice = Boolean(state.noticeVisible && state.noticeText && state.noticeText.trim());
+    els.ltText.textContent = state.noticeText || '';
+    els.lowerThird.classList.toggle('is-visible', showNotice);
+    document.body.classList.toggle('has-notice', showNotice);
+  }
+
+  /* ========================================================================
+     SYNC CHANNELS (BroadcastChannel + localStorage + postMessage)
+     ======================================================================== */
+
+  if ('BroadcastChannel' in window) {
+    const channel = new BroadcastChannel(CFG.channelName);
+    channel.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'STAGE_STATE') {
+        applyState(e.data.payload);
+      }
+    });
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === CFG.storageKey && e.newValue) {
+      try {
+        applyState(JSON.parse(e.newValue));
+      } catch {
+        // Ignore malformed storage payload
+      }
+    }
+  });
+
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'STAGE_STATE') {
+      applyState(e.data.payload);
+    }
+  });
+
+  /* ========================================================================
+     60FPS CINEMATIC DUOTONE PARTICLE ENGINE (FIRE ORANGE + ELECTRIC CYAN)
+     ======================================================================== */
+
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  const particles = [];
+  const PARTICLE_COUNT = isPreview ? 36 : 72;
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function spawnParticle(initial = false) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const isOrange = Math.random() < 0.52;
+    return {
+      x: isOrange ? Math.random() * (w * 0.56) : w * 0.44 + Math.random() * (w * 0.56),
+      y: initial ? Math.random() * h : h + 15 + Math.random() * 40,
+      r: 0.9 + Math.random() * 2.4,
+      vy: -(0.14 + Math.random() * 0.42),
+      vx: (Math.random() - 0.5) * 0.22,
+      alpha: 0.16 + Math.random() * 0.52,
+      phase: Math.random() * Math.PI * 2,
+      color: isOrange ? '255, 118, 36' : '16, 206, 240',
+    };
+  }
+
+  function initParticles() {
+    resizeCanvas();
+    particles.length = 0;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      particles.push(spawnParticle(true));
+    }
+  }
+
+  function animateParticles(ts) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode !== 'blackout') {
+      const speedMul = state.accent === 'soaking' ? 0.48 : 1;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.y += p.vy * speedMul;
+        p.x += (p.vx + Math.sin(ts * 0.0008 + p.phase) * 0.14) * speedMul;
+
+        if (p.y < -20 || p.x < -30 || p.x > w + 30) {
+          particles[i] = spawnParticle(false);
+          continue;
+        }
+
+        const twinkle = 0.65 + 0.35 * Math.sin(ts * 0.002 + p.phase);
+        const a = p.alpha * twinkle;
+
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.4);
+        grad.addColorStop(0, `rgba(${p.color}, ${a})`);
+        grad.addColorStop(0.5, `rgba(${p.color}, ${a * 0.35})`);
+        grad.addColorStop(1, `rgba(${p.color}, 0)`);
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    requestAnimationFrame(animateParticles);
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+
+  /* ========================================================================
+     FULLSCREEN & AUTO-HIDE CURSOR (LED WALL POLISH)
+     ======================================================================== */
+
+  if (!isPreview) {
+    let cursorTimer = null;
+    const showCursorBriefly = () => {
+      document.body.classList.remove('hide-cursor');
+      clearTimeout(cursorTimer);
+      cursorTimer = setTimeout(() => {
+        document.body.classList.add('hide-cursor');
+      }, 2200);
+    };
+
+    window.addEventListener('mousemove', showCursorBriefly);
+    showCursorBriefly();
+
+    const toggleFullscreen = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    };
+
+    els.fsHint.addEventListener('click', toggleFullscreen);
+    document.addEventListener('dblclick', toggleFullscreen);
+
+    document.addEventListener('fullscreenchange', () => {
+      els.fsHint.classList.toggle('is-hidden', Boolean(document.fullscreenElement));
+    });
+
+    setTimeout(() => {
+      els.fsHint.classList.add('is-hidden');
+    }, 5500);
+  }
+
+  /* ========================================================================
+     START
+     ======================================================================== */
+
+  initParticles();
+  requestAnimationFrame(animateParticles);
+  updateClock();
+  renderScheduleRadar();
+  applyState(state);
+
+  setInterval(() => {
+    updateClock();
+    if (state.mode === 'countdown') {
+      updateCountdownDisplay();
+    }
+  }, 250);
+
+  setInterval(() => {
+    if (state.mode === 'schedule') {
+      renderScheduleRadar();
+    }
+  }, 30000);
+})();

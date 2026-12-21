@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#05070A" />
+  <meta
+    name="description"
+    content="Youth Ignite 2026 — UNSTOPPABLE LED Wall & Stage Display Controller for Media Team."
+  />
+  <title>Youth Ignite 2026 — LED Wall Controller</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="console.css" />
+</head>
+<body>
+  <!-- Subtle Poster Ambient Glow -->
+  <div class="console-bg" aria-hidden="true">
+    <div class="c-glow c-glow--orange"></div>
+    <div class="c-glow c-glow--cyan"></div>
+  </div>
+
+  <!-- Master Broadcast Header -->
+  <header class="master-bar">
+    <div class="master-brand">
+      <svg class="momentum-mark" viewBox="0 0 68 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="9" y="4" width="31" height="21" rx="5.5" transform="skewX(-22) translate(10, 0)" stroke="#FF6B1A" stroke-width="3.4" />
+        <rect x="25" y="16" width="31" height="21" rx="5.5" transform="skewX(-22) translate(15, 0)" stroke="#08C4E8" stroke-width="3.4" />
+      </svg>
+      <div>
+        <h1>YOUTH IGNITE 2026</h1>
+        <span>LED WALL STAGE CONTROLLER</span>
+      </div>
+    </div>
+
+    <div class="master-controls">
+      <button type="button" class="m-btn m-btn--hero" id="btn-hero" title="Shortcut: L">
+        <span>Hero Logo</span>
+        <kbd>L</kbd>
+      </button>
+      <button type="button" class="m-btn m-btn--qr is-on" id="btn-toggle-qr" aria-pressed="true" title="Shortcut: Q">
+        <span>Schedule QR</span>
+        <kbd>Q</kbd>
+      </button>
+      <button type="button" class="m-btn m-btn--blackout" id="btn-blackout" aria-pressed="false" title="Shortcut: B">
+        <span>Blackout</span>
+        <kbd>B</kbd>
+      </button>
+      <button type="button" class="m-btn m-btn--launch" id="btn-launch-stage">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+        <span>Open LED Wall Screen</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 2-Column Broadcast Workspace -->
+  <main class="workspace">
+    <!-- LEFT COLUMN: CUE DECK -->
+    <section class="deck-panel" aria-label="Stage Cues">
+      <nav class="deck-tabs" role="tablist" aria-label="Cue categories">
+        <button type="button" role="tab" class="deck-tab is-active" id="dtab-slates" aria-selected="true" data-panel="panel-slates">
+          Session Slates
+        </button>
+        <button type="button" role="tab" class="deck-tab" id="dtab-countdown" aria-selected="false" data-panel="panel-countdown">
+          Countdown &amp; Timers
+        </button>
+        <button type="button" role="tab" class="deck-tab" id="dtab-conversations" aria-selected="false" data-panel="panel-conversations">
+          Day 3: Conversations (Q1–Q6)
+        </button>
+        <button type="button" role="tab" class="deck-tab" id="dtab-backdrops" aria-selected="false" data-panel="panel-backdrops">
+          Motion Backdrops &amp; Radar
+        </button>
+      </nav>
+
+      <!-- PANEL 1: SESSION SLATES -->
+      <div class="tab-panel is-active" id="panel-slates" role="tabpanel" aria-labelledby="dtab-slates">
+        <div class="panel-intro">
+          <p>Click any session below to smoothly fade it onto the LED wall.</p>
+          <div class="day-filter-row" id="slate-day-filters">
+            <button type="button" class="mini-chip is-active" data-day-filter="all">All Days</button>
+            <button type="button" class="mini-chip" data-day-filter="Day 1 · Dec 28">Day 1 (Dec 28)</button>
+            <button type="button" class="mini-chip" data-day-filter="Day 2 · Dec 29">Day 2 (Dec 29)</button>
+            <button type="button" class="mini-chip" data-day-filter="Day 3 · Dec 30">Day 3 (Dec 30)</button>
+          </div>
+        </div>
+
+        <div class="slates-grid" id="slates-grid"></div>
+
+        <!-- Custom Spontaneous Slate -->
+        <div class="custom-box">
+          <h3>Custom Live Slate</h3>
+          <div class="custom-form">
+            <input type="text" id="custom-kicker" placeholder="Top label (e.g. SPECIAL ANNOUNCEMENT)" />
+            <input type="text" id="custom-title" placeholder="Main headline (e.g. PRAISE & WORSHIP)" />
+            <input type="text" id="custom-speaker" placeholder="Speaker / Subtitle (optional)" />
+            <input type="text" id="custom-note" placeholder="Bottom note (optional)" />
+            <div class="custom-actions">
+              <select id="custom-accent" aria-label="Lighting color accent">
+                <option value="dual">Dual Glow (Orange + Cyan)</option>
+                <option value="orange">Fire Orange Accent</option>
+                <option value="cyan">Electric Cyan Accent</option>
+              </select>
+              <button type="button" class="btn-go" id="btn-send-custom-slate">Send Custom Slate Live</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: COUNTDOWN & DISCUSSION TIMERS -->
+      <div class="tab-panel" id="panel-countdown" role="tabpanel" aria-labelledby="dtab-countdown">
+        <div class="timer-console">
+          <div class="timer-readout-bar">
+            <div>
+              <span class="field-label">LIVE TIMER STATUS</span>
+              <div class="console-digits" id="console-cd-digits">05:00</div>
+            </div>
+            <div class="transport-group">
+              <button type="button" class="btn-go" id="cd-start-pause">Start &amp; Go Live</button>
+              <button type="button" class="btn-soft" id="cd-reset">Reset</button>
+              <button type="button" class="btn-soft" id="cd-show-only">Show Timer Screen</button>
+            </div>
+          </div>
+
+          <div class="timer-row">
+            <div>
+              <span class="field-label">QUICK DURATION PRESETS</span>
+              <div class="preset-row" id="cd-presets"></div>
+            </div>
+            <div>
+              <span class="field-label">LIVE ADJUSTMENTS (ON THE FLY)</span>
+              <div class="preset-row">
+                <button type="button" class="adj-btn" data-adjust="-60">-1 MIN</button>
+                <button type="button" class="adj-btn adj-btn--plus" data-adjust="60">+1 MIN</button>
+                <button type="button" class="adj-btn adj-btn--plus" data-adjust="300">+5 MIN</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="target-time-box">
+            <span class="field-label">OR COUNT DOWN TO SPECIFIC CLOCK TIME (PH TIME)</span>
+            <div class="target-time-row">
+              <input type="time" id="cd-target-time" value="14:30" />
+              <button type="button" class="btn-soft" id="cd-apply-target">Set Target Time &amp; Start</button>
+            </div>
+          </div>
+
+          <div class="timer-copy-box">
+            <span class="field-label">COUNTDOWN HEADER PRESETS</span>
+            <div class="preset-row" id="cd-title-presets"></div>
+
+            <div class="copy-inputs">
+              <label>
+                <span>Top Pill Label</span>
+                <input type="text" id="cd-input-heading" value="SESSION STARTING SOON" />
+              </label>
+              <label>
+                <span>Up Next / Session Headline</span>
+                <input type="text" id="cd-input-upnext" value="OPENING SESSION — UNSTOPPABLE GOD" />
+              </label>
+              <label>
+                <span>Bottom Instruction Line</span>
+                <input type="text" id="cd-input-sub" value="Please find your seats and prepare your hearts" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: DAY 3 "CONVERSATIONS" Q1–Q6 -->
+      <div class="tab-panel" id="panel-conversations" role="tabpanel" aria-labelledby="dtab-conversations">
+        <div class="conv-header">
+          <div>
+            <h2>Day 3: “CONVERSATIONS” Presenter</h2>
+            <p>Click any question (or press keys <strong>1–6</strong>) to project it onto the LED wall live.</p>
+          </div>
+          <div class="conv-nav">
+            <button type="button" class="btn-soft" id="btn-conv-intro">Intro Slate</button>
+            <button type="button" class="btn-soft" id="btn-q-prev">← Prev</button>
+            <button type="button" class="btn-go" id="btn-q-next">Next →</button>
+          </div>
+        </div>
+
+        <div class="questions-grid" id="questions-grid"></div>
+      </div>
+
+      <!-- PANEL 4: MOTION BACKDROPS, VERSE & SCHEDULE RADAR -->
+      <div class="tab-panel" id="panel-backdrops" role="tabpanel" aria-labelledby="dtab-backdrops">
+        <div class="backdrops-grid">
+          <button type="button" class="backdrop-card backdrop-card--dual" data-backdrop="hero">
+            <span class="bd-tag">POSTER MOTION</span>
+            <strong>UNSTOPPABLE Hero Screen</strong>
+            <p>Animated poster composition with breathing compass star, particles, and Matthew 28:19–20.</p>
+          </button>
+
+          <button type="button" class="backdrop-card backdrop-card--orange" data-backdrop="schedule">
+            <span class="bd-tag">LIVE SCHEDULE + QR</span>
+            <strong>Schedule Radar &amp; Large QR</strong>
+            <p>Auto-tracks current &amp; upcoming camp sessions beside a large scannable QR code.</p>
+          </button>
+
+          <button type="button" class="backdrop-card backdrop-card--cyan" data-backdrop="scripture">
+            <span class="bd-tag">THEME VERSE</span>
+            <strong>Matthew 28:19–20 Fullscreen</strong>
+            <p>Clean broadcast display of the Great Commission theme verse for readings &amp; commissioning.</p>
+          </button>
+
+          <button type="button" class="backdrop-card backdrop-card--dual" data-backdrop="worship-ambient">
+            <span class="bd-tag">NO TEXT · WORSHIP</span>
+            <strong>Praise &amp; Worship Motion</strong>
+            <p>Pure obsidian, fire-orange &amp; electric-cyan kinetic glow + rising particles. Zero text.</p>
+          </button>
+
+          <button type="button" class="backdrop-card backdrop-card--cyan" data-backdrop="soaking-ambient">
+            <span class="bd-tag">NO TEXT · CALM</span>
+            <strong>Soaking Worship / Prayer Glow</strong>
+            <p>Slow, serene deep-cyan and warm-ember ambient lighting for soaking worship &amp; altar ministry.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: LIVE 16:9 STAGE MONITOR + LOWER-THIRD NOTICES -->
+    <aside class="monitor-panel" aria-label="Live Stage Monitor and Notices">
+      <div class="monitor-card">
+        <div class="monitor-head">
+          <div class="on-air-badge" id="on-air-badge">
+            <span class="on-air-dot"></span>
+            <span id="on-air-text">LIVE ON LED WALL</span>
+          </div>
+          <span class="mode-readout" id="mode-readout">HERO MOTION</span>
+        </div>
+
+        <div class="preview-frame">
+          <iframe
+            id="stage-preview"
+            src="stage.html?preview=1"
+            title="Live 16:9 LED Wall Preview"
+            tabindex="-1"
+          ></iframe>
+        </div>
+
+        <p class="setup-tip">
+          <strong>2-Screen Setup:</strong> Click <em>Open LED Wall Screen</em> above, drag that popup window to your LED Wall extended monitor, and press <kbd>F11</kbd> for fullscreen.
+        </p>
+      </div>
+
+      <!-- Lower-Third Flash Notice Controls -->
+      <div class="notice-card">
+        <div class="notice-head">
+          <h3>Flash Announcement Bar</h3>
+          <span class="notice-status" id="notice-status">HIDDEN</span>
+        </div>
+
+        <div class="notice-input-row">
+          <input
+            type="text"
+            id="notice-input"
+            placeholder="Type an on-site reminder for the bottom of the LED wall..."
+          />
+          <button type="button" class="btn-go" id="btn-show-notice">Show</button>
+          <button type="button" class="btn-soft" id="btn-hide-notice">Hide</button>
+        </div>
+
+        <div class="quick-notices" id="quick-notices"></div>
+      </div>
+
+      <!-- Quick Delegate Schedule Link Reference -->
+      <div class="link-card">
+        <span>QR Code Destination</span>
+        <a href="https://eae11-launch.github.io/youth-ignite-2026/" target="_blank" rel="noopener">
+          https://eae11-launch.github.io/youth-ignite-2026/
+        </a>
+      </div>
+    </aside>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="console.js"></script>
+</body>
+</html>

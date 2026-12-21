@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Youth Ignite 2026 — LED Wall Stage Display</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800&family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="stage.css" />
+</head>
+<body class="stage-body" data-mode="hero" data-accent="dual">
+  <!-- Dynamic Poster Atmosphere & 60fps Particle Engine -->
+  <div class="stage-bg" aria-hidden="true">
+    <div class="aura aura--orange-tl"></div>
+    <div class="aura aura--orange-bl"></div>
+    <div class="aura aura--cyan-tr"></div>
+    <div class="aura aura--cyan-br"></div>
+    <div class="stage-beam"></div>
+    <div class="stage-slash"></div>
+    <div class="stage-halftone stage-halftone--tr"></div>
+    <div class="stage-halftone stage-halftone--bl"></div>
+    <canvas id="particle-canvas" class="particle-canvas"></canvas>
+    <div class="stage-vignette"></div>
+  </div>
+
+  <!-- Top Subtle Brand Bar (Hidden in Ambient & Blackout) -->
+  <header class="stage-topbar" id="stage-topbar">
+    <div class="stage-brand">
+      <span>YOUTH</span>
+      <span>IGNITE</span>
+      <strong>2026</strong>
+    </div>
+    <div class="stage-clock-wrap">
+      <span class="stage-clock-label" id="stage-day-pill">DEC 28–30, 2026</span>
+      <span class="stage-clock" id="stage-clock">--:-- --</span>
+    </div>
+  </header>
+
+  <!-- Main Stage Viewport (Dynamic Mode Layers) -->
+  <main class="stage-viewport">
+    <!-- MODE 1: UNSTOPPABLE HERO POSTER MOTION -->
+    <section class="scene scene--hero is-active" id="scene-hero" aria-label="Event Hero">
+      <div class="hero-stage">
+        <!-- Animated Faceted Split-Lit Compass Star -->
+        <div class="compass-layer" aria-hidden="true">
+          <svg class="compass-svg" viewBox="0 0 420 290" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="sOrangeAura" cx="34%" cy="54%" r="48%">
+                <stop offset="0%" stop-color="#FF6B1A" stop-opacity="0.76" />
+                <stop offset="50%" stop-color="#C93D04" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#05070A" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="sCyanAura" cx="68%" cy="58%" r="48%">
+                <stop offset="0%" stop-color="#08C4E8" stop-opacity="0.62" />
+                <stop offset="52%" stop-color="#064A61" stop-opacity="0.18" />
+                <stop offset="100%" stop-color="#05070A" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="sArcGrad" x1="8%" y1="50%" x2="92%" y2="50%">
+                <stop offset="0%" stop-color="#FF6B1A" stop-opacity="0.08" />
+                <stop offset="28%" stop-color="#FF8838" stop-opacity="0.92" />
+                <stop offset="50%" stop-color="#FFC799" stop-opacity="0.6" />
+                <stop offset="74%" stop-color="#0EC8EB" stop-opacity="0.65" />
+                <stop offset="100%" stop-color="#08A6C7" stop-opacity="0.08" />
+              </linearGradient>
+              <linearGradient id="sOrangeB" x1="100%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFBA7A" />
+                <stop offset="44%" stop-color="#FF6814" />
+                <stop offset="100%" stop-color="#5E1900" />
+              </linearGradient>
+              <linearGradient id="sOrangeD" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#8A2E06" />
+                <stop offset="100%" stop-color="#140703" />
+              </linearGradient>
+              <linearGradient id="sCyanB" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6CE7FF" />
+                <stop offset="46%" stop-color="#079EC0" />
+                <stop offset="100%" stop-color="#042636" />
+              </linearGradient>
+              <linearGradient id="sCyanD" x1="100%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#073D52" />
+                <stop offset="100%" stop-color="#030B10" />
+              </linearGradient>
+            </defs>
+
+            <ellipse cx="165" cy="155" rx="145" ry="105" fill="url(#sOrangeAura)" />
+            <ellipse cx="260" cy="162" rx="145" ry="105" fill="url(#sCyanAura)" />
+
+            <g class="compass-dial">
+              <path d="M 65 202 A 145 145 0 0 1 355 202" stroke="url(#sArcGrad)" stroke-width="1.6" />
+              <path d="M 79 202 A 131 131 0 0 1 341 202" stroke="url(#sArcGrad)" stroke-width="0.9" stroke-dasharray="2 7" opacity="0.72" />
+              <g stroke="url(#sArcGrad)" stroke-width="1.25" opacity="0.85">
+                <line x1="210" y1="57" x2="210" y2="73" />
+                <line x1="172.5" y1="61.9" x2="176.6" y2="75.3" />
+                <line x1="247.5" y1="61.9" x2="243.4" y2="75.3" />
+                <line x1="137.5" y1="76.4" x2="144.8" y2="88.9" />
+                <line x1="282.5" y1="76.4" x2="275.2" y2="88.9" />
+                <line x1="107.5" y1="99.5" x2="117.6" y2="109.6" />
+                <line x1="312.5" y1="99.5" x2="302.4" y2="109.6" />
+                <line x1="84.4" y1="129.5" x2="96.9" y2="136.8" />
+                <line x1="335.6" y1="129.5" x2="323.1" y2="136.8" />
+                <line x1="69.9" y1="164.5" x2="83.3" y2="168.6" />
+                <line x1="350.1" y1="164.5" x2="336.7" y2="168.6" />
+              </g>
+            </g>
+
+            <g class="compass-star">
+              <polygon points="210,24 210,196 190,176" fill="url(#sOrangeB)" />
+              <polygon points="210,24 230,176 210,196" fill="url(#sCyanD)" />
+              <polygon points="58,196 190,176 210,196" fill="url(#sOrangeB)" />
+              <polygon points="58,196 210,196 192,209" fill="url(#sOrangeD)" />
+              <polygon points="362,196 210,196 230,176" fill="url(#sCyanB)" />
+              <polygon points="362,196 228,209 210,196" fill="url(#sCyanD)" />
+              <polygon points="210,264 192,209 210,196" fill="url(#sOrangeD)" opacity="0.88" />
+              <polygon points="210,264 210,196 228,209" fill="url(#sCyanB)" opacity="0.62" />
+              <circle cx="210" cy="196" r="3" fill="#FFF3E8" opacity="0.92" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="hero-wordmark">
+          <div class="hero-eyebrow">
+            <span class="hero-mmntm">M M N T M N M N T N</span>
+            <span class="hero-sub">MOMENTUM IN MOTION</span>
+          </div>
+          <h1 class="hero-title" aria-label="UNSTOPPABLE">
+            <span class="hero-laser" aria-hidden="true"></span>
+            <span class="h-char" style="--i:0">U</span><span class="h-char" style="--i:1">N</span><span class="h-char" style="--i:2">S</span><span class="h-char" style="--i:3">T</span><span class="h-char" style="--i:4">O</span><span class="h-char" style="--i:5">P</span><span class="h-char" style="--i:6">P</span><span class="h-char" style="--i:7">A</span><span class="h-char" style="--i:8">B</span><span class="h-char" style="--i:9">L</span><span class="h-char" style="--i:10">E</span>
+          </h1>
+        </div>
+
+        <div class="hero-verse-row">
+          <svg class="momentum-mark" viewBox="0 0 68 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="9" y="4" width="31" height="21" rx="5.5" transform="skewX(-22) translate(10, 0)" stroke="#FF6B1A" stroke-width="3.2" />
+            <rect x="25" y="16" width="31" height="21" rx="5.5" transform="skewX(-22) translate(15, 0)" stroke="#08C4E8" stroke-width="3.2" />
+          </svg>
+          <span class="hero-verse-ref">MATTHEW 28:19–20</span>
+        </div>
+
+        <div class="hero-meta-bar">
+          <div>
+            <strong>SHEPHERD'S PALACE</strong>
+            <span>Candaba, Pampanga</span>
+          </div>
+          <div class="hero-meta-sep" aria-hidden="true"></div>
+          <div>
+            <strong class="grad-text">DEC 28–30, 2026</strong>
+            <span>Youth Ignite 2026</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 2: BROADCAST COUNTDOWN & DISCUSSION TIMER -->
+    <section class="scene scene--countdown" id="scene-countdown" aria-label="Countdown Timer">
+      <div class="countdown-box">
+        <div class="countdown-kicker-wrap">
+          <span class="pulse-dot"></span>
+          <span class="countdown-kicker" id="cd-kicker">SESSION STARTING SOON</span>
+        </div>
+
+        <div class="countdown-digits" id="cd-digits">05:00</div>
+
+        <div class="countdown-track" aria-hidden="true">
+          <div class="countdown-fill" id="cd-fill"></div>
+        </div>
+
+        <h2 class="countdown-upnext" id="cd-upnext">EMPOWERMENT 1 — BISHOP LUTHER</h2>
+        <p class="countdown-sub" id="cd-sub">Please find your seats and prepare your hearts</p>
+      </div>
+    </section>
+
+    <!-- MODE 3: SESSION & SPEAKER TITLE SLATE -->
+    <section class="scene scene--slate" id="scene-slate" aria-label="Session Slate">
+      <div class="slate-card">
+        <div class="slate-meta-line">
+          <span class="slate-day" id="slate-day">DAY 1 · DEC 28</span>
+          <span class="slate-dot" aria-hidden="true">•</span>
+          <span class="slate-kicker" id="slate-kicker">NIGHT 1 RALLY · THE WORD</span>
+        </div>
+
+        <h2 class="slate-title" id="slate-title">UNSTOPPABLE LOVE</h2>
+
+        <div class="slate-divider" aria-hidden="true"></div>
+
+        <p class="slate-speaker" id="slate-speaker">CS Roberto Parcasio</p>
+        <p class="slate-note" id="slate-note">Video: “FATHER” · Testimony · Praise &amp; Worship · Picture Taking</p>
+      </div>
+    </section>
+
+    <!-- MODE 4: DAY 3 "CONVERSATIONS" QUESTION PRESENTER (Q1–Q6) -->
+    <section class="scene scene--question" id="scene-question" aria-label="Conversations Question">
+      <div class="question-stage">
+        <div class="question-top">
+          <span class="q-badge" id="q-badge">QUESTION 01 OF 06</span>
+          <span class="q-topic" id="q-topic">SUFFERING &amp; PRAYER</span>
+        </div>
+
+        <blockquote class="q-text" id="q-text">
+          “If God is good and powerful, why does He allow suffering, injustice, and unanswered prayer?”
+        </blockquote>
+
+        <div class="q-footer">
+          <div class="q-session-label">
+            <svg class="momentum-mark momentum-mark--xs" viewBox="0 0 68 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="9" y="4" width="31" height="21" rx="5.5" transform="skewX(-22) translate(10, 0)" stroke="#FF6B1A" stroke-width="3.6" />
+              <rect x="25" y="16" width="31" height="21" rx="5.5" transform="skewX(-22) translate(15, 0)" stroke="#08C4E8" stroke-width="3.6" />
+            </svg>
+            <span>CONVERSATIONS · HONEST QUESTIONS ABOUT CHRISTIANITY</span>
+          </div>
+          <div class="q-panelists">Bishop Luther · CS Robert · Pastor David · Pastor Cookie</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 5: FULLSCREEN THEME SCRIPTURE (MATTHEW 28:19–20) -->
+    <section class="scene scene--scripture" id="scene-scripture" aria-label="Theme Scripture">
+      <div class="scripture-stage">
+        <div class="scripture-badge">
+          <svg class="momentum-mark momentum-mark--sm" viewBox="0 0 68 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="9" y="4" width="31" height="21" rx="5.5" transform="skewX(-22) translate(10, 0)" stroke="#FF6B1A" stroke-width="3.4" />
+            <rect x="25" y="16" width="31" height="21" rx="5.5" transform="skewX(-22) translate(15, 0)" stroke="#08C4E8" stroke-width="3.4" />
+          </svg>
+          <span>YOUTH IGNITE 2026 THEME VERSE</span>
+        </div>
+        <blockquote class="scripture-quote" id="scripture-quote">
+          “Therefore go and make disciples of all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit, and teaching them to obey everything I have commanded you. And surely I am with you always, to the very end of the age.”
+        </blockquote>
+        <p class="scripture-ref" id="scripture-ref">MATTHEW 28:19–20 (NIV)</p>
+      </div>
+    </section>
+
+    <!-- MODE 6: LIVE SCHEDULE RADAR + LARGE QR CODE -->
+    <section class="scene scene--schedule" id="scene-schedule" aria-label="Live Camp Schedule">
+      <div class="radar-grid">
+        <div class="radar-left">
+          <div class="radar-header">
+            <span class="pulse-dot"></span>
+            <span id="radar-status-label">CAMP SCHEDULE OVERVIEW</span>
+          </div>
+          <div class="radar-cards" id="radar-cards"></div>
+        </div>
+        <div class="radar-right">
+          <div class="radar-qr-card">
+            <div class="radar-qr-frame" id="radar-qr-svg"></div>
+            <strong>SCAN FOR FULL SCHEDULE</strong>
+            <span>3-Day Program · Setlists · Prayer Room</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 7: PURE WORSHIP / SOAKING MOTION (ZERO TEXT) -->
+    <section class="scene scene--ambient" id="scene-ambient" aria-label="Ambient Worship Backdrop"></section>
+  </main>
+
+  <!-- Toggleable Corner QR Code Badge -->
+  <aside class="qr-corner" id="qr-corner" aria-label="Scan for delegate schedule">
+    <div class="qr-corner-box" id="corner-qr-svg"></div>
+    <div class="qr-corner-text">
+      <strong>SCAN FOR SCHEDULE</strong>
+      <span>Youth Ignite 2026</span>
+    </div>
+  </aside>
+
+  <!-- Lower-Third Flash Announcement Bar -->
+  <aside class="lower-third" id="lower-third" aria-live="polite">
+    <div class="lt-accent" aria-hidden="true"></div>
+    <div class="lt-body">
+      <span class="lt-label"><span class="pulse-dot"></span> ANNOUNCEMENT</span>
+      <p class="lt-text" id="lt-text"></p>
+    </div>
+  </aside>
+
+  <!-- Blackout Curtain -->
+  <div class="blackout-curtain" id="blackout-curtain" aria-hidden="true"></div>
+
+  <!-- Unobtrusive Fullscreen Hint (Auto-fades & hidden in preview/fullscreen) -->
+  <button type="button" class="fs-hint" id="fs-hint" title="Click or press F11 for fullscreen LED wall mode">
+    Click or press F11 for Fullscreen LED Wall
+  </button>
+
+  <script src="data.js"></script>
+  <script src="qrcode.js"></script>
+  <script src="stage.js"></script>
+</body>
+</html>
