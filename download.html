@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#05070A" />
+  <meta
+    name="description"
+    content="Official Offline Windows Software Download for the Youth Ignite 2026 Media Team — LED Wall Stage Controller."
+  />
+  <title>Download — Youth Ignite 2026 LED Wall Stage Controller | Media Team</title>
+  <link rel="icon" href="app-logo.png" type="image/png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-obsidian: #05070a;
+      --surface-card: rgba(11, 16, 23, 0.82);
+      --border-subtle: rgba(255, 255, 255, 0.11);
+      --orange-core: #ff6b1a;
+      --orange-bright: #ff944d;
+      --cyan-core: #08c4e8;
+      --cyan-bright: #70e8ff;
+      --text-primary: #ffffff;
+      --text-secondary: #cfd8e6;
+      --text-muted: #8a98ac;
+      --font-display: 'Barlow Condensed', 'Bahnschrift Condensed', 'Arial Narrow', sans-serif;
+      --font-geo: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+      --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg-obsidian);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Poster Duotone Atmosphere */
+    .poster-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: radial-gradient(ellipse 90% 60% at 50% 42%, rgba(16, 23, 33, 0.52) 0%, #05070a 76%);
+    }
+
+    .glow {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+    }
+
+    .glow--orange-tl {
+      top: -18vh; left: -12vw; width: 52vw; height: 54vh;
+      background: radial-gradient(circle, rgba(255, 96, 16, 0.58) 0%, rgba(196, 54, 4, 0.22) 50%, transparent 74%);
+    }
+
+    .glow--orange-bl {
+      bottom: -16vh; left: -14vw; width: 46vw; height: 48vh;
+      background: radial-gradient(circle, rgba(255, 86, 12, 0.5) 0%, rgba(176, 42, 2, 0.18) 52%, transparent 74%);
+    }
+
+    .glow--cyan-tr {
+      top: -14vh; right: -12vw; width: 54vw; height: 56vh;
+      background: radial-gradient(circle, rgba(8, 184, 222, 0.45) 0%, rgba(6, 78, 102, 0.22) 52%, transparent 76%);
+    }
+
+    .glow--cyan-br {
+      bottom: -18vh; right: -10vw; width: 46vw; height: 50vh;
+      background: radial-gradient(circle, rgba(6, 162, 198, 0.4) 0%, rgba(5, 62, 82, 0.18) 54%, transparent 76%);
+    }
+
+    .halftone {
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      background-size: 9px 9px;
+      opacity: 0.34;
+    }
+
+    .halftone--tr {
+      top: 0; right: 0;
+      background-image: radial-gradient(rgba(165, 236, 252, 0.62) 1.3px, transparent 1.4px);
+      -webkit-mask-image: radial-gradient(circle at 92% 10%, #000 14%, rgba(0,0,0,0.4) 44%, transparent 72%);
+      mask-image: radial-gradient(circle at 92% 10%, #000 14%, rgba(0,0,0,0.4) 44%, transparent 72%);
+    }
+
+    .halftone--bl {
+      bottom: 0; left: 0;
+      background-image: radial-gradient(rgba(255, 196, 152, 0.56) 1.3px, transparent 1.4px);
+      -webkit-mask-image: radial-gradient(circle at 12% 92%, #000 14%, rgba(0,0,0,0.4) 44%, transparent 72%);
+      mask-image: radial-gradient(circle at 12% 92%, #000 14%, rgba(0,0,0,0.4) 44%, transparent 72%);
+    }
+
+    .slash {
+      position: absolute;
+      bottom: 9vh; left: -8vw;
+      width: 42vw; max-width: 500px; height: 16px;
+      transform: rotate(32deg);
+      background: linear-gradient(90deg, rgba(255, 138, 60, 0.8), rgba(255, 92, 14, 0.35) 55%, transparent);
+      filter: blur(9px);
+      opacity: 0.68;
+    }
+
+    .page-shell {
+      position: relative;
+      z-index: 1;
+      width: min(100% - 32px, 980px);
+      margin-inline: auto;
+      padding: 28px 0 64px;
+    }
+
+    /* Top Bar */
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      margin-bottom: 34px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font-geo);
+      font-size: 11px;
+      font-weight: 300;
+      letter-spacing: 0.2em;
+      line-height: 1.2;
+      color: rgba(255, 255, 255, 0.9);
+      text-decoration: none;
+    }
+
+    .brand strong {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .top-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(10, 15, 22, 0.72);
+      color: #e6eef8;
+      font-family: var(--font-geo);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .nav-pill:hover {
+      border-color: var(--cyan-core);
+      color: var(--cyan-bright);
+    }
+
+    /* Hero Download Card */
+    .download-hero {
+      padding: clamp(26px, 4.5vw, 44px);
+      border-radius: 22px;
+      background:
+        linear-gradient(135deg, rgba(255, 107, 26, 0.12) 0%, rgba(10, 15, 22, 0.9) 48%, rgba(8, 196, 232, 0.12) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top: 3px solid var(--orange-core);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      display: grid;
+      grid-template-columns: 184px 1fr;
+      gap: 28px 34px;
+      align-items: center;
+    }
+
+    .logo-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .app-logo-img {
+      width: 176px;
+      height: 176px;
+      border-radius: 36px;
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.7),
+        0 0 36px rgba(255, 107, 26, 0.25),
+        0 0 36px rgba(8, 196, 232, 0.2);
+      display: block;
+    }
+
+    .version-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(8, 196, 232, 0.13);
+      border: 1px solid rgba(8, 196, 232, 0.35);
+      font-family: var(--font-geo);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--cyan-bright);
+      text-transform: uppercase;
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(255, 107, 26, 0.15);
+      border: 1px solid rgba(255, 138, 66, 0.42);
+      font-family: var(--font-geo);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--orange-bright);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .hero-kicker-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--orange-core);
+      box-shadow: 0 0 10px var(--orange-core);
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 5.2vw, 3.6rem);
+      font-weight: 900;
+      line-height: 0.96;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .hero-subline {
+      margin: 8px 0 0;
+      font-family: var(--font-geo);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      color: var(--cyan-bright);
+      text-transform: uppercase;
+    }
+
+    /* Dedicated Media Team Message Box */
+    .media-team-note {
+      margin: 18px 0 22px;
+      padding: 15px 18px;
+      border-radius: 13px;
+      background: rgba(5, 9, 14, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-left: 3.5px solid var(--cyan-core);
+    }
+
+    .media-team-note strong {
+      display: block;
+      font-family: var(--font-geo);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin-bottom: 5px;
+    }
+
+    .media-team-note p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.62;
+    }
+
+    /* Download Action Row */
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      padding: 15px 28px;
+      border-radius: 999px;
+      background: linear-gradient(110deg, var(--orange-core) 0%, #ee5308 55%, var(--cyan-core) 138%);
+      color: #ffffff;
+      font-family: var(--font-geo);
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      text-decoration: none;
+      box-shadow: 0 12px 34px rgba(255, 107, 26, 0.38);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-download:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+      box-shadow: 0 16px 40px rgba(255, 107, 26, 0.48), 0 0 26px rgba(8, 196, 232, 0.26);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(12, 18, 26, 0.8);
+      color: #eef4fc;
+      font-family: var(--font-geo);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan-core);
+      color: var(--cyan-bright);
+    }
+
+    .file-specs {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .spec-pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--font-geo);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* Section Boxes */
+    .sec-block {
+      margin-top: 28px;
+      padding: 22px 24px;
+      border-radius: 18px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(14px);
+    }
+
+    .sec-block--orange { border-left: 3.5px solid var(--orange-core); }
+    .sec-block--cyan { border-left: 3.5px solid var(--cyan-core); }
+
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .sec-head h2 {
+      margin: 0;
+      font-family: var(--font-geo);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--orange-bright);
+    }
+
+    .sec-block--cyan .sec-head h2 { color: var(--cyan-bright); }
+
+    .sec-head span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .feat-card {
+      padding: 15px;
+      border-radius: 12px;
+      background: rgba(7, 11, 17, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-top: 2px solid rgba(255, 107, 26, 0.55);
+    }
+
+    .feat-card:nth-child(even) {
+      border-top-color: rgba(8, 196, 232, 0.55);
+    }
+
+    .feat-card h3 {
+      margin: 0 0 6px;
+      font-family: var(--font-geo);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .feat-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .step-card {
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(7, 11, 17, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--orange-core), var(--cyan-core));
+      color: #05070a;
+      font-family: var(--font-geo);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .step-card h3 {
+      margin: 0 0 6px;
+      font-family: var(--font-geo);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .step-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .smartscreen-tip {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: rgba(255, 107, 26, 0.1);
+      border: 1px solid rgba(255, 138, 66, 0.3);
+      font-size: 12.5px;
+      color: #ffd5ba;
+    }
+
+    .footer {
+      margin-top: 34px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-geo);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .footer strong { color: #ffffff; }
+
+    @media (max-width: 780px) {
+      .download-hero {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .media-team-note { text-align: left; }
+      .cta-row, .file-specs { justify-content: center; }
+      .features-grid, .steps-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="poster-bg" aria-hidden="true">
+    <div class="glow glow--orange-tl"></div>
+    <div class="glow glow--orange-bl"></div>
+    <div class="glow glow--cyan-tr"></div>
+    <div class="glow glow--cyan-br"></div>
+    <div class="slash"></div>
+    <div class="halftone halftone--tr"></div>
+    <div class="halftone halftone--bl"></div>
+  </div>
+
+  <main class="page-shell">
+    <header class="top-nav">
+      <a href="./index.html" class="brand">
+        <span>YOUTH</span>
+        <span>IGNITE</span>
+        <strong>2026</strong>
+      </a>
+      <nav class="top-links" aria-label="Related Youth Ignite 2026 links">
+        <a class="nav-pill" href="./index.html">Open Web Controller</a>
+        <a class="nav-pill" href="https://eae11-launch.github.io/youth-ignite-2026/" target="_blank" rel="noopener">Delegate Schedule</a>
+      </nav>
+    </header>
+
+    <!-- Main Download Hero -->
+    <section class="download-hero" aria-labelledby="app-heading">
+      <div class="logo-col">
+        <img
+          src="app-logo.png"
+          alt="Youth Ignite 2026 LED Wall Stage Controller Official App Logo"
+          class="app-logo-img"
+          width="176"
+          height="176"
+        />
+        <span class="version-badge">v1.0 · Offline Edition</span>
+      </div>
+
+      <div>
+        <div class="hero-kicker">
+          <span class="hero-kicker-dot" aria-hidden="true"></span>
+          <span>OFFICIAL MEDIA TEAM SOFTWARE</span>
+        </div>
+        <h1 id="app-heading" class="hero-title">YOUTH IGNITE 2026<br />LED WALL STAGE CONTROLLER</h1>
+        <p class="hero-subline">MOMENTUM IN MOTION: UNSTOPPABLE · MATTHEW 28:19–20</p>
+
+        <div class="media-team-note">
+          <strong>Created Exclusively for the Youth Ignite Media Team</strong>
+          <p>
+            This standalone offline application was specially built for our <strong>Youth Ignite Media Team</strong>
+            serving behind the scenes at <strong>Shepherd's Palace, Candaba, Pampanga (Dec 28–30, 2026)</strong>.
+            Everything — worship lyrics, speaker slides, videos, countdowns, Day 3 Conversations questions, and live
+            stage visuals — runs reliably with <strong>zero internet required</strong> so you can focus on creating a
+            seamless, distraction-free worship atmosphere.
+          </p>
+        </div>
+
+        <div class="cta-row">
+          <a
+            href="./YouthIgnite2026-LEDWall.exe"
+            download="YouthIgnite2026-LEDWall.exe"
+            class="btn-download"
+            id="btn-download-exe"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download Windows .EXE</span>
+          </a>
+
+          <a href="./index.html" class="btn-secondary">
+            <span>Launch Browser Version</span>
+          </a>
+        </div>
+
+        <div class="file-specs">
+          <span class="spec-pill">File: YouthIgnite2026-LEDWall.exe</span>
+          <span class="spec-pill">Size: ~462 KB</span>
+          <span class="spec-pill">Windows 10 / 11 (64-bit)</span>
+          <span class="spec-pill">100% Offline · No Installer Needed</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Built-In Capabilities -->
+    <section class="sec-block sec-block--orange" aria-labelledby="features-heading">
+      <div class="sec-head">
+        <h2 id="features-heading">BUILT-IN STAGE CAPABILITIES</h2>
+        <span>Everything pre-loaded for Dec 28–30</span>
+      </div>
+      <div class="features-grid">
+        <article class="feat-card">
+          <h3>Auto Dual-Screen &amp; 16:9 / 4:3</h3>
+          <p>Automatically detects your extended LED Wall monitor and opens fullscreen in either <strong>16:9</strong> or <strong>4:3</strong> safe frame.</p>
+        </article>
+        <article class="feat-card">
+          <h3>Worship Lyrics Presenter</h3>
+          <p>Paste a full song once to auto-split into <strong>2–4 line slides</strong>, positioned in the <strong>Upper screen</strong> above singers with live <strong>A− / A+</strong> font sizing.</p>
+        </article>
+        <article class="feat-card">
+          <h3>Message Slides (PDF &amp; PPT)</h3>
+          <p>Pre-named speaker slots for <strong>PDF</strong>, <strong>PowerPoint (.pptx/.ppt)</strong> (auto 1080p export when PowerPoint is installed), and <strong>PNG/JPG</strong> decks.</p>
+        </article>
+        <article class="feat-card">
+          <h3>Videos &amp; Graphics Player</h3>
+          <p>Built-in slots for <em>Instructional Video</em>, <em>VIDEO: “FATHER”</em>, and <em>VIDEO: “UNSTOPPABLE”</em> with live Play, Pause, Seek, Volume, and Loop controls.</p>
+        </article>
+        <article class="feat-card">
+          <h3>Live Countdowns &amp; Day 3 Q&amp;A</h3>
+          <p>Ticking break &amp; small-group timers (with live <strong>+1 / +5 min</strong> buttons) plus 1-click projection for all 6 <strong>CONVERSATIONS</strong> questions.</p>
+        </article>
+        <article class="feat-card">
+          <h3>100% Editable &amp; Offline Saved</h3>
+          <p>Edit every title, speaker, verse, QR code, and announcement live — saved locally on your media laptop across restarts.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3-Step Setup Guide -->
+    <section class="sec-block sec-block--cyan" aria-labelledby="setup-heading">
+      <div class="sec-head">
+        <h2 id="setup-heading">3-STEP MEDIA BOOTH QUICK START</h2>
+        <span>Ready in under 30 seconds</span>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Download &amp; Copy to Media Laptop</h3>
+          <p>Click <strong>Download Windows .EXE</strong> above and place <code>YouthIgnite2026-LEDWall.exe</code> on your media laptop Desktop or USB drive.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>Double-Click to Launch</h3>
+          <p>The offline engine starts automatically and opens the <strong>Media Booth Control Console</strong> with all songs, slides, and videos ready to pre-load.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Send to LED Wall (Monitor 2)</h3>
+          <p>Connect your LED Wall in Windows <strong>Extend</strong> mode and click <strong>LAUNCH LED WALL SCREEN (MONITOR 2 FULLSCREEN)</strong>.</p>
+        </div>
+      </div>
+
+      <div class="smartscreen-tip">
+        <strong>First-Launch Windows Note:</strong> Because this is a custom-built internal software for our Media Team, Windows Defender SmartScreen may ask to confirm on first open. Simply click <strong>More info</strong> → <strong>Run anyway</strong>.
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div><strong>YOUTH IGNITE 2026 MEDIA TEAM</strong> · Momentum in Motion: UNSTOPPABLE</div>
+      <div>Shepherd's Palace, Candaba, Pampanga · December 28–30, 2026</div>
+    </footer>
+  </main>
+</body>
+</html>
