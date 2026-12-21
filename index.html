@@ -17,7 +17,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=8" />
+  <link rel="stylesheet" href="console.css?v=9" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -90,17 +90,47 @@
         <button type="button" role="tab" class="deck-tab" id="dtab-backdrops" aria-selected="false" data-panel="panel-backdrops">
           Motion Backdrops &amp; Radar
         </button>
+        <button type="button" role="tab" class="deck-tab deck-tab--edit" id="dtab-edit-texts" aria-selected="false" data-panel="panel-edit-texts">
+          ✎ Edit Texts
+        </button>
       </nav>
 
       <!-- PANEL 1: SESSION SLATES -->
       <div class="tab-panel is-active" id="panel-slates" role="tabpanel" aria-labelledby="dtab-slates">
         <div class="panel-intro">
-          <p>Click any session below to smoothly fade it onto the LED wall.</p>
+          <p>Click any session to fade it live, or click <strong>✎</strong> on any card to edit its text.</p>
           <div class="day-filter-row" id="slate-day-filters">
             <button type="button" class="mini-chip is-active" data-day-filter="all">All Days</button>
             <button type="button" class="mini-chip" data-day-filter="Day 1 · Dec 28">Day 1 (Dec 28)</button>
             <button type="button" class="mini-chip" data-day-filter="Day 2 · Dec 29">Day 2 (Dec 29)</button>
             <button type="button" class="mini-chip" data-day-filter="Day 3 · Dec 30">Day 3 (Dec 30)</button>
+            <button type="button" class="btn-go btn-sm" id="btn-add-slate">+ Add Slate</button>
+          </div>
+        </div>
+
+        <!-- Inline Slate Editor (Appears when adding or editing any slate) -->
+        <div class="inline-editor" id="slate-editor" hidden>
+          <div class="inline-editor-head">
+            <h3 id="slate-editor-heading">Edit Session Slate</h3>
+          </div>
+          <div class="custom-form">
+            <input type="text" id="ed-slate-day" placeholder="Day (e.g. Day 1 · Dec 28)" />
+            <input type="text" id="ed-slate-time" placeholder="Time (e.g. 7:30 – 9:30 PM)" />
+            <input type="text" id="ed-slate-kicker" placeholder="Top label (e.g. NIGHT 1 RALLY · THE WORD)" />
+            <input type="text" id="ed-slate-title" placeholder="Main headline (e.g. UNSTOPPABLE LOVE)" />
+            <input type="text" id="ed-slate-speaker" placeholder="Speaker / Subtitle" />
+            <input type="text" id="ed-slate-note" placeholder="Bottom note (optional)" />
+            <div class="custom-actions">
+              <select id="ed-slate-accent" aria-label="Lighting color accent">
+                <option value="dual">Dual Glow (Orange + Cyan)</option>
+                <option value="orange">Fire Orange Accent</option>
+                <option value="cyan">Electric Cyan Accent</option>
+              </select>
+              <button type="button" class="btn-go" id="btn-save-slate-live">Save &amp; Go Live</button>
+              <button type="button" class="btn-soft" id="btn-save-slate">Save</button>
+              <button type="button" class="btn-soft" id="btn-cancel-slate">Cancel</button>
+              <button type="button" class="btn-soft btn-danger-soft" id="btn-delete-slate">Delete</button>
+            </div>
           </div>
         </div>
 
@@ -287,6 +317,22 @@
         />
 
         <div class="msg-slots-grid" id="msg-slots-grid"></div>
+
+        <!-- Inline Message Slot Rename Editor -->
+        <div class="inline-editor" id="slot-editor" hidden>
+          <div class="inline-editor-head">
+            <h3>Edit Message Slot Label</h3>
+          </div>
+          <div class="custom-form">
+            <input type="text" id="ed-slot-day" placeholder="Day (e.g. Day 1 · Dec 28)" />
+            <input type="text" id="ed-slot-session" placeholder="Session Title" />
+            <input type="text" id="ed-slot-speaker" placeholder="Speaker Name" />
+            <div class="custom-actions">
+              <button type="button" class="btn-go" id="btn-save-slot">Save Slot Label</button>
+              <button type="button" class="btn-soft" id="btn-cancel-slot">Cancel</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- PANEL 2: COUNTDOWN & DISCUSSION TIMERS -->
@@ -354,12 +400,36 @@
         <div class="conv-header">
           <div>
             <h2>Day 3: “CONVERSATIONS” Presenter</h2>
-            <p>Click any question (or press keys <strong>1–6</strong>) to project it onto the LED wall live.</p>
+            <p>Click any question (or press keys <strong>1–6</strong>) to project live, or click <strong>✎</strong> to edit any question.</p>
           </div>
           <div class="conv-nav">
+            <button type="button" class="btn-soft" id="btn-add-question">+ Add Q</button>
             <button type="button" class="btn-soft" id="btn-conv-intro">Intro Slate</button>
             <button type="button" class="btn-soft" id="btn-q-prev">← Prev</button>
             <button type="button" class="btn-go" id="btn-q-next">Next →</button>
+          </div>
+        </div>
+
+        <!-- Editable Conversations Footer & Panelists -->
+        <div class="conv-meta-edit">
+          <input type="text" id="ed-conv-label" placeholder="Footer title (CONVERSATIONS · HONEST QUESTIONS...)" aria-label="Conversations footer title" />
+          <input type="text" id="ed-conv-panelists" placeholder="Panelists line" aria-label="Conversations panelists" />
+        </div>
+
+        <!-- Inline Question Editor -->
+        <div class="inline-editor" id="question-editor" hidden>
+          <div class="inline-editor-head">
+            <h3 id="question-editor-heading">Edit Question</h3>
+          </div>
+          <div class="custom-form">
+            <input type="text" id="ed-q-tag" placeholder="Topic tag (e.g. SUFFERING & PRAYER)" />
+            <textarea id="ed-q-text" rows="3" placeholder="Full question text to display on LED wall..."></textarea>
+            <div class="custom-actions">
+              <button type="button" class="btn-go" id="btn-save-q-live">Save &amp; Go Live</button>
+              <button type="button" class="btn-soft" id="btn-save-q">Save</button>
+              <button type="button" class="btn-soft" id="btn-cancel-q">Cancel</button>
+              <button type="button" class="btn-soft btn-danger-soft" id="btn-delete-q">Delete</button>
+            </div>
           </div>
         </div>
 
@@ -400,6 +470,79 @@
           </button>
         </div>
       </div>
+
+      <!-- PANEL 5: GLOBAL TEXT & BRANDING EDITOR -->
+      <div class="tab-panel" id="panel-edit-texts" role="tabpanel" aria-labelledby="dtab-edit-texts">
+        <div class="edit-all-head">
+          <div>
+            <h2>Edit All LED Wall Texts</h2>
+            <p>Every change updates the LED wall live as you type and saves offline automatically.</p>
+          </div>
+          <div class="lyrics-top-actions">
+            <button type="button" class="btn-soft" id="btn-export-all-text">Export Backup</button>
+            <button type="button" class="btn-soft" id="btn-import-all-text">Import Backup</button>
+            <input type="file" id="import-all-text-input" accept=".json" hidden />
+            <button type="button" class="btn-soft btn-danger-soft" id="btn-reset-all-text">Reset Defaults</button>
+          </div>
+        </div>
+
+        <div class="text-editor-sections">
+          <!-- Hero Poster Screen -->
+          <section class="text-edit-card">
+            <div class="tec-head">
+              <h3>1. Hero Poster Screen &amp; Top Brand</h3>
+              <button type="button" class="btn-go btn-sm" id="btn-preview-hero-edit">Preview Hero Live</button>
+            </div>
+            <div class="edit-grid-3">
+              <label><span>Top Brand Line 1</span><input type="text" data-brand-field="brandLine1" /></label>
+              <label><span>Top Brand Line 2</span><input type="text" data-brand-field="brandLine2" /></label>
+              <label><span>Top Brand Line 3 (Bold)</span><input type="text" data-brand-field="brandLine3" /></label>
+            </div>
+            <div class="edit-grid-2">
+              <label><span>Hero Overline</span><input type="text" data-brand-field="themeOverline" /></label>
+              <label><span>Hero Subtitle</span><input type="text" data-brand-field="themeSub" /></label>
+              <label><span>Main Hero Wordmark</span><input type="text" data-brand-field="heroTitle" /></label>
+              <label><span>Theme Verse Reference</span><input type="text" data-brand-field="verseRef" /></label>
+              <label><span>Venue Name</span><input type="text" data-brand-field="venue" /></label>
+              <label><span>Venue Location</span><input type="text" data-brand-field="location" /></label>
+              <label><span>Event Dates</span><input type="text" data-brand-field="dates" /></label>
+              <label><span>Dates Sub-Label</span><input type="text" data-brand-field="datesSub" /></label>
+            </div>
+          </section>
+
+          <!-- Fullscreen Theme Scripture -->
+          <section class="text-edit-card">
+            <div class="tec-head">
+              <h3>2. Fullscreen Theme Scripture</h3>
+              <button type="button" class="btn-go btn-sm" id="btn-preview-scripture-edit">Preview Verse Live</button>
+            </div>
+            <div class="edit-grid-2">
+              <label><span>Top Badge Label</span><input type="text" data-brand-field="scriptureBadge" /></label>
+              <label><span>Scripture Reference Footer</span><input type="text" data-brand-field="scriptureFooter" /></label>
+            </div>
+            <label class="full-span-label">
+              <span>Full Scripture Text</span>
+              <textarea rows="3" data-brand-field="scriptureQuote"></textarea>
+            </label>
+          </section>
+
+          <!-- QR Code & Announcement Bar Labels -->
+          <section class="text-edit-card">
+            <div class="tec-head">
+              <h3>3. QR Code &amp; Announcement Labels</h3>
+              <button type="button" class="btn-go btn-sm" id="btn-preview-radar-edit">Preview Radar + QR</button>
+            </div>
+            <div class="edit-grid-2">
+              <label><span>QR Code Website Link</span><input type="text" data-brand-field="qrUrl" /></label>
+              <label><span>Announcement Pill Label</span><input type="text" data-brand-field="noticeLabel" /></label>
+              <label><span>Corner QR Heading</span><input type="text" data-brand-field="qrTitle" /></label>
+              <label><span>Corner QR Subtitle</span><input type="text" data-brand-field="qrSub" /></label>
+              <label><span>Schedule Radar QR Heading</span><input type="text" data-brand-field="radarQrTitle" /></label>
+              <label><span>Schedule Radar QR Subtitle</span><input type="text" data-brand-field="radarQrSub" /></label>
+            </div>
+          </section>
+        </div>
+      </div>
     </section>
 
     <!-- RIGHT COLUMN: LIVE 16:9 STAGE MONITOR + LOWER-THIRD NOTICES -->
@@ -416,7 +559,7 @@
         <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=8"
+            src="stage.html?preview=1&v=9"
             title="Live LED Wall Preview"
             tabindex="-1"
           ></iframe>
@@ -441,6 +584,7 @@
             placeholder="Type an on-site reminder for the bottom of the LED wall..."
           />
           <button type="button" class="btn-go" id="btn-show-notice">Show</button>
+          <button type="button" class="btn-soft" id="btn-save-notice-preset" title="Save this text as a quick preset">+</button>
           <button type="button" class="btn-soft" id="btn-hide-notice">Hide</button>
         </div>
 
@@ -450,15 +594,15 @@
       <!-- Quick Delegate Schedule Link Reference -->
       <div class="link-card">
         <span>QR Code Destination</span>
-        <a href="https://eae11-launch.github.io/youth-ignite-2026/" target="_blank" rel="noopener">
+        <a id="qr-dest-link" href="https://eae11-launch.github.io/youth-ignite-2026/" target="_blank" rel="noopener">
           https://eae11-launch.github.io/youth-ignite-2026/
         </a>
       </div>
     </aside>
   </main>
 
-  <script src="data.js?v=8"></script>
-  <script src="deckstore.js?v=8"></script>
-  <script src="console.js?v=8"></script>
+  <script src="data.js?v=9"></script>
+  <script src="deckstore.js?v=9"></script>
+  <script src="console.js?v=9"></script>
 </body>
 </html>

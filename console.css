@@ -1592,7 +1592,14 @@ textarea:focus {
   gap: 5px;
 }
 
+.qn-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .qn-btn {
+  flex: 1;
   text-align: left;
   padding: 7px 10px;
   border-radius: 8px;
@@ -1608,6 +1615,212 @@ textarea:focus {
   border-color: rgba(255, 107, 26, 0.45);
   background: var(--orange-soft);
   color: #ffffff;
+}
+
+.qn-del {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.qn-del:hover {
+  border-color: rgba(255, 59, 59, 0.55);
+  background: rgba(255, 59, 59, 0.16);
+  color: #ffb0b0;
+}
+
+/* ==========================================================================
+   INLINE EDITORS & GLOBAL EDIT TEXTS TAB
+   ========================================================================== */
+
+.deck-tab--edit {
+  color: var(--cyan-bright);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 10.5px;
+}
+
+.card-edit-icon {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 12, 18, 0.72);
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.card-edit-icon:hover {
+  border-color: var(--cyan-core);
+  color: var(--cyan-bright);
+  background: var(--cyan-soft);
+}
+
+.slate-card-wrap {
+  position: relative;
+}
+
+.slate-card-wrap .slate-btn {
+  width: 100%;
+  height: 100%;
+}
+
+.slate-card-wrap .card-edit-icon {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+}
+
+.q-cue-wrap {
+  position: relative;
+}
+
+.q-cue-wrap .q-cue-btn {
+  width: 100%;
+  padding-right: 46px;
+}
+
+.q-cue-wrap .card-edit-icon {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  z-index: 3;
+}
+
+.inline-editor {
+  margin-bottom: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(6, 10, 16, 0.94);
+  border: 1px solid rgba(8, 196, 232, 0.45);
+}
+
+.inline-editor[hidden] {
+  display: none !important;
+}
+
+.inline-editor-head h3 {
+  margin: 0 0 10px;
+  font-family: var(--font-geo);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cyan-bright);
+}
+
+#question-editor .custom-form {
+  grid-template-columns: 1fr;
+}
+
+.conv-meta-edit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.edit-all-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.edit-all-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  letter-spacing: 0.02em;
+}
+
+.edit-all-head p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.text-editor-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.text-edit-card {
+  padding: 15px 16px;
+  border-radius: 13px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tec-head h3 {
+  margin: 0;
+  font-family: var(--font-geo);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--orange-bright);
+}
+
+.edit-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.edit-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.text-edit-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.text-edit-card label span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.full-span-label {
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .edit-grid-3,
+  .edit-grid-2,
+  .conv-meta-edit {
+    grid-template-columns: 1fr;
+  }
 }
 
 .link-card {

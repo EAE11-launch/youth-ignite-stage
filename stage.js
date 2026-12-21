@@ -14,6 +14,31 @@
     document.body.classList.add('is-preview');
   }
 
+  const DEFAULT_BRANDING = {
+    brandLine1: 'YOUTH',
+    brandLine2: 'IGNITE',
+    brandLine3: '2026',
+    themeOverline: CFG.eventMeta.themeOverline,
+    themeSub: CFG.eventMeta.themeSub,
+    heroTitle: CFG.eventMeta.title,
+    verseRef: CFG.eventMeta.verseRef,
+    venue: CFG.eventMeta.venue,
+    location: CFG.eventMeta.location,
+    dates: CFG.eventMeta.dates,
+    datesSub: 'Youth Ignite 2026',
+    scriptureBadge: 'YOUTH IGNITE 2026 THEME VERSE',
+    scriptureQuote: CFG.eventMeta.verseText,
+    scriptureFooter: CFG.eventMeta.verseFooter,
+    convLabel: 'CONVERSATIONS · HONEST QUESTIONS ABOUT CHRISTIANITY',
+    convPanelists: 'Bishop Luther · CS Robert · Pastor David · Pastor Cookie',
+    qrUrl: CFG.scheduleUrl,
+    qrTitle: 'SCAN FOR SCHEDULE',
+    qrSub: 'Youth Ignite 2026',
+    radarQrTitle: 'SCAN FOR FULL SCHEDULE',
+    radarQrSub: '3-Day Program · Setlists · Prayer Room',
+    noticeLabel: 'ANNOUNCEMENT',
+  };
+
   const DEFAULT_STATE = {
     mode: 'hero', // hero | countdown | slate | question | scripture | schedule | ambient | blackout | deck | lyrics
     accent: 'dual', // dual | orange | cyan | soaking
@@ -21,6 +46,7 @@
     showQR: true,
     noticeVisible: false,
     noticeText: '',
+    branding: DEFAULT_BRANDING,
     countdown: {
       heading: 'SESSION STARTING SOON',
       upNext: 'OPENING SESSION — UNSTOPPABLE GOD',
@@ -32,6 +58,7 @@
     },
     slate: CFG.slates[1], // Opening Session: UNSTOPPABLE GOD
     questionIndex: 0,
+    questionData: null, // { num, total, tag, text }
     deck: {
       slotId: null,
       slideIndex: 0,
@@ -51,6 +78,8 @@
   };
 
   let state = loadState();
+  let lastHeroTitleRendered = null;
+  let lastQrUrlRendered = null;
   const deckCache = new Map();
   let activePdfUrl = null;
   let activePdfSlotRev = null;
@@ -64,6 +93,7 @@
       return {
         ...DEFAULT_STATE,
         ...parsed,
+        branding: { ...DEFAULT_BRANDING, ...(parsed.branding || {}) },
         countdown: { ...DEFAULT_STATE.countdown, ...(parsed.countdown || {}) },
         slate: { ...DEFAULT_STATE.slate, ...(parsed.slate || {}) },
         deck: { ...DEFAULT_STATE.deck, ...(parsed.deck || {}) },
@@ -93,6 +123,17 @@
   const els = {
     clock: document.getElementById('stage-clock'),
     dayPill: document.getElementById('stage-day-pill'),
+    brand1: document.getElementById('stage-brand-1'),
+    brand2: document.getElementById('stage-brand-2'),
+    brand3: document.getElementById('stage-brand-3'),
+    heroMmntm: document.getElementById('hero-mmntm'),
+    heroSub: document.getElementById('hero-sub'),
+    heroTitle: document.getElementById('hero-title'),
+    heroVerseRef: document.getElementById('hero-verse-ref'),
+    heroVenue: document.getElementById('hero-venue'),
+    heroLocation: document.getElementById('hero-location'),
+    heroDates: document.getElementById('hero-dates'),
+    heroDatesSub: document.getElementById('hero-dates-sub'),
     cdKicker: document.getElementById('cd-kicker'),
     cdDigits: document.getElementById('cd-digits'),
     cdFill: document.getElementById('cd-fill'),
@@ -106,12 +147,22 @@
     qBadge: document.getElementById('q-badge'),
     qTopic: document.getElementById('q-topic'),
     qText: document.getElementById('q-text'),
+    qSessionLabel: document.getElementById('q-session-label'),
+    qPanelists: document.getElementById('q-panelists'),
+    scriptureBadgeText: document.getElementById('scripture-badge-text'),
+    scriptureQuote: document.getElementById('scripture-quote'),
+    scriptureRef: document.getElementById('scripture-ref'),
     radarStatus: document.getElementById('radar-status-label'),
     radarCards: document.getElementById('radar-cards'),
     radarQr: document.getElementById('radar-qr-svg'),
+    radarQrTitle: document.getElementById('radar-qr-title'),
+    radarQrSub: document.getElementById('radar-qr-sub'),
     cornerQr: document.getElementById('corner-qr-svg'),
+    cornerQrTitle: document.getElementById('corner-qr-title'),
+    cornerQrSub: document.getElementById('corner-qr-sub'),
     qrCorner: document.getElementById('qr-corner'),
     lowerThird: document.getElementById('lower-third'),
+    ltLabelText: document.getElementById('lt-label-text'),
     ltText: document.getElementById('lt-text'),
     fsHint: document.getElementById('fs-hint'),
     deckImgWrap: document.getElementById('deck-img-wrap'),
@@ -134,10 +185,34 @@
     lyricsSongArtist: document.getElementById('lyrics-song-artist'),
   };
 
-  // Generate crisp, 100% offline scannable SVG QR codes for the live delegate schedule
-  const qrSvg = window.YI_QR.renderSVG(CFG.scheduleUrl, { border: 2 });
-  els.cornerQr.innerHTML = qrSvg;
-  els.radarQr.innerHTML = qrSvg;
+  function renderQrForUrl(url) {
+    const cleanUrl = (url || CFG.scheduleUrl).trim();
+    if (cleanUrl === lastQrUrlRendered) return;
+    try {
+      const qrSvg = window.YI_QR.renderSVG(cleanUrl, { border: 2 });
+      els.cornerQr.innerHTML = qrSvg;
+      els.radarQr.innerHTML = qrSvg;
+      lastQrUrlRendered = cleanUrl;
+    } catch {
+      // Keep existing QR if URL exceeds max length
+    }
+  }
+
+  function renderHeroWordmark(titleText) {
+    const text = (titleText || 'UNSTOPPABLE').trim();
+    if (text === lastHeroTitleRendered) return;
+    lastHeroTitleRendered = text;
+    els.heroTitle.setAttribute('aria-label', text);
+    const chars = Array.from(text)
+      .map((ch, i) => {
+        const safe = ch === ' ' ? '&nbsp;' : ch.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<span class="h-char" style="--i:${i}">${safe}</span>`;
+      })
+      .join('');
+    els.heroTitle.innerHTML = `<span class="hero-laser" aria-hidden="true"></span>${chars}`;
+  }
+
+  renderQrForUrl(CFG.scheduleUrl);
 
   /* ========================================================================
      TIME & SCHEDULE RADAR (PHILIPPINE TIME UTC+8)
@@ -170,7 +245,7 @@
     if (iso === '2026-12-28') els.dayPill.textContent = 'DAY 1 · DEC 28';
     else if (iso === '2026-12-29') els.dayPill.textContent = 'DAY 2 · DEC 29';
     else if (iso === '2026-12-30') els.dayPill.textContent = 'DAY 3 · DEC 30';
-    else els.dayPill.textContent = 'DEC 28–30, 2026';
+    else els.dayPill.textContent = (state.branding && state.branding.dates) || 'DEC 28–30, 2026';
   }
 
   function renderScheduleRadar() {
@@ -337,11 +412,38 @@
     state = {
       ...DEFAULT_STATE,
       ...nextState,
+      branding: { ...DEFAULT_BRANDING, ...(nextState.branding || {}) },
       countdown: { ...DEFAULT_STATE.countdown, ...(nextState.countdown || {}) },
       slate: { ...DEFAULT_STATE.slate, ...(nextState.slate || {}) },
       deck: { ...DEFAULT_STATE.deck, ...(nextState.deck || {}) },
       lyrics: { ...DEFAULT_STATE.lyrics, ...(nextState.lyrics || {}) },
     };
+
+    // Apply all editable branding, Hero, Scripture, Conversations & QR texts
+    const b = state.branding;
+    els.brand1.textContent = b.brandLine1;
+    els.brand2.textContent = b.brandLine2;
+    els.brand3.textContent = b.brandLine3;
+    els.heroMmntm.textContent = b.themeOverline;
+    els.heroSub.textContent = b.themeSub;
+    renderHeroWordmark(b.heroTitle);
+    els.heroVerseRef.textContent = b.verseRef;
+    els.heroVenue.textContent = b.venue;
+    els.heroLocation.textContent = b.location;
+    els.heroDates.textContent = b.dates;
+    els.heroDatesSub.textContent = b.datesSub;
+    els.scriptureBadgeText.textContent = b.scriptureBadge;
+    els.scriptureQuote.textContent = b.scriptureQuote;
+    els.scriptureRef.textContent = b.scriptureFooter;
+    els.qSessionLabel.textContent = b.convLabel;
+    els.qPanelists.textContent = b.convPanelists;
+    els.cornerQrTitle.textContent = b.qrTitle;
+    els.cornerQrSub.textContent = b.qrSub;
+    els.radarQrTitle.textContent = b.radarQrTitle;
+    els.radarQrSub.textContent = b.radarQrSub;
+    els.ltLabelText.textContent = b.noticeLabel || 'ANNOUNCEMENT';
+    renderQrForUrl(b.qrUrl);
+    updateClock();
 
     document.body.dataset.mode = state.mode;
     document.body.dataset.accent = state.accent || 'dual';
@@ -371,13 +473,23 @@
     els.slateSpeaker.textContent = state.slate.speaker || '';
     els.slateNote.textContent = state.slate.note || '';
 
-    // Update Conversations Q1–Q6
-    const qIdx = Math.max(0, Math.min(CFG.conversationsQuestions.length - 1, state.questionIndex || 0));
-    const q = CFG.conversationsQuestions[qIdx];
-    els.qBadge.textContent = `QUESTION 0${q.num} OF 0${CFG.conversationsQuestions.length}`;
-    els.qTopic.textContent = q.tag;
-    els.qText.textContent = q.text;
-    els.qText.classList.toggle('is-long', q.text.length > 125);
+    // Update Conversations Q1–QN (supports custom edited questions!)
+    if (state.questionData && state.questionData.text) {
+      const qd = state.questionData;
+      const numStr = String(qd.num || 1).padStart(2, '0');
+      const totStr = String(qd.total || 6).padStart(2, '0');
+      els.qBadge.textContent = `QUESTION ${numStr} OF ${totStr}`;
+      els.qTopic.textContent = qd.tag || '';
+      els.qText.textContent = qd.text;
+      els.qText.classList.toggle('is-long', qd.text.length > 125);
+    } else {
+      const qIdx = Math.max(0, Math.min(CFG.conversationsQuestions.length - 1, state.questionIndex || 0));
+      const q = CFG.conversationsQuestions[qIdx];
+      els.qBadge.textContent = `QUESTION 0${q.num} OF 0${CFG.conversationsQuestions.length}`;
+      els.qTopic.textContent = q.tag;
+      els.qText.textContent = q.text;
+      els.qText.classList.toggle('is-long', q.text.length > 125);
+    }
 
     // Update Schedule Radar when entering schedule mode
     if (state.mode === 'schedule') {

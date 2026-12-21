@@ -12,7 +12,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800&family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="stage.css?v=8" />
+  <link rel="stylesheet" href="stage.css?v=9" />
 </head>
 <body class="stage-body" data-mode="hero" data-accent="dual" data-aspect="16:9">
   <div class="stage-canvas" id="stage-canvas">
@@ -33,9 +33,9 @@
   <!-- Top Subtle Brand Bar (Hidden in Ambient & Blackout) -->
   <header class="stage-topbar" id="stage-topbar">
     <div class="stage-brand">
-      <span>YOUTH</span>
-      <span>IGNITE</span>
-      <strong>2026</strong>
+      <span id="stage-brand-1">YOUTH</span>
+      <span id="stage-brand-2">IGNITE</span>
+      <strong id="stage-brand-3">2026</strong>
     </div>
     <div class="stage-clock-wrap">
       <span class="stage-clock-label" id="stage-day-pill">DEC 28–30, 2026</span>
@@ -126,10 +126,10 @@
 
         <div class="hero-wordmark">
           <div class="hero-eyebrow">
-            <span class="hero-mmntm">M M N T M N M N T N</span>
-            <span class="hero-sub">MOMENTUM IN MOTION</span>
+            <span class="hero-mmntm" id="hero-mmntm">M M N T M N M N T N</span>
+            <span class="hero-sub" id="hero-sub">MOMENTUM IN MOTION</span>
           </div>
-          <h1 class="hero-title" aria-label="UNSTOPPABLE">
+          <h1 class="hero-title" id="hero-title" aria-label="UNSTOPPABLE">
             <span class="hero-laser" aria-hidden="true"></span>
             <span class="h-char" style="--i:0">U</span><span class="h-char" style="--i:1">N</span><span class="h-char" style="--i:2">S</span><span class="h-char" style="--i:3">T</span><span class="h-char" style="--i:4">O</span><span class="h-char" style="--i:5">P</span><span class="h-char" style="--i:6">P</span><span class="h-char" style="--i:7">A</span><span class="h-char" style="--i:8">B</span><span class="h-char" style="--i:9">L</span><span class="h-char" style="--i:10">E</span>
           </h1>
@@ -140,18 +140,18 @@
             <rect x="9" y="4" width="31" height="21" rx="5.5" transform="skewX(-22) translate(10, 0)" stroke="#FF6B1A" stroke-width="3.2" />
             <rect x="25" y="16" width="31" height="21" rx="5.5" transform="skewX(-22) translate(15, 0)" stroke="#08C4E8" stroke-width="3.2" />
           </svg>
-          <span class="hero-verse-ref">MATTHEW 28:19–20</span>
+          <span class="hero-verse-ref" id="hero-verse-ref">MATTHEW 28:19–20</span>
         </div>
 
         <div class="hero-meta-bar">
           <div>
-            <strong>SHEPHERD'S PALACE</strong>
-            <span>Candaba, Pampanga</span>
+            <strong id="hero-venue">SHEPHERD'S PALACE</strong>
+            <span id="hero-location">Candaba, Pampanga</span>
           </div>
           <div class="hero-meta-sep" aria-hidden="true"></div>
           <div>
-            <strong class="grad-text">DEC 28–30, 2026</strong>
-            <span>Youth Ignite 2026</span>
+            <strong class="grad-text" id="hero-dates">DEC 28–30, 2026</strong>
+            <span id="hero-dates-sub">Youth Ignite 2026</span>
           </div>
         </div>
       </div>
@@ -212,9 +212,9 @@
               <rect x="9" y="4" width="31" height="21" rx="5.5" transform="skewX(-22) translate(10, 0)" stroke="#FF6B1A" stroke-width="3.6" />
               <rect x="25" y="16" width="31" height="21" rx="5.5" transform="skewX(-22) translate(15, 0)" stroke="#08C4E8" stroke-width="3.6" />
             </svg>
-            <span>CONVERSATIONS · HONEST QUESTIONS ABOUT CHRISTIANITY</span>
+            <span id="q-session-label">CONVERSATIONS · HONEST QUESTIONS ABOUT CHRISTIANITY</span>
           </div>
-          <div class="q-panelists">Bishop Luther · CS Robert · Pastor David · Pastor Cookie</div>
+          <div class="q-panelists" id="q-panelists">Bishop Luther · CS Robert · Pastor David · Pastor Cookie</div>
         </div>
       </div>
     </section>
@@ -227,7 +227,7 @@
             <rect x="9" y="4" width="31" height="21" rx="5.5" transform="skewX(-22) translate(10, 0)" stroke="#FF6B1A" stroke-width="3.4" />
             <rect x="25" y="16" width="31" height="21" rx="5.5" transform="skewX(-22) translate(15, 0)" stroke="#08C4E8" stroke-width="3.4" />
           </svg>
-          <span>YOUTH IGNITE 2026 THEME VERSE</span>
+          <span id="scripture-badge-text">YOUTH IGNITE 2026 THEME VERSE</span>
         </div>
         <blockquote class="scripture-quote" id="scripture-quote">
           “Therefore go and make disciples of all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit, and teaching them to obey everything I have commanded you. And surely I am with you always, to the very end of the age.”
@@ -249,8 +249,8 @@
         <div class="radar-right">
           <div class="radar-qr-card">
             <div class="radar-qr-frame" id="radar-qr-svg"></div>
-            <strong>SCAN FOR FULL SCHEDULE</strong>
-            <span>3-Day Program · Setlists · Prayer Room</span>
+            <strong id="radar-qr-title">SCAN FOR FULL SCHEDULE</strong>
+            <span id="radar-qr-sub">3-Day Program · Setlists · Prayer Room</span>
           </div>
         </div>
       </div>
@@ -305,8 +305,8 @@
   <aside class="qr-corner" id="qr-corner" aria-label="Scan for delegate schedule">
     <div class="qr-corner-box" id="corner-qr-svg"></div>
     <div class="qr-corner-text">
-      <strong>SCAN FOR SCHEDULE</strong>
-      <span>Youth Ignite 2026</span>
+      <strong id="corner-qr-title">SCAN FOR SCHEDULE</strong>
+      <span id="corner-qr-sub">Youth Ignite 2026</span>
     </div>
   </aside>
 
@@ -314,7 +314,7 @@
   <aside class="lower-third" id="lower-third" aria-live="polite">
     <div class="lt-accent" aria-hidden="true"></div>
     <div class="lt-body">
-      <span class="lt-label"><span class="pulse-dot"></span> ANNOUNCEMENT</span>
+      <span class="lt-label"><span class="pulse-dot"></span> <span id="lt-label-text">ANNOUNCEMENT</span></span>
       <p class="lt-text" id="lt-text"></p>
     </div>
   </aside>
@@ -328,9 +328,9 @@
     Click or press F11 for Fullscreen LED Wall
   </button>
 
-  <script src="data.js?v=8"></script>
-  <script src="qrcode.js?v=8"></script>
-  <script src="deckstore.js?v=8"></script>
-  <script src="stage.js?v=8"></script>
+  <script src="data.js?v=9"></script>
+  <script src="qrcode.js?v=9"></script>
+  <script src="deckstore.js?v=9"></script>
+  <script src="stage.js?v=9"></script>
 </body>
 </html>

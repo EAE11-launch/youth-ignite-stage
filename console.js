@@ -14,6 +14,74 @@
 
   const SONGBOOK_KEY = 'yi2026_songbook_v1';
   const LYRICS_PREFS_KEY = 'yi2026_lyrics_prefs_v1';
+  const CONTENT_KEY = 'yi2026_editable_content_v1';
+
+  const DEFAULT_BRANDING = {
+    brandLine1: 'YOUTH',
+    brandLine2: 'IGNITE',
+    brandLine3: '2026',
+    themeOverline: CFG.eventMeta.themeOverline,
+    themeSub: CFG.eventMeta.themeSub,
+    heroTitle: CFG.eventMeta.title,
+    verseRef: CFG.eventMeta.verseRef,
+    venue: CFG.eventMeta.venue,
+    location: CFG.eventMeta.location,
+    dates: CFG.eventMeta.dates,
+    datesSub: 'Youth Ignite 2026',
+    scriptureBadge: 'YOUTH IGNITE 2026 THEME VERSE',
+    scriptureQuote: CFG.eventMeta.verseText,
+    scriptureFooter: CFG.eventMeta.verseFooter,
+    convLabel: 'CONVERSATIONS · HONEST QUESTIONS ABOUT CHRISTIANITY',
+    convPanelists: 'Bishop Luther · CS Robert · Pastor David · Pastor Cookie',
+    qrUrl: CFG.scheduleUrl,
+    qrTitle: 'SCAN FOR SCHEDULE',
+    qrSub: 'Youth Ignite 2026',
+    radarQrTitle: 'SCAN FOR FULL SCHEDULE',
+    radarQrSub: '3-Day Program · Setlists · Prayer Room',
+    noticeLabel: 'ANNOUNCEMENT',
+  };
+
+  function createDefaultContent() {
+    return {
+      branding: structuredClone(DEFAULT_BRANDING),
+      slates: structuredClone(CFG.slates),
+      questions: structuredClone(CFG.conversationsQuestions),
+      messageSlots: structuredClone(CFG.messageSlots),
+      quickNotices: structuredClone(CFG.quickNotices),
+    };
+  }
+
+  function loadEditableContent() {
+    const def = createDefaultContent();
+    try {
+      const raw = localStorage.getItem(CONTENT_KEY);
+      if (!raw) return def;
+      const p = JSON.parse(raw);
+      return {
+        branding: { ...def.branding, ...(p.branding || {}) },
+        slates: Array.isArray(p.slates) && p.slates.length ? p.slates : def.slates,
+        questions: Array.isArray(p.questions) && p.questions.length ? p.questions : def.questions,
+        messageSlots: Array.isArray(p.messageSlots) && p.messageSlots.length ? p.messageSlots : def.messageSlots,
+        quickNotices: Array.isArray(p.quickNotices) ? p.quickNotices : def.quickNotices,
+      };
+    } catch {
+      return def;
+    }
+  }
+
+  let content = loadEditableContent();
+  let editingSlateId = null;
+  let editingQuestionIdx = null;
+  let editingSlotId = null;
+
+  function saveEditableContent() {
+    try {
+      localStorage.setItem(CONTENT_KEY, JSON.stringify(content));
+    } catch {
+      // Ignore storage quota error
+    }
+  }
+
   let songs = loadSongbook();
   let lyricsPrefs = loadLyricsPrefs();
   let songFilter = 'all';
@@ -158,6 +226,7 @@
     showQR: true,
     noticeVisible: false,
     noticeText: '',
+    branding: content.branding,
     countdown: {
       heading: 'SESSION STARTING SOON',
       upNext: 'OPENING SESSION — UNSTOPPABLE GOD',
@@ -167,8 +236,9 @@
       running: false,
       endAtMs: null,
     },
-    slate: CFG.slates[1],
+    slate: content.slates[1] || content.slates[0],
     questionIndex: 0,
+    questionData: null,
     deck: {
       slotId: null,
       slideIndex: 0,
@@ -254,6 +324,47 @@
     btnHideNotice: document.getElementById('btn-hide-notice'),
     noticeStatus: document.getElementById('notice-status'),
     quickNotices: document.getElementById('quick-notices'),
+    btnSaveNoticePreset: document.getElementById('btn-save-notice-preset'),
+    qrDestLink: document.getElementById('qr-dest-link'),
+    btnAddSlate: document.getElementById('btn-add-slate'),
+    slateEditor: document.getElementById('slate-editor'),
+    slateEditorHeading: document.getElementById('slate-editor-heading'),
+    edSlateDay: document.getElementById('ed-slate-day'),
+    edSlateTime: document.getElementById('ed-slate-time'),
+    edSlateKicker: document.getElementById('ed-slate-kicker'),
+    edSlateTitle: document.getElementById('ed-slate-title'),
+    edSlateSpeaker: document.getElementById('ed-slate-speaker'),
+    edSlateNote: document.getElementById('ed-slate-note'),
+    edSlateAccent: document.getElementById('ed-slate-accent'),
+    btnSaveSlateLive: document.getElementById('btn-save-slate-live'),
+    btnSaveSlate: document.getElementById('btn-save-slate'),
+    btnCancelSlate: document.getElementById('btn-cancel-slate'),
+    btnDeleteSlate: document.getElementById('btn-delete-slate'),
+    slotEditor: document.getElementById('slot-editor'),
+    edSlotDay: document.getElementById('ed-slot-day'),
+    edSlotSession: document.getElementById('ed-slot-session'),
+    edSlotSpeaker: document.getElementById('ed-slot-speaker'),
+    btnSaveSlot: document.getElementById('btn-save-slot'),
+    btnCancelSlot: document.getElementById('btn-cancel-slot'),
+    btnAddQuestion: document.getElementById('btn-add-question'),
+    edConvLabel: document.getElementById('ed-conv-label'),
+    edConvPanelists: document.getElementById('ed-conv-panelists'),
+    questionEditor: document.getElementById('question-editor'),
+    questionEditorHeading: document.getElementById('question-editor-heading'),
+    edQTag: document.getElementById('ed-q-tag'),
+    edQText: document.getElementById('ed-q-text'),
+    btnSaveQLive: document.getElementById('btn-save-q-live'),
+    btnSaveQ: document.getElementById('btn-save-q'),
+    btnCancelQ: document.getElementById('btn-cancel-q'),
+    btnDeleteQ: document.getElementById('btn-delete-q'),
+    brandInputs: Array.from(document.querySelectorAll('[data-brand-field]')),
+    btnPreviewHeroEdit: document.getElementById('btn-preview-hero-edit'),
+    btnPreviewScriptureEdit: document.getElementById('btn-preview-scripture-edit'),
+    btnPreviewRadarEdit: document.getElementById('btn-preview-radar-edit'),
+    btnExportAllText: document.getElementById('btn-export-all-text'),
+    btnImportAllText: document.getElementById('btn-import-all-text'),
+    importAllTextInput: document.getElementById('import-all-text-input'),
+    btnResetAllText: document.getElementById('btn-reset-all-text'),
     msgSlotsGrid: document.getElementById('msg-slots-grid'),
     msgStatusBanner: document.getElementById('msg-status-banner'),
     deckFileInput: document.getElementById('deck-file-input'),
@@ -302,6 +413,7 @@
      ======================================================================== */
 
   function publishState() {
+    state.branding = content.branding;
     state.updatedAt = Date.now();
     try {
       localStorage.setItem(CFG.storageKey, JSON.stringify(state));
@@ -332,56 +444,168 @@
      RENDER DYNAMIC CONSOLE DECKS
      ======================================================================== */
 
+  function openSlateEditor(slateId) {
+    editingSlateId = slateId;
+    if (!slateId) {
+      els.slateEditorHeading.textContent = 'Add New Session Slate';
+      els.edSlateDay.value = 'Day 1 · Dec 28';
+      els.edSlateTime.value = '';
+      els.edSlateKicker.value = 'LIVE SESSION';
+      els.edSlateTitle.value = '';
+      els.edSlateSpeaker.value = '';
+      els.edSlateNote.value = '';
+      els.edSlateAccent.value = 'dual';
+      els.btnDeleteSlate.style.display = 'none';
+    } else {
+      const s = content.slates.find((item) => item.id === slateId);
+      if (!s) return;
+      els.slateEditorHeading.textContent = `Edit Slate — ${s.title}`;
+      els.edSlateDay.value = s.day || '';
+      els.edSlateTime.value = s.time || '';
+      els.edSlateKicker.value = s.kicker || '';
+      els.edSlateTitle.value = s.title || '';
+      els.edSlateSpeaker.value = s.speaker || '';
+      els.edSlateNote.value = s.note || '';
+      els.edSlateAccent.value = s.accent || 'dual';
+      els.btnDeleteSlate.style.display = 'inline-flex';
+    }
+    els.slateEditor.hidden = false;
+    els.edSlateTitle.focus();
+  }
+
   function renderSlates() {
     const filtered =
       activeSlateFilter === 'all'
-        ? CFG.slates
-        : CFG.slates.filter((s) => s.day === activeSlateFilter || s.day === 'All Days');
+        ? content.slates
+        : content.slates.filter((s) => s.day === activeSlateFilter || s.day === 'All Days');
 
     els.slatesGrid.innerHTML = filtered
       .map((s) => {
         const isLive = state.mode === 'slate' && state.slate && state.slate.id === s.id;
         return `
-          <button type="button" class="slate-btn ${isLive ? 'is-live' : ''}" data-slate-id="${s.id}" data-accent="${s.accent}">
-            <span class="sb-meta"><span>${s.day}</span><span>${s.time}</span></span>
-            <strong class="sb-title">${s.title}</strong>
-            <span class="sb-speaker">${s.speaker}</span>
-          </button>
+          <div class="slate-card-wrap">
+            <button type="button" class="slate-btn ${isLive ? 'is-live' : ''}" data-slate-id="${s.id}" data-accent="${s.accent || 'dual'}">
+              <span class="sb-meta"><span>${escapeText(s.day)}</span><span>${escapeText(s.time)}</span></span>
+              <strong class="sb-title">${escapeText(s.title)}</strong>
+              <span class="sb-speaker">${escapeText(s.speaker)}</span>
+            </button>
+            <button type="button" class="card-edit-icon" data-edit-slate="${s.id}" title="Edit slate text">✎</button>
+          </div>
         `;
       })
       .join('');
 
     els.slatesGrid.querySelectorAll('.slate-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const slate = CFG.slates.find((s) => s.id === btn.dataset.slateId);
+        const slate = content.slates.find((s) => s.id === btn.dataset.slateId);
         if (!slate) return;
         state.slate = slate;
         state.accent = slate.accent || 'dual';
         setMode('slate', state.accent);
       });
     });
+
+    els.slatesGrid.querySelectorAll('[data-edit-slate]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openSlateEditor(btn.dataset.editSlate);
+      });
+    });
+  }
+
+  function sendQuestionLive(idx) {
+    if (!content.questions.length) return;
+    const clamped = Math.max(0, Math.min(content.questions.length - 1, idx));
+    const q = content.questions[clamped];
+    state.questionIndex = clamped;
+    state.questionData = {
+      num: clamped + 1,
+      total: content.questions.length,
+      tag: q.tag || '',
+      text: q.text || '',
+    };
+    setMode('question', 'dual');
+  }
+
+  function openQuestionEditor(qIdx) {
+    editingQuestionIdx = qIdx;
+    if (qIdx === null) {
+      els.questionEditorHeading.textContent = 'Add New Question';
+      els.edQTag.value = '';
+      els.edQText.value = '';
+      els.btnDeleteQ.style.display = 'none';
+    } else {
+      const q = content.questions[qIdx];
+      if (!q) return;
+      els.questionEditorHeading.textContent = `Edit Question ${qIdx + 1}`;
+      els.edQTag.value = q.tag || '';
+      els.edQText.value = q.text || '';
+      els.btnDeleteQ.style.display = content.questions.length > 1 ? 'inline-flex' : 'none';
+    }
+    els.questionEditor.hidden = false;
+    els.edQText.focus();
   }
 
   function renderQuestions() {
-    els.questionsGrid.innerHTML = CFG.conversationsQuestions
+    els.questionsGrid.innerHTML = content.questions
       .map((q, idx) => {
         const isLive = state.mode === 'question' && state.questionIndex === idx;
         return `
-          <button type="button" class="q-cue-btn ${isLive ? 'is-live' : ''}" data-q-idx="${idx}">
-            <span class="q-cue-num">${q.num}</span>
-            <span>
-              <span class="q-cue-tag">QUESTION 0${q.num} · ${q.tag}</span>
-              <span class="q-cue-text">${q.text}</span>
-            </span>
-          </button>
+          <div class="q-cue-wrap">
+            <button type="button" class="q-cue-btn ${isLive ? 'is-live' : ''}" data-q-idx="${idx}">
+              <span class="q-cue-num">${idx + 1}</span>
+              <span>
+                <span class="q-cue-tag">QUESTION ${String(idx + 1).padStart(2, '0')} · ${escapeText(q.tag)}</span>
+                <span class="q-cue-text">${escapeText(q.text)}</span>
+              </span>
+            </button>
+            <button type="button" class="card-edit-icon" data-edit-q="${idx}" title="Edit question text">✎</button>
+          </div>
         `;
       })
       .join('');
 
     els.questionsGrid.querySelectorAll('.q-cue-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.questionIndex = Number(btn.dataset.qIdx);
-        setMode('question', 'dual');
+        sendQuestionLive(Number(btn.dataset.qIdx));
+      });
+    });
+
+    els.questionsGrid.querySelectorAll('[data-edit-q]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openQuestionEditor(Number(btn.dataset.editQ));
+      });
+    });
+  }
+
+  function renderQuickNotices() {
+    els.quickNotices.innerHTML = content.quickNotices
+      .map(
+        (txt, idx) => `
+          <div class="qn-row">
+            <button type="button" class="qn-btn" data-qn-idx="${idx}">${escapeText(txt)}</button>
+            <button type="button" class="qn-del" data-qn-del="${idx}" title="Remove quick notice">&times;</button>
+          </div>`
+      )
+      .join('');
+
+    els.quickNotices.querySelectorAll('.qn-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const txt = content.quickNotices[Number(btn.dataset.qnIdx)];
+        if (!txt) return;
+        els.noticeInput.value = txt;
+        state.noticeText = txt;
+        state.noticeVisible = true;
+        publishState();
+      });
+    });
+
+    els.quickNotices.querySelectorAll('.qn-del').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        content.quickNotices.splice(Number(btn.dataset.qnDel), 1);
+        saveEditableContent();
+        renderQuickNotices();
       });
     });
   }
@@ -423,20 +647,20 @@
       });
     });
 
-    els.quickNotices.innerHTML = CFG.quickNotices
-      .map(
-        (txt) => `<button type="button" class="qn-btn">${txt}</button>`
-      )
-      .join('');
+    renderQuickNotices();
+  }
 
-    els.quickNotices.querySelectorAll('.qn-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        els.noticeInput.value = btn.textContent;
-        state.noticeText = btn.textContent;
-        state.noticeVisible = true;
-        publishState();
-      });
+  function syncBrandInputsFromContent() {
+    els.brandInputs.forEach((el) => {
+      const key = el.dataset.brandField;
+      el.value = content.branding[key] || '';
     });
+    if (els.edConvLabel) els.edConvLabel.value = content.branding.convLabel || '';
+    if (els.edConvPanelists) els.edConvPanelists.value = content.branding.convPanelists || '';
+    if (els.qrDestLink) {
+      els.qrDestLink.href = content.branding.qrUrl || CFG.scheduleUrl;
+      els.qrDestLink.textContent = content.branding.qrUrl || CFG.scheduleUrl;
+    }
   }
 
   /* ========================================================================
@@ -509,7 +733,7 @@
     if (!window.YI_DECKS) return;
     const deck = await window.YI_DECKS.getDeck(slotId);
     if (!deck) return;
-    const slotMeta = CFG.messageSlots.find((s) => s.id === slotId);
+    const slotMeta = content.messageSlots.find((s) => s.id === slotId);
     activeLoadedDeck = deck;
 
     const rev = deck.uploadedAt || Date.now();
@@ -537,7 +761,7 @@
     }
 
     const deck = activeLoadedDeck;
-    const slotMeta = CFG.messageSlots.find((s) => s.id === deck.slotId);
+    const slotMeta = content.messageSlots.find((s) => s.id === deck.slotId);
     const total = Math.max(1, deck.slideCount || (deck.slides ? deck.slides.length : 1));
     const cur = Math.max(0, Math.min(total - 1, state.deck.slideIndex || 0));
 
@@ -624,9 +848,20 @@
     }
   }
 
+  function openSlotEditor(slotId) {
+    const slot = content.messageSlots.find((s) => s.id === slotId);
+    if (!slot) return;
+    editingSlotId = slotId;
+    els.edSlotDay.value = slot.day || '';
+    els.edSlotSession.value = slot.session || '';
+    els.edSlotSpeaker.value = slot.speaker || '';
+    els.slotEditor.hidden = false;
+    els.edSlotSession.focus();
+  }
+
   function renderMessageSlots() {
     if (!els.msgSlotsGrid) return;
-    els.msgSlotsGrid.innerHTML = CFG.messageSlots
+    els.msgSlotsGrid.innerHTML = content.messageSlots
       .map((slot) => {
         const sum = deckSummaries.get(slot.id);
         const isLive = state.mode === 'deck' && state.deck && state.deck.slotId === slot.id;
@@ -639,12 +874,15 @@
           <div class="msg-slot-card ${sum ? 'is-loaded' : ''} ${isLive ? 'is-live' : ''}" data-slot-card="${slot.id}">
             <div>
               <div class="ms-top">
-                <span class="ms-day">${slot.day}</span>
-                <span class="ms-pill ${sum ? 'is-ready' : ''}">${badgeText}</span>
+                <span class="ms-day">${escapeText(slot.day)}</span>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span class="ms-pill ${sum ? 'is-ready' : ''}">${badgeText}</span>
+                  <button type="button" class="card-edit-icon" data-edit-slot="${slot.id}" title="Edit slot label">✎</button>
+                </div>
               </div>
-              <div class="ms-session">${slot.session}</div>
-              <div class="ms-speaker">${slot.speaker}</div>
-              ${sum ? `<div class="ms-file" title="${sum.fileName}">📄 ${sum.fileName}</div>` : ''}
+              <div class="ms-session">${escapeText(slot.session)}</div>
+              <div class="ms-speaker">${escapeText(slot.speaker)}</div>
+              ${sum ? `<div class="ms-file" title="${escapeText(sum.fileName)}">📄 ${escapeText(sum.fileName)}</div>` : ''}
             </div>
             <div class="ms-actions">
               ${
@@ -659,6 +897,13 @@
         `;
       })
       .join('');
+
+    els.msgSlotsGrid.querySelectorAll('[data-edit-slot]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openSlotEditor(btn.dataset.editSlot);
+      });
+    });
 
     els.msgSlotsGrid.querySelectorAll('[data-upload-slot]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1259,6 +1504,211 @@
       });
     });
 
+    // Slate Editor Actions
+    els.btnAddSlate.addEventListener('click', () => openSlateEditor(null));
+    els.btnCancelSlate.addEventListener('click', () => {
+      els.slateEditor.hidden = true;
+    });
+
+    const saveSlateFromEditor = (goLive) => {
+      const title = els.edSlateTitle.value.trim();
+      if (!title) {
+        els.edSlateTitle.focus();
+        return;
+      }
+      const nextObj = {
+        id: editingSlateId || 'slate-custom-' + Date.now(),
+        day: els.edSlateDay.value.trim() || 'Youth Ignite 2026',
+        time: els.edSlateTime.value.trim(),
+        kicker: els.edSlateKicker.value.trim(),
+        title,
+        speaker: els.edSlateSpeaker.value.trim(),
+        note: els.edSlateNote.value.trim(),
+        accent: els.edSlateAccent.value || 'dual',
+      };
+      if (editingSlateId) {
+        const idx = content.slates.findIndex((s) => s.id === editingSlateId);
+        if (idx >= 0) content.slates[idx] = nextObj;
+      } else {
+        content.slates.unshift(nextObj);
+      }
+      saveEditableContent();
+      els.slateEditor.hidden = true;
+      renderSlates();
+      if (goLive || (state.mode === 'slate' && state.slate && state.slate.id === nextObj.id)) {
+        state.slate = nextObj;
+        setMode('slate', nextObj.accent);
+      }
+    };
+
+    els.btnSaveSlateLive.addEventListener('click', () => saveSlateFromEditor(true));
+    els.btnSaveSlate.addEventListener('click', () => saveSlateFromEditor(false));
+    els.btnDeleteSlate.addEventListener('click', () => {
+      if (!editingSlateId) return;
+      content.slates = content.slates.filter((s) => s.id !== editingSlateId);
+      saveEditableContent();
+      els.slateEditor.hidden = true;
+      renderSlates();
+    });
+
+    // Message Slot Label Editor Actions
+    els.btnCancelSlot.addEventListener('click', () => {
+      els.slotEditor.hidden = true;
+    });
+    els.btnSaveSlot.addEventListener('click', () => {
+      const slot = content.messageSlots.find((s) => s.id === editingSlotId);
+      if (!slot) return;
+      slot.day = els.edSlotDay.value.trim() || slot.day;
+      slot.session = els.edSlotSession.value.trim() || slot.session;
+      slot.speaker = els.edSlotSpeaker.value.trim();
+      saveEditableContent();
+      els.slotEditor.hidden = true;
+      renderMessageSlots();
+      renderPresenterBar();
+    });
+
+    // Conversations Question & Footer Editors
+    els.edConvLabel.addEventListener('input', () => {
+      content.branding.convLabel = els.edConvLabel.value;
+      saveEditableContent();
+      publishState();
+    });
+    els.edConvPanelists.addEventListener('input', () => {
+      content.branding.convPanelists = els.edConvPanelists.value;
+      saveEditableContent();
+      publishState();
+    });
+
+    els.btnAddQuestion.addEventListener('click', () => openQuestionEditor(null));
+    els.btnCancelQ.addEventListener('click', () => {
+      els.questionEditor.hidden = true;
+    });
+
+    const saveQuestionFromEditor = (goLive) => {
+      const text = els.edQText.value.trim();
+      if (!text) {
+        els.edQText.focus();
+        return;
+      }
+      const tag = els.edQTag.value.trim() || 'QUESTION';
+      let targetIdx = editingQuestionIdx;
+      if (editingQuestionIdx === null) {
+        content.questions.push({ num: content.questions.length + 1, tag, text });
+        targetIdx = content.questions.length - 1;
+      } else {
+        content.questions[editingQuestionIdx] = {
+          num: editingQuestionIdx + 1,
+          tag,
+          text,
+        };
+      }
+      saveEditableContent();
+      els.questionEditor.hidden = true;
+      renderQuestions();
+      if (goLive || (state.mode === 'question' && state.questionIndex === targetIdx)) {
+        sendQuestionLive(targetIdx);
+      }
+    };
+
+    els.btnSaveQLive.addEventListener('click', () => saveQuestionFromEditor(true));
+    els.btnSaveQ.addEventListener('click', () => saveQuestionFromEditor(false));
+    els.btnDeleteQ.addEventListener('click', () => {
+      if (editingQuestionIdx === null || content.questions.length <= 1) return;
+      content.questions.splice(editingQuestionIdx, 1);
+      saveEditableContent();
+      els.questionEditor.hidden = true;
+      renderQuestions();
+    });
+
+    // Global Edit Texts Live Bindings (Hero, Scripture, QR, Labels)
+    els.brandInputs.forEach((input) => {
+      input.addEventListener('input', () => {
+        const field = input.dataset.brandField;
+        content.branding[field] = input.value;
+        saveEditableContent();
+        if (field === 'qrUrl' && els.qrDestLink) {
+          els.qrDestLink.href = input.value || CFG.scheduleUrl;
+          els.qrDestLink.textContent = input.value || CFG.scheduleUrl;
+        }
+        publishState();
+      });
+    });
+
+    els.btnPreviewHeroEdit.addEventListener('click', () => setMode('hero', 'dual'));
+    els.btnPreviewScriptureEdit.addEventListener('click', () => setMode('scripture', 'dual'));
+    els.btnPreviewRadarEdit.addEventListener('click', () => setMode('schedule', 'dual'));
+
+    els.btnExportAllText.addEventListener('click', () => {
+      const payload = { content, songs };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'YouthIgnite2026-StageTexts-Backup.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    els.btnImportAllText.addEventListener('click', () => {
+      els.importAllTextInput.value = '';
+      els.importAllTextInput.click();
+    });
+
+    els.importAllTextInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (parsed.content) {
+          content = {
+            ...createDefaultContent(),
+            ...parsed.content,
+            branding: { ...DEFAULT_BRANDING, ...(parsed.content.branding || {}) },
+          };
+          saveEditableContent();
+        }
+        if (Array.isArray(parsed.songs) && parsed.songs.length) {
+          songs = parsed.songs;
+          saveSongbook();
+        }
+        syncBrandInputsFromContent();
+        renderSlates();
+        renderQuestions();
+        renderQuickNotices();
+        renderMessageSlots();
+        renderSongList();
+        renderLyricCues();
+        publishState();
+      } catch {
+        // Ignore invalid backup file
+      }
+    });
+
+    els.btnResetAllText.addEventListener('click', () => {
+      content = createDefaultContent();
+      saveEditableContent();
+      syncBrandInputsFromContent();
+      renderSlates();
+      renderQuestions();
+      renderQuickNotices();
+      renderMessageSlots();
+      publishState();
+    });
+
+    // Save custom Flash Announcement to quick presets
+    els.btnSaveNoticePreset.addEventListener('click', () => {
+      const txt = els.noticeInput.value.trim();
+      if (!txt) {
+        els.noticeInput.focus();
+        return;
+      }
+      if (!content.quickNotices.includes(txt)) {
+        content.quickNotices.unshift(txt);
+        saveEditableContent();
+        renderQuickNotices();
+      }
+    });
+
     // Custom Live Slate
     els.btnSendCustom.addEventListener('click', () => {
       const title = els.customTitle.value.trim();
@@ -1349,7 +1799,7 @@
 
     // Conversations Nav
     els.btnConvIntro.addEventListener('click', () => {
-      const convSlate = CFG.slates.find((s) => s.id === 'd3-conv');
+      const convSlate = content.slates.find((s) => s.id === 'd3-conv') || CFG.slates.find((s) => s.id === 'd3-conv');
       if (convSlate) {
         state.slate = convSlate;
         setMode('slate', 'dual');
@@ -1357,15 +1807,13 @@
     });
 
     els.btnQPrev.addEventListener('click', () => {
-      const len = CFG.conversationsQuestions.length;
-      state.questionIndex = (state.questionIndex - 1 + len) % len;
-      setMode('question', 'dual');
+      const len = content.questions.length;
+      if (len) sendQuestionLive((state.questionIndex - 1 + len) % len);
     });
 
     els.btnQNext.addEventListener('click', () => {
-      const len = CFG.conversationsQuestions.length;
-      state.questionIndex = (state.questionIndex + 1) % len;
-      setMode('question', 'dual');
+      const len = content.questions.length;
+      if (len) sendQuestionLive((state.questionIndex + 1) % len);
     });
 
     // Backdrops
@@ -1447,9 +1895,11 @@
         els.btnBlackout.click();
       } else if (key === 'q') {
         els.btnToggleQr.click();
-      } else if (key >= '1' && key <= '6') {
-        state.questionIndex = Number(key) - 1;
-        setMode('question', 'dual');
+      } else if (key >= '1' && key <= '9') {
+        const qIdx = Number(key) - 1;
+        if (qIdx < content.questions.length) {
+          sendQuestionLive(qIdx);
+        }
       }
     });
   }
@@ -1479,6 +1929,7 @@
     state.lyrics.fontScale = lyricsPrefs.fontScale || 1;
   }
 
+  syncBrandInputsFromContent();
   renderSlates();
   renderSongList();
   renderLyricCues();
