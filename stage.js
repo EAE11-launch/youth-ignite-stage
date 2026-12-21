@@ -43,7 +43,7 @@
       section: '',
       text: '',
       cleared: false,
-      large: false,
+      fontScale: 1,
       position: 'upper', // upper | center | lower
     },
     updatedAt: Date.now(),
@@ -391,7 +391,8 @@
     els.lyricsStage.classList.toggle('is-cleared', !hasLyricText);
     els.lyricsText.textContent = lyr.text || '';
     const lineCount = (lyr.text || '').split('\n').length;
-    els.lyricsText.classList.toggle('is-large', Boolean(lyr.large) && lineCount <= 4);
+    const scale = typeof lyr.fontScale === 'number' && Number.isFinite(lyr.fontScale) ? lyr.fontScale : 1;
+    els.lyricsText.style.setProperty('--lyrics-scale', String(scale));
     els.lyricsText.classList.toggle('is-dense', lineCount >= 6 || (lyr.text || '').length > 155);
 
     if (lyr.section && hasLyricText) {

@@ -653,14 +653,41 @@ select:focus {
   gap: 5px;
 }
 
-.large-toggle {
+.font-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  gap: 5px;
+}
+
+.font-step-btn {
+  min-width: 34px;
+  font-weight: 800;
+  color: #ffffff;
+  border-color: var(--border-strong);
+}
+
+.font-step-btn:hover {
+  border-color: var(--cyan-core);
+  background: var(--cyan-soft);
+  color: var(--cyan-bright);
+}
+
+.font-scale-readout {
+  min-width: 48px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(5, 8, 13, 0.85);
+  color: var(--orange-bright);
+  font-family: var(--font-geo);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+
+.font-scale-readout:hover {
+  border-color: var(--orange-core);
 }
 
 .song-editor {

@@ -31,13 +31,13 @@
           position: p.position || 'upper',
           linesPerScreen: typeof p.linesPerScreen === 'number' ? p.linesPerScreen : 2,
           mood: p.mood || 'dual',
-          large: Boolean(p.large),
+          fontScale: typeof p.fontScale === 'number' ? Math.max(0.6, Math.min(1.6, p.fontScale)) : 1,
         };
       }
     } catch {
       // Ignore
     }
-    return { position: 'upper', linesPerScreen: 2, mood: 'dual', large: false };
+    return { position: 'upper', linesPerScreen: 2, mood: 'dual', fontScale: 1 };
   }
 
   function saveLyricsPrefs() {
@@ -182,7 +182,7 @@
       text: '',
       slideIndex: 0,
       cleared: false,
-      large: false,
+      fontScale: 1,
       position: 'upper',
     },
     updatedAt: Date.now(),
@@ -279,7 +279,9 @@
     lyricsPosBtns: Array.from(document.querySelectorAll('[data-lyrics-pos]')),
     lyricsLinesBtns: Array.from(document.querySelectorAll('[data-lyrics-lines]')),
     lyricsMoodBtns: Array.from(document.querySelectorAll('[data-lyrics-mood]')),
-    chkLyricsLarge: document.getElementById('chk-lyrics-large'),
+    btnFontDec: document.getElementById('btn-font-dec'),
+    btnFontReset: document.getElementById('btn-font-reset'),
+    btnFontInc: document.getElementById('btn-font-inc'),
     songEditor: document.getElementById('song-editor'),
     edSongTitle: document.getElementById('ed-song-title'),
     edSongArtist: document.getElementById('ed-song-artist'),
@@ -770,7 +772,7 @@
       text: slide.text,
       slideIndex: clamped,
       cleared: false,
-      large: Boolean(lyricsPrefs.large),
+      fontScale: lyricsPrefs.fontScale || 1,
       position: lyricsPrefs.position || 'upper',
     };
     setMode('lyrics', lyricsMood);
@@ -1140,14 +1142,27 @@
       });
     });
 
-    els.chkLyricsLarge.addEventListener('change', () => {
-      lyricsPrefs.large = Boolean(els.chkLyricsLarge.checked);
+    const applyFontScale = (nextScale) => {
+      const clamped = Math.round(Math.max(0.6, Math.min(1.6, nextScale)) * 10) / 10;
+      lyricsPrefs.fontScale = clamped;
       saveLyricsPrefs();
+      els.btnFontReset.textContent = `${Math.round(clamped * 100)}%`;
       if (state.lyrics) {
-        state.lyrics.large = lyricsPrefs.large;
-        publishState();
+        state.lyrics.fontScale = clamped;
       }
-    });
+      if (state.mode !== 'lyrics') {
+        const song = getSelectedSong();
+        if (song && parseLyricsToSlides(song.lyrics).length > 0) {
+          sendLyricSlideLive(song, activeLyricSlideIdx);
+          return;
+        }
+      }
+      publishState();
+    };
+
+    els.btnFontDec.addEventListener('click', () => applyFontScale((lyricsPrefs.fontScale || 1) - 0.1));
+    els.btnFontInc.addEventListener('click', () => applyFontScale((lyricsPrefs.fontScale || 1) + 0.1));
+    els.btnFontReset.addEventListener('click', () => applyFontScale(1));
 
     els.btnExportSongs.addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(songs, null, 2)], { type: 'application/json' });
@@ -1439,10 +1454,10 @@
   els.lyricsMoodBtns.forEach((b) =>
     b.classList.toggle('is-active', b.dataset.lyricsMood === lyricsPrefs.mood)
   );
-  els.chkLyricsLarge.checked = Boolean(lyricsPrefs.large);
+  els.btnFontReset.textContent = `${Math.round((lyricsPrefs.fontScale || 1) * 100)}%`;
   if (state.lyrics) {
     state.lyrics.position = lyricsPrefs.position;
-    state.lyrics.large = lyricsPrefs.large;
+    state.lyrics.fontScale = lyricsPrefs.fontScale || 1;
   }
 
   renderSlates();
