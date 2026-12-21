@@ -31,10 +31,20 @@
     },
     slate: CFG.slates[1], // Opening Session: UNSTOPPABLE GOD
     questionIndex: 0,
+    deck: {
+      slotId: null,
+      slideIndex: 0,
+      label: '',
+      revision: 0,
+    },
     updatedAt: Date.now(),
   };
 
   let state = loadState();
+  const deckCache = new Map();
+  let activePdfUrl = null;
+  let activePdfSlotRev = null;
+  let activePdfRenderedKey = null;
 
   function loadState() {
     try {
@@ -46,6 +56,7 @@
         ...parsed,
         countdown: { ...DEFAULT_STATE.countdown, ...(parsed.countdown || {}) },
         slate: { ...DEFAULT_STATE.slate, ...(parsed.slate || {}) },
+        deck: { ...DEFAULT_STATE.deck, ...(parsed.deck || {}) },
       };
     } catch {
       return structuredClone(DEFAULT_STATE);
@@ -64,6 +75,7 @@
     scripture: document.getElementById('scene-scripture'),
     schedule: document.getElementById('scene-schedule'),
     ambient: document.getElementById('scene-ambient'),
+    deck: document.getElementById('scene-deck'),
   };
 
   const els = {
@@ -90,6 +102,18 @@
     lowerThird: document.getElementById('lower-third'),
     ltText: document.getElementById('lt-text'),
     fsHint: document.getElementById('fs-hint'),
+    deckImgWrap: document.getElementById('deck-img-wrap'),
+    deckSlideImg: document.getElementById('deck-slide-img'),
+    deckPdfWrap: document.getElementById('deck-pdf-wrap'),
+    deckPdfFrame: document.getElementById('deck-pdf-frame'),
+    deckPptxWrap: document.getElementById('deck-pptx-wrap'),
+    pptxSession: document.getElementById('pptx-session'),
+    pptxCounter: document.getElementById('pptx-counter'),
+    pptxBody: document.getElementById('pptx-body'),
+    pptxTitle: document.getElementById('pptx-title'),
+    pptxBullets: document.getElementById('pptx-bullets'),
+    pptxMedia: document.getElementById('pptx-media'),
+    pptxMediaImg: document.getElementById('pptx-media-img'),
   };
 
   // Generate crisp, 100% offline scannable SVG QR codes for the live delegate schedule
@@ -217,12 +241,87 @@
      RENDER STAGE STATE
      ======================================================================== */
 
+  async function renderDeckSlide() {
+    const ref = state.deck;
+    if (!ref || !ref.slotId) return;
+
+    const cacheKey = `${ref.slotId}:${ref.revision || 0}`;
+    let deck = deckCache.get(cacheKey);
+    if (!deck && window.YI_DECKS) {
+      try {
+        deck = await window.YI_DECKS.getDeck(ref.slotId);
+        if (deck) deckCache.set(cacheKey, deck);
+      } catch {
+        deck = null;
+      }
+    }
+    if (!deck) return;
+
+    const idx = Math.max(0, ref.slideIndex || 0);
+    els.deckImgWrap.hidden = true;
+    els.deckPdfWrap.hidden = true;
+    els.deckPptxWrap.hidden = true;
+
+    if (deck.kind === 'images' && Array.isArray(deck.slides) && deck.slides.length) {
+      const safeIdx = Math.min(idx, deck.slides.length - 1);
+      els.deckSlideImg.src = deck.slides[safeIdx];
+      els.deckImgWrap.hidden = false;
+      return;
+    }
+
+    if (deck.kind === 'pdf' && deck.pdfBlob) {
+      const pageNum = idx + 1;
+      const renderKey = `${cacheKey}#${pageNum}`;
+      if (activePdfSlotRev !== cacheKey) {
+        if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
+        activePdfUrl = URL.createObjectURL(deck.pdfBlob);
+        activePdfSlotRev = cacheKey;
+      }
+      if (activePdfRenderedKey !== renderKey) {
+        activePdfRenderedKey = renderKey;
+        // Recreate clean iframe src with page anchor so Chrome/Edge jumps immediately to exact page
+        const targetSrc = `${activePdfUrl}#page=${pageNum}&toolbar=0&navpanes=0&scrollbar=0&view=Fit`;
+        const fresh = document.createElement('iframe');
+        fresh.id = 'deck-pdf-frame';
+        fresh.title = 'PDF Presentation';
+        fresh.src = targetSrc;
+        els.deckPdfWrap.replaceChildren(fresh);
+        els.deckPdfFrame = fresh;
+      }
+      els.deckPdfWrap.hidden = false;
+      return;
+    }
+
+    if (deck.kind === 'pptx-slides' && Array.isArray(deck.slides) && deck.slides.length) {
+      const safeIdx = Math.min(idx, deck.slides.length - 1);
+      const slide = deck.slides[safeIdx];
+      const total = deck.slides.length;
+      els.pptxSession.textContent = ref.label || deck.fileName || 'MESSAGE PRESENTATION';
+      els.pptxCounter.textContent = `${String(safeIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+      els.pptxTitle.textContent = slide.title || `Slide ${safeIdx + 1}`;
+      els.pptxBullets.innerHTML = (slide.bullets || [])
+        .map((line) => `<li>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</li>`)
+        .join('');
+
+      if (slide.imageDataUrl) {
+        els.pptxMediaImg.src = slide.imageDataUrl;
+        els.pptxMedia.hidden = false;
+        els.pptxBody.classList.add('has-media');
+      } else {
+        els.pptxMedia.hidden = true;
+        els.pptxBody.classList.remove('has-media');
+      }
+      els.deckPptxWrap.hidden = false;
+    }
+  }
+
   function applyState(nextState) {
     state = {
       ...DEFAULT_STATE,
       ...nextState,
       countdown: { ...DEFAULT_STATE.countdown, ...(nextState.countdown || {}) },
       slate: { ...DEFAULT_STATE.slate, ...(nextState.slate || {}) },
+      deck: { ...DEFAULT_STATE.deck, ...(nextState.deck || {}) },
     };
 
     document.body.dataset.mode = state.mode;
@@ -261,6 +360,11 @@
       renderScheduleRadar();
     }
 
+    // Update Message Presentation Deck when entering deck mode
+    if (state.mode === 'deck') {
+      renderDeckSlide();
+    }
+
     // Overlays
     els.qrCorner.classList.toggle('is-visible', Boolean(state.showQR));
 
@@ -279,6 +383,10 @@
     channel.addEventListener('message', (e) => {
       if (e.data && e.data.type === 'STAGE_STATE') {
         applyState(e.data.payload);
+      } else if (e.data && e.data.type === 'DECK_PAYLOAD' && e.data.payload) {
+        const d = e.data.payload;
+        deckCache.set(`${d.slotId}:${d.revision || 0}`, d.deck);
+        if (state.mode === 'deck') renderDeckSlide();
       }
     });
   }
@@ -296,6 +404,10 @@
   window.addEventListener('message', (e) => {
     if (e.data && e.data.type === 'STAGE_STATE') {
       applyState(e.data.payload);
+    } else if (e.data && e.data.type === 'DECK_PAYLOAD' && e.data.payload) {
+      const d = e.data.payload;
+      deckCache.set(`${d.slotId}:${d.revision || 0}`, d.deck);
+      if (state.mode === 'deck') renderDeckSlide();
     }
   });
 

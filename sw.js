@@ -3,7 +3,7 @@
    Caches the entire LED Wall Controller, Stage Display & Fonts for zero-Wi-Fi use
    ========================================================================== */
 
-const CACHE_NAME = 'yi2026-stage-offline-v1';
+const CACHE_NAME = 'yi2026-stage-offline-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const CORE_ASSETS = [
   './stage.js',
   './data.js',
   './qrcode.js',
+  './deckstore.js',
 ];
 
 self.addEventListener('install', (event) => {

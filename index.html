@@ -71,6 +71,9 @@
         <button type="button" role="tab" class="deck-tab is-active" id="dtab-slates" aria-selected="true" data-panel="panel-slates">
           Session Slates
         </button>
+        <button type="button" role="tab" class="deck-tab" id="dtab-messages" aria-selected="false" data-panel="panel-messages">
+          Message Slides (PDF / PPT)
+        </button>
         <button type="button" role="tab" class="deck-tab" id="dtab-countdown" aria-selected="false" data-panel="panel-countdown">
           Countdown &amp; Timers
         </button>
@@ -114,6 +117,51 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- PANEL 1B: MESSAGE SLIDES (PDF / PPT / SLIDE IMAGES) -->
+      <div class="tab-panel" id="panel-messages" role="tabpanel" aria-labelledby="dtab-messages">
+        <div class="msg-header">
+          <div>
+            <h2>Message Presentation Slots (PDF / PPTX / Slides)</h2>
+            <p>
+              Upload speaker decks into their slots — saved offline automatically. Drag &amp; drop a
+              <strong>.pdf</strong>, <strong>.pptx / .ppt</strong>, or multiple <strong>.png / .jpg</strong> slide images onto any slot.
+            </p>
+          </div>
+          <div class="msg-status-banner" id="msg-status-banner" hidden></div>
+        </div>
+
+        <!-- Active Deck Presenter Controls (Appears when a loaded slot is selected) -->
+        <div class="presenter-bar" id="presenter-bar" hidden>
+          <div class="presenter-top">
+            <div class="presenter-meta">
+              <span class="field-label" id="presenter-slot-label">SELECTED DECK</span>
+              <strong id="presenter-filename">—</strong>
+            </div>
+            <div class="presenter-nav">
+              <button type="button" class="btn-soft" id="btn-slide-prev" title="Arrow Left">← Prev</button>
+              <div class="slide-jump">
+                <input type="number" id="slide-jump-input" min="1" value="1" aria-label="Slide number" />
+                <span id="slide-total-label">/ 1</span>
+              </div>
+              <button type="button" class="btn-soft" id="btn-slide-next" title="Arrow Right">Next →</button>
+              <button type="button" class="btn-go" id="btn-slide-live">Go Live on LED</button>
+            </div>
+          </div>
+          <p class="presenter-hint" id="presenter-hint"></p>
+          <div class="thumb-strip" id="thumb-strip"></div>
+        </div>
+
+        <input
+          type="file"
+          id="deck-file-input"
+          accept=".pdf,.ppt,.pptx,.png,.jpg,.jpeg,.webp"
+          multiple
+          hidden
+        />
+
+        <div class="msg-slots-grid" id="msg-slots-grid"></div>
       </div>
 
       <!-- PANEL 2: COUNTDOWN & DISCUSSION TIMERS -->
@@ -285,6 +333,7 @@
   </main>
 
   <script src="data.js"></script>
+  <script src="deckstore.js"></script>
   <script src="console.js"></script>
 </body>
 </html>

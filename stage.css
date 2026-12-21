@@ -230,7 +230,8 @@ body {
 }
 
 .stage-body[data-mode='ambient'] .stage-topbar,
-.stage-body[data-mode='blackout'] .stage-topbar {
+.stage-body[data-mode='blackout'] .stage-topbar,
+.stage-body[data-mode='deck'] .stage-topbar {
   opacity: 0;
   pointer-events: none;
 }
@@ -972,6 +973,189 @@ body {
   font-family: var(--font-geo);
   font-size: 0.92vw;
   color: var(--cyan-bright);
+}
+
+/* ==========================================================================
+   MODE 8: MESSAGE PRESENTATION DECK (PDF / PPTX / SLIDE IMAGES)
+   ========================================================================== */
+
+.scene--deck {
+  padding: 0;
+  background: #020305;
+}
+
+.deck-img-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000000;
+}
+
+.deck-img-wrap[hidden],
+.deck-pdf-wrap[hidden],
+.deck-pptx-wrap[hidden],
+.pptx-media[hidden] {
+  display: none !important;
+}
+
+.deck-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.deck-pdf-wrap {
+  width: 100%;
+  height: 100%;
+  background: #000000;
+}
+
+.deck-pdf-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: #000000;
+}
+
+.deck-pptx-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6vh 5.5vw;
+  background:
+    radial-gradient(circle at 8% 12%, rgba(255, 107, 26, 0.24), transparent 46%),
+    radial-gradient(circle at 92% 88%, rgba(8, 196, 232, 0.22), transparent 48%),
+    #040609;
+}
+
+.pptx-card {
+  width: 100%;
+  max-width: 86vw;
+  min-height: 76vh;
+  padding: 5vh 4.8vw;
+  border-radius: 1.6vw;
+  background: rgba(8, 13, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 3vh 6vw rgba(0, 0, 0, 0.65);
+}
+
+.pptx-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--orange-core), var(--cyan-core));
+}
+
+.pptx-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2vw;
+  margin-bottom: 3.4vh;
+}
+
+.pptx-session {
+  font-family: var(--font-geo);
+  font-size: 1.05vw;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--orange-bright);
+}
+
+.pptx-counter {
+  padding: 0.55vh 1.2vw;
+  border-radius: 999px;
+  background: rgba(8, 196, 232, 0.14);
+  border: 1px solid rgba(8, 196, 232, 0.35);
+  font-family: var(--font-geo);
+  font-size: 0.95vw;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--cyan-bright);
+}
+
+.pptx-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3.4vw;
+  align-items: center;
+}
+
+.pptx-body.has-media {
+  grid-template-columns: 1.15fr 0.85fr;
+}
+
+.pptx-title {
+  margin: 0 0 2.6vh;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5.2vw, 5.6vw);
+  font-weight: 900;
+  line-height: 1.02;
+  color: #ffffff;
+}
+
+.pptx-bullets {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1.8vh;
+}
+
+.pptx-bullets li {
+  position: relative;
+  padding-left: 2vw;
+  font-family: var(--font-geo);
+  font-size: clamp(1.1rem, 2.05vw, 2.2vw);
+  font-weight: 500;
+  line-height: 1.42;
+  color: #edf3fb;
+}
+
+.pptx-bullets li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 0.7vw;
+  height: 0.7vw;
+  min-width: 7px;
+  min-height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--orange-core), var(--cyan-core));
+}
+
+.pptx-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 58vh;
+}
+
+.pptx-media img {
+  max-width: 100%;
+  max-height: 56vh;
+  border-radius: 1vw;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 1.8vh 4vw rgba(0, 0, 0, 0.65);
+  object-fit: contain;
 }
 
 /* ==========================================================================

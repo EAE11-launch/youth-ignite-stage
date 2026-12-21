@@ -49,6 +49,18 @@ window.YI_STAGE_CONFIG = {
     'Room Check-Out is at 12:30 PM — please clear rooms cleanly.',
   ],
 
+  messageSlots: [
+    { id: 'msg-d1-open', day: 'Day 1 · Dec 28', session: 'Opening: UNSTOPPABLE GOD', speaker: 'Pastor Joanne T. Valenzuela' },
+    { id: 'msg-d1-e1', day: 'Day 1 · Dec 28', session: 'Empowerment 1 (E1)', speaker: 'Bishop Luther' },
+    { id: 'msg-d1-n1', day: 'Day 1 · Dec 28', session: 'Night 1: UNSTOPPABLE LOVE', speaker: 'CS Roberto Parcasio' },
+    { id: 'msg-d2-e2', day: 'Day 2 · Dec 29', session: 'Empowerment 2 (E2)', speaker: 'Bishop Luther' },
+    { id: 'msg-d2-e3', day: 'Day 2 · Dec 29', session: 'Empowerment 3 (E3)', speaker: 'Bishop Luther' },
+    { id: 'msg-d2-n2', day: 'Day 2 · Dec 29', session: 'Night 2: UNSTOPPABLE POWER', speaker: 'Pastor Girlie & Gian' },
+    { id: 'msg-d3-why', day: 'Day 3 · Dec 30', session: '“WHY JESUS?”', speaker: 'Pastor Cookie' },
+    { id: 'msg-d3-close', day: 'Day 3 · Dec 30', session: 'Closing: UNSTOPPABLE', speaker: 'Rev. Criscelyn Navarro' },
+    { id: 'msg-extra', day: 'Any Day', session: 'Extra / Guest Message Deck', speaker: 'Announcements, Lyrics or Guest Speaker' },
+  ],
+
   slates: [
     // DAY 1 — DEC 28
     {

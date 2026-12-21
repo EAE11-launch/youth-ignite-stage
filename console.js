@@ -29,10 +29,19 @@
     },
     slate: CFG.slates[1],
     questionIndex: 0,
+    deck: {
+      slotId: null,
+      slideIndex: 0,
+      label: '',
+      revision: 0,
+    },
     updatedAt: Date.now(),
   };
 
   let state = loadState();
+  let deckSummaries = new Map();
+  let activeLoadedDeck = null;
+  let pendingUploadSlotId = null;
 
   function loadState() {
     try {
@@ -44,6 +53,7 @@
         ...parsed,
         countdown: { ...DEFAULT_STATE.countdown, ...(parsed.countdown || {}) },
         slate: { ...DEFAULT_STATE.slate, ...(parsed.slate || {}) },
+        deck: { ...DEFAULT_STATE.deck, ...(parsed.deck || {}) },
       };
     } catch {
       return structuredClone(DEFAULT_STATE);
@@ -90,6 +100,19 @@
     btnHideNotice: document.getElementById('btn-hide-notice'),
     noticeStatus: document.getElementById('notice-status'),
     quickNotices: document.getElementById('quick-notices'),
+    msgSlotsGrid: document.getElementById('msg-slots-grid'),
+    msgStatusBanner: document.getElementById('msg-status-banner'),
+    deckFileInput: document.getElementById('deck-file-input'),
+    presenterBar: document.getElementById('presenter-bar'),
+    presenterSlotLabel: document.getElementById('presenter-slot-label'),
+    presenterFilename: document.getElementById('presenter-filename'),
+    presenterHint: document.getElementById('presenter-hint'),
+    btnSlidePrev: document.getElementById('btn-slide-prev'),
+    btnSlideNext: document.getElementById('btn-slide-next'),
+    btnSlideLive: document.getElementById('btn-slide-live'),
+    slideJumpInput: document.getElementById('slide-jump-input'),
+    slideTotalLabel: document.getElementById('slide-total-label'),
+    thumbStrip: document.getElementById('thumb-strip'),
   };
 
   /* ========================================================================
@@ -268,6 +291,241 @@
     }
   }
 
+  function broadcastDeckPayload(slotId, deck, revision) {
+    const packet = { type: 'DECK_PAYLOAD', payload: { slotId, deck, revision } };
+    if (channel) channel.postMessage(packet);
+    if (els.previewIframe && els.previewIframe.contentWindow) {
+      els.previewIframe.contentWindow.postMessage(packet, '*');
+    }
+    if (stagePopup && !stagePopup.closed) {
+      stagePopup.postMessage(packet, '*');
+    }
+  }
+
+  function showMsgStatus(text, isError = false) {
+    if (!text) {
+      els.msgStatusBanner.hidden = true;
+      return;
+    }
+    els.msgStatusBanner.textContent = text;
+    els.msgStatusBanner.classList.toggle('is-error', isError);
+    els.msgStatusBanner.hidden = false;
+  }
+
+  async function refreshDeckSummaries() {
+    if (!window.YI_DECKS) return;
+    try {
+      const list = await window.YI_DECKS.getAllDeckSummaries();
+      deckSummaries = new Map(list.map((d) => [d.slotId, d]));
+    } catch {
+      deckSummaries = new Map();
+    }
+    renderMessageSlots();
+  }
+
+  async function selectSlotForPresenter(slotId, goLive = false) {
+    if (!window.YI_DECKS) return;
+    const deck = await window.YI_DECKS.getDeck(slotId);
+    if (!deck) return;
+    const slotMeta = CFG.messageSlots.find((s) => s.id === slotId);
+    activeLoadedDeck = deck;
+
+    const rev = deck.uploadedAt || Date.now();
+    state.deck = {
+      slotId,
+      slideIndex: state.deck.slotId === slotId ? Math.min(state.deck.slideIndex || 0, Math.max(0, (deck.slideCount || 1) - 1)) : 0,
+      label: slotMeta ? `${slotMeta.session} — ${slotMeta.speaker}` : deck.fileName,
+      revision: rev,
+    };
+
+    broadcastDeckPayload(slotId, deck, rev);
+    renderPresenterBar();
+
+    if (goLive) {
+      setMode('deck', 'dual');
+    } else {
+      publishState();
+    }
+  }
+
+  function renderPresenterBar() {
+    if (!activeLoadedDeck) {
+      els.presenterBar.hidden = true;
+      return;
+    }
+
+    const deck = activeLoadedDeck;
+    const slotMeta = CFG.messageSlots.find((s) => s.id === deck.slotId);
+    const total = Math.max(1, deck.slideCount || (deck.slides ? deck.slides.length : 1));
+    const cur = Math.max(0, Math.min(total - 1, state.deck.slideIndex || 0));
+
+    els.presenterBar.hidden = false;
+    els.presenterSlotLabel.textContent = slotMeta
+      ? `${slotMeta.day} · ${slotMeta.session}`
+      : 'MESSAGE DECK';
+    els.presenterFilename.textContent = deck.fileName;
+    els.slideJumpInput.max = String(total);
+    els.slideJumpInput.value = String(cur + 1);
+    els.slideTotalLabel.textContent = `/ ${total}`;
+
+    if (deck.kind === 'pdf') {
+      els.presenterHint.textContent =
+        'PDF Presentation Mode: Use Prev / Next (or ← / → arrow keys) to change pages cleanly on the LED wall.';
+      els.thumbStrip.innerHTML = Array.from({ length: Math.min(total, 60) }, (_, i) => {
+        const active = i === cur;
+        return `<button type="button" class="thumb-item ${active ? 'is-current' : ''}" data-slide-idx="${i}">
+          <span class="thumb-label">PAGE ${i + 1}</span>
+          <span class="thumb-title">Jump to page ${i + 1}</span>
+        </button>`;
+      }).join('');
+    } else if (deck.kind === 'images') {
+      els.presenterHint.textContent =
+        deck.converter === 'powerpoint-1080p'
+          ? 'PowerPoint 1080p Slides Ready: Click any thumbnail or use ← / → arrow keys.'
+          : 'Image Slide Deck Ready: Click any thumbnail or use ← / → arrow keys.';
+      els.thumbStrip.innerHTML = (deck.slides || [])
+        .map(
+          (src, i) => `
+          <button type="button" class="thumb-item ${i === cur ? 'is-current' : ''}" data-slide-idx="${i}">
+            <img class="thumb-img" src="${src}" alt="Slide ${i + 1}" loading="lazy" />
+            <span class="thumb-label">SLIDE ${i + 1}</span>
+          </button>`
+        )
+        .join('');
+    } else if (deck.kind === 'pptx-slides') {
+      els.presenterHint.textContent =
+        'PPTX Extracted in UNSTOPPABLE Theme. (Tip: Export as PDF or PNG slides in PowerPoint/Canva for exact custom slide graphics.)';
+      els.thumbStrip.innerHTML = (deck.slides || [])
+        .map(
+          (s, i) => `
+          <button type="button" class="thumb-item ${i === cur ? 'is-current' : ''}" data-slide-idx="${i}">
+            <span class="thumb-label">SLIDE ${i + 1}</span>
+            <span class="thumb-title">${(s.title || `Slide ${i + 1}`).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>
+          </button>`
+        )
+        .join('');
+    }
+
+    els.thumbStrip.querySelectorAll('.thumb-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        goToSlide(Number(btn.dataset.slideIdx), true);
+      });
+    });
+  }
+
+  function goToSlide(nextIdx, forceLive = false) {
+    if (!activeLoadedDeck) return;
+    const total = Math.max(1, activeLoadedDeck.slideCount || (activeLoadedDeck.slides ? activeLoadedDeck.slides.length : 1));
+    const clamped = Math.max(0, Math.min(total - 1, nextIdx));
+    state.deck.slideIndex = clamped;
+    renderPresenterBar();
+    if (forceLive) {
+      setMode('deck', 'dual');
+    } else {
+      publishState();
+    }
+  }
+
+  async function handleSlotFiles(slotId, fileList) {
+    if (!fileList || !fileList.length) return;
+    try {
+      showMsgStatus('Processing presentation file...', false);
+      const deck = await window.YI_DECKS.processUploadedFiles(slotId, fileList, (msg) =>
+        showMsgStatus(msg, false)
+      );
+      await refreshDeckSummaries();
+      await selectSlotForPresenter(slotId, true);
+      const unit = deck.kind === 'pdf' ? 'page(s)' : 'slide(s)';
+      showMsgStatus(`Loaded "${deck.fileName}" (${deck.slideCount} ${unit}) — saved offline & live on LED wall!`, false);
+    } catch (err) {
+      showMsgStatus(err && err.message ? err.message : 'Could not load presentation file.', true);
+    }
+  }
+
+  function renderMessageSlots() {
+    if (!els.msgSlotsGrid) return;
+    els.msgSlotsGrid.innerHTML = CFG.messageSlots
+      .map((slot) => {
+        const sum = deckSummaries.get(slot.id);
+        const isLive = state.mode === 'deck' && state.deck && state.deck.slotId === slot.id;
+        const unit = sum ? (sum.kind === 'pdf' ? 'pages' : 'slides') : '';
+        const badgeText = sum
+          ? `${sum.kind === 'pdf' ? 'PDF' : sum.converter === 'powerpoint-1080p' ? 'PPT 1080p' : sum.kind === 'pptx-slides' ? 'PPTX' : 'SLIDES'} · ${sum.slideCount} ${unit}`
+          : 'EMPTY SLOT';
+
+        return `
+          <div class="msg-slot-card ${sum ? 'is-loaded' : ''} ${isLive ? 'is-live' : ''}" data-slot-card="${slot.id}">
+            <div>
+              <div class="ms-top">
+                <span class="ms-day">${slot.day}</span>
+                <span class="ms-pill ${sum ? 'is-ready' : ''}">${badgeText}</span>
+              </div>
+              <div class="ms-session">${slot.session}</div>
+              <div class="ms-speaker">${slot.speaker}</div>
+              ${sum ? `<div class="ms-file" title="${sum.fileName}">📄 ${sum.fileName}</div>` : ''}
+            </div>
+            <div class="ms-actions">
+              ${
+                sum
+                  ? `<button type="button" class="btn-go" data-present-slot="${slot.id}">Present</button>
+                     <button type="button" class="btn-soft" data-upload-slot="${slot.id}">Replace</button>
+                     <button type="button" class="btn-soft" data-delete-slot="${slot.id}">Clear</button>`
+                  : `<button type="button" class="btn-soft" data-upload-slot="${slot.id}">Upload PDF / PPT / Slides</button>`
+              }
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    els.msgSlotsGrid.querySelectorAll('[data-upload-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pendingUploadSlotId = btn.dataset.uploadSlot;
+        els.deckFileInput.value = '';
+        els.deckFileInput.click();
+      });
+    });
+
+    els.msgSlotsGrid.querySelectorAll('[data-present-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectSlotForPresenter(btn.dataset.presentSlot, true);
+      });
+    });
+
+    els.msgSlotsGrid.querySelectorAll('[data-delete-slot]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const sid = btn.dataset.deleteSlot;
+        await window.YI_DECKS.deleteDeck(sid);
+        if (activeLoadedDeck && activeLoadedDeck.slotId === sid) {
+          activeLoadedDeck = null;
+          renderPresenterBar();
+        }
+        if (state.mode === 'deck' && state.deck.slotId === sid) {
+          setMode('hero', 'dual');
+        }
+        await refreshDeckSummaries();
+        showMsgStatus('Slot cleared.', false);
+      });
+    });
+
+    // Drag & drop directly onto any speaker slot card
+    els.msgSlotsGrid.querySelectorAll('[data-slot-card]').forEach((card) => {
+      const sid = card.dataset.slotCard;
+      card.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        card.classList.add('is-dragover');
+      });
+      card.addEventListener('dragleave', () => card.classList.remove('is-dragover'));
+      card.addEventListener('drop', (e) => {
+        e.preventDefault();
+        card.classList.remove('is-dragover');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          handleSlotFiles(sid, e.dataTransfer.files);
+        }
+      });
+    });
+  }
+
   /* ========================================================================
      SYNC CONSOLE UI HIGHLIGHTS
      ======================================================================== */
@@ -291,6 +549,7 @@
       scripture: 'MATTHEW 28:19–20',
       schedule: 'LIVE SCHEDULE RADAR',
       ambient: state.accent === 'soaking' ? 'SOAKING MOTION' : 'WORSHIP MOTION',
+      deck: `SLIDES: ${(state.deck && state.deck.label) || 'PRESENTATION'} (#${(state.deck ? state.deck.slideIndex : 0) + 1})`,
       blackout: 'SCREEN BLACKOUT',
     };
     els.modeReadout.textContent = modeLabels[state.mode] || state.mode.toUpperCase();
@@ -321,6 +580,13 @@
         (k === 'soaking-ambient' && state.mode === 'ambient' && state.accent === 'soaking');
       btn.classList.toggle('is-live', active);
     });
+
+    if (els.msgSlotsGrid) {
+      els.msgSlotsGrid.querySelectorAll('[data-slot-card]').forEach((card) => {
+        const active = state.mode === 'deck' && state.deck && state.deck.slotId === card.dataset.slotCard;
+        card.classList.toggle('is-live', active);
+      });
+    }
   }
 
   /* ========================================================================
@@ -350,7 +616,39 @@
     // Respond immediately when stage popup or preview iframe reports ready (guarantees file:// offline sync)
     window.addEventListener('message', (e) => {
       if (e.data && e.data.type === 'STAGE_READY') {
+        if (activeLoadedDeck && state.deck && state.deck.slotId === activeLoadedDeck.slotId) {
+          broadcastDeckPayload(state.deck.slotId, activeLoadedDeck, state.deck.revision);
+        }
         publishState();
+      }
+    });
+
+    // Message Slides File Input & Presenter Controls
+    els.deckFileInput.addEventListener('change', (e) => {
+      if (pendingUploadSlotId && e.target.files && e.target.files.length) {
+        handleSlotFiles(pendingUploadSlotId, e.target.files);
+      }
+    });
+
+    els.btnSlidePrev.addEventListener('click', () => {
+      goToSlide((state.deck.slideIndex || 0) - 1, true);
+    });
+
+    els.btnSlideNext.addEventListener('click', () => {
+      goToSlide((state.deck.slideIndex || 0) + 1, true);
+    });
+
+    els.btnSlideLive.addEventListener('click', () => {
+      if (activeLoadedDeck) {
+        broadcastDeckPayload(state.deck.slotId, activeLoadedDeck, state.deck.revision);
+        setMode('deck', 'dual');
+      }
+    });
+
+    els.slideJumpInput.addEventListener('change', () => {
+      const page = Number(els.slideJumpInput.value);
+      if (Number.isFinite(page) && page >= 1) {
+        goToSlide(page - 1, true);
       }
     });
 
@@ -550,6 +848,18 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       const key = e.key.toLowerCase();
+      if (state.mode === 'deck' && activeLoadedDeck) {
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+          e.preventDefault();
+          goToSlide((state.deck.slideIndex || 0) + 1, true);
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          goToSlide((state.deck.slideIndex || 0) - 1, true);
+          return;
+        }
+      }
       if (key === 'l') {
         setMode('hero', 'dual');
       } else if (key === 'b') {
@@ -576,6 +886,11 @@
   renderQuestions();
   renderPresets();
   bindEvents();
+  refreshDeckSummaries().then(() => {
+    if (state.deck && state.deck.slotId && deckSummaries.has(state.deck.slotId)) {
+      selectSlotForPresenter(state.deck.slotId, false);
+    }
+  });
   publishState();
 
   setInterval(updateConsoleTimerReadout, 250);

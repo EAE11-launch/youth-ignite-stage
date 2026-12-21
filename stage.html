@@ -257,6 +257,35 @@
 
     <!-- MODE 7: PURE WORSHIP / SOAKING MOTION (ZERO TEXT) -->
     <section class="scene scene--ambient" id="scene-ambient" aria-label="Ambient Worship Backdrop"></section>
+
+    <!-- MODE 8: MESSAGE PRESENTATION DECK (PDF / PPTX / SLIDE IMAGES) -->
+    <section class="scene scene--deck" id="scene-deck" aria-label="Message Presentation">
+      <div class="deck-img-wrap" id="deck-img-wrap" hidden>
+        <img id="deck-slide-img" alt="Presentation slide" />
+      </div>
+
+      <div class="deck-pdf-wrap" id="deck-pdf-wrap" hidden>
+        <iframe id="deck-pdf-frame" title="PDF Presentation"></iframe>
+      </div>
+
+      <div class="deck-pptx-wrap" id="deck-pptx-wrap" hidden>
+        <div class="pptx-card" id="pptx-card">
+          <div class="pptx-top">
+            <span class="pptx-session" id="pptx-session">MESSAGE SLIDES</span>
+            <span class="pptx-counter" id="pptx-counter">01 / 01</span>
+          </div>
+          <div class="pptx-body" id="pptx-body">
+            <div class="pptx-copy">
+              <h2 class="pptx-title" id="pptx-title"></h2>
+              <ul class="pptx-bullets" id="pptx-bullets"></ul>
+            </div>
+            <div class="pptx-media" id="pptx-media" hidden>
+              <img id="pptx-media-img" alt="Slide visual" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Toggleable Corner QR Code Badge -->
@@ -287,6 +316,7 @@
 
   <script src="data.js"></script>
   <script src="qrcode.js"></script>
+  <script src="deckstore.js"></script>
   <script src="stage.js"></script>
 </body>
 </html>
