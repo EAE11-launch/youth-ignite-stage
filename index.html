@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <meta name="theme-color" content="#05070A" />
+  <meta name="referrer" content="no-referrer" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+  />
   <meta
     name="description"
     content="Youth Ignite 2026 — UNSTOPPABLE LED Wall & Stage Display Controller for Media Team."
@@ -17,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=11" />
+  <link rel="stylesheet" href="console.css?v=12" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -739,7 +744,7 @@
         <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=11"
+            src="stage.html?preview=1&v=12"
             title="Live LED Wall Preview"
             tabindex="-1"
           ></iframe>
@@ -774,16 +779,16 @@
       <!-- Quick Delegate Schedule Link Reference -->
       <div class="link-card">
         <span>QR Code Destination</span>
-        <a id="qr-dest-link" href="https://eae11-launch.github.io/youth-ignite-2026/" target="_blank" rel="noopener">
+        <a id="qr-dest-link" href="https://eae11-launch.github.io/youth-ignite-2026/" target="_blank" rel="noopener noreferrer">
           https://eae11-launch.github.io/youth-ignite-2026/
         </a>
       </div>
     </aside>
   </main>
 
-  <script src="data.js?v=11"></script>
-  <script src="deckstore.js?v=11"></script>
-  <script src="mediastore.js?v=11"></script>
-  <script src="console.js?v=11"></script>
+  <script src="data.js?v=12"></script>
+  <script src="deckstore.js?v=12"></script>
+  <script src="mediastore.js?v=12"></script>
+  <script src="console.js?v=12"></script>
 </body>
 </html>

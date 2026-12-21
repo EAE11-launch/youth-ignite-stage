@@ -1,21 +1,27 @@
 /* ==========================================================================
-   YOUTH IGNITE 2026 — NETWORK-FIRST OFFLINE SERVICE WORKER
-   Always fetches fresh updates when online; falls back to cache when offline
+   YOUTH IGNITE 2026 — HARDENED NETWORK-FIRST OFFLINE SERVICE WORKER
+   Only caches same-origin assets and Google Fonts; network-first when online
    ========================================================================== */
 
-const CACHE_NAME = 'yi2026-stage-offline-v11';
+const CACHE_NAME = 'yi2026-stage-offline-v12';
+const ALLOWED_ORIGINS = new Set([
+  self.location.origin,
+  'https://fonts.googleapis.com',
+  'https://fonts.gstatic.com',
+]);
+
 const CORE_ASSETS = [
   './',
   './index.html',
   './stage.html',
-  './console.css?v=11',
-  './console.js?v=11',
-  './stage.css?v=11',
-  './stage.js?v=11',
-  './data.js?v=11',
-  './qrcode.js?v=11',
-  './deckstore.js?v=11',
-  './mediastore.js?v=11',
+  './console.css?v=12',
+  './console.js?v=12',
+  './stage.css?v=12',
+  './stage.js?v=12',
+  './data.js?v=12',
+  './qrcode.js?v=12',
+  './deckstore.js?v=12',
+  './mediastore.js?v=12',
 ];
 
 self.addEventListener('install', (event) => {
@@ -37,7 +43,14 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  // Network-first: always get latest version when online, cache for offline use
+  let reqOrigin = '';
+  try {
+    reqOrigin = new URL(event.request.url).origin;
+  } catch {
+    return;
+  }
+  if (!ALLOWED_ORIGINS.has(reqOrigin)) return;
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {

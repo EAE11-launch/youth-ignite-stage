@@ -203,8 +203,37 @@
     stageMediaImg: document.getElementById('stage-media-img'),
   };
 
+  const targetOrigin = window.location.protocol === 'file:' ? '*' : window.location.origin;
+
+  function isTrustedOrigin(origin) {
+    if (window.location.protocol === 'file:') return origin === 'null' || origin === 'file://';
+    return origin === window.location.origin;
+  }
+
+  function escapeHTML(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function isSafeDataImage(url) {
+    return typeof url === 'string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(url);
+  }
+
+  function sanitizeQrUrl(url) {
+    const raw = String(url || '').trim();
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+    } catch {}
+    return CFG.scheduleUrl;
+  }
+
   function renderQrForUrl(url) {
-    const cleanUrl = (url || CFG.scheduleUrl).trim();
+    const cleanUrl = sanitizeQrUrl(url);
     if (cleanUrl === lastQrUrlRendered) return;
     try {
       const qrSvg = window.YI_QR.renderSVG(cleanUrl, { border: 2 });
@@ -309,11 +338,11 @@
         (item) => `
         <div class="radar-item ${item.isNow ? 'radar-item--now' : ''}">
           <div class="radar-item-top">
-            <span class="radar-tag">${item.badge}</span>
-            <span class="radar-time">${item.time}</span>
+            <span class="radar-tag">${escapeHTML(item.badge)}</span>
+            <span class="radar-time">${escapeHTML(item.time)}</span>
           </div>
-          <h3 class="radar-title">${item.title}</h3>
-          <p class="radar-sub">${item.sub}</p>
+          <h3 class="radar-title">${escapeHTML(item.title)}</h3>
+          <p class="radar-sub">${escapeHTML(item.sub)}</p>
         </div>`
       )
       .join('');
@@ -375,8 +404,11 @@
 
     if (deck.kind === 'images' && Array.isArray(deck.slides) && deck.slides.length) {
       const safeIdx = Math.min(idx, deck.slides.length - 1);
-      els.deckSlideImg.src = deck.slides[safeIdx];
-      els.deckImgWrap.hidden = false;
+      const slideSrc = deck.slides[safeIdx];
+      if (isSafeDataImage(slideSrc)) {
+        els.deckSlideImg.src = slideSrc;
+        els.deckImgWrap.hidden = false;
+      }
       return;
     }
 
@@ -411,10 +443,10 @@
       els.pptxCounter.textContent = `${String(safeIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
       els.pptxTitle.textContent = slide.title || `Slide ${safeIdx + 1}`;
       els.pptxBullets.innerHTML = (slide.bullets || [])
-        .map((line) => `<li>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</li>`)
+        .map((line) => `<li>${escapeHTML(line)}</li>`)
         .join('');
 
-      if (slide.imageDataUrl) {
+      if (isSafeDataImage(slide.imageDataUrl)) {
         els.pptxMediaImg.src = slide.imageDataUrl;
         els.pptxMedia.hidden = false;
         els.pptxBody.classList.add('has-media');
@@ -441,7 +473,7 @@
     const msg = { type: 'MEDIA_PROGRESS', payload };
     if (syncChannel) syncChannel.postMessage(msg);
     try {
-      if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*');
+      if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin);
     } catch {}
   }
 
@@ -525,11 +557,11 @@
       if (state.media.endAction === 'hero') {
         const msg = { type: 'MEDIA_ENDED_ACTION', action: 'hero' };
         if (syncChannel) syncChannel.postMessage(msg);
-        try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*'); } catch {}
+        try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin); } catch {}
       } else if (state.media.endAction === 'blackout') {
         const msg = { type: 'MEDIA_ENDED_ACTION', action: 'blackout' };
         if (syncChannel) syncChannel.postMessage(msg);
-        try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*'); } catch {}
+        try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin); } catch {}
       }
     }
   });
@@ -705,6 +737,7 @@
   });
 
   window.addEventListener('message', (e) => {
+    if (!isTrustedOrigin(e.origin)) return;
     if (e.data && e.data.type === 'STAGE_STATE') {
       applyState(e.data.payload);
     } else if (e.data && e.data.type === 'DECK_PAYLOAD' && e.data.payload) {
@@ -723,10 +756,10 @@
   // Notify console opener/parent immediately so file:// offline sync never misses initial state
   try {
     if (window.opener && !window.opener.closed) {
-      window.opener.postMessage({ type: 'STAGE_READY' }, '*');
+      window.opener.postMessage({ type: 'STAGE_READY' }, targetOrigin);
     }
     if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ type: 'STAGE_READY' }, '*');
+      window.parent.postMessage({ type: 'STAGE_READY' }, targetOrigin);
     }
   } catch {
     // Ignore cross-origin errors

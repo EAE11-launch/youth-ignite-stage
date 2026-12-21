@@ -105,7 +105,15 @@
     return new Uint8Array(out);
   }
 
+  const MAX_DECK_BYTES = 80 * 1024 * 1024;
+  const MAX_ZIP_ENTRIES = 1500;
+  const MAX_SLIDES = 200;
+  const MAX_ENTRY_BYTES = 12 * 1024 * 1024;
+
   async function unzipEntries(arrayBuffer) {
+    if (arrayBuffer.byteLength > MAX_DECK_BYTES) {
+      throw new Error('File is too large (max 80 MB).');
+    }
     const bytes = new Uint8Array(arrayBuffer);
     const view = new DataView(arrayBuffer);
 
@@ -119,14 +127,16 @@
     }
     if (eocd < 0) throw new Error('Invalid PPTX archive');
 
-    const totalEntries = view.getUint16(eocd + 10, true);
+    const totalEntries = Math.min(view.getUint16(eocd + 10, true), MAX_ZIP_ENTRIES);
     let offset = view.getUint32(eocd + 16, true);
     const entries = new Map();
 
     for (let i = 0; i < totalEntries; i++) {
+      if (offset + 46 > bytes.length) break;
       if (view.getUint32(offset, true) !== 0x02014b50) break;
       const method = view.getUint16(offset + 10, true);
       const compSize = view.getUint32(offset + 20, true);
+      const uncompSize = view.getUint32(offset + 24, true);
       const nameLen = view.getUint16(offset + 28, true);
       const extraLen = view.getUint16(offset + 30, true);
       const commentLen = view.getUint16(offset + 32, true);
@@ -135,7 +145,9 @@
       const name = new TextDecoder('utf-8').decode(
         bytes.subarray(offset + 46, offset + 46 + nameLen)
       );
-      entries.set(name, { method, compSize, localHeaderOff });
+      if (!name.includes('..') && uncompSize <= MAX_ENTRY_BYTES && compSize <= MAX_ENTRY_BYTES) {
+        entries.set(name, { method, compSize, localHeaderOff });
+      }
       offset += 46 + nameLen + extraLen + commentLen;
     }
 
@@ -143,12 +155,18 @@
       const meta = entries.get(name);
       if (!meta) return null;
       const lh = meta.localHeaderOff;
+      if (lh + 30 > bytes.length) return null;
       const fnLen = view.getUint16(lh + 26, true);
       const exLen = view.getUint16(lh + 28, true);
       const dataStart = lh + 30 + fnLen + exLen;
+      if (dataStart + meta.compSize > bytes.length) return null;
       const raw = bytes.subarray(dataStart, dataStart + meta.compSize);
       if (meta.method === 0) return raw;
-      if (meta.method === 8) return await inflateRaw(raw);
+      if (meta.method === 8) {
+        const out = await inflateRaw(raw);
+        if (out.byteLength > MAX_ENTRY_BYTES) return null;
+        return out;
+      }
       return null;
     }
 
@@ -161,8 +179,7 @@
     if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
     if (ext === 'gif') return 'image/gif';
     if (ext === 'webp') return 'image/webp';
-    if (ext === 'svg') return 'image/svg+xml';
-    return 'application/octet-stream';
+    return null;
   }
 
   function uint8ToDataUrl(u8, mime) {
@@ -184,7 +201,8 @@
         const na = Number(a.match(/slide(\d+)\.xml/i)[1]);
         const nb = Number(b.match(/slide(\d+)\.xml/i)[1]);
         return na - nb;
-      });
+      })
+      .slice(0, MAX_SLIDES);
 
     if (!slideNames.length) {
       throw new Error('No slides found inside PPTX file.');
@@ -221,11 +239,12 @@
         for (const r of rels) {
           const type = r.getAttribute('Type') || '';
           const target = r.getAttribute('Target') || '';
-          if (type.includes('/image') && /\.(png|jpe?g|webp|gif)$/i.test(target)) {
+          if (type.includes('/image') && /\.(png|jpe?g|webp|gif)$/i.test(target) && !target.includes('..')) {
             const resolved = target.replace(/^\.\.\//, 'ppt/');
-            const imgBytes = await readEntry(resolved);
-            if (imgBytes) {
-              imageDataUrl = uint8ToDataUrl(imgBytes, guessImageMime(resolved));
+            const mime = guessImageMime(resolved);
+            const imgBytes = mime ? await readEntry(resolved) : null;
+            if (imgBytes && mime) {
+              imageDataUrl = uint8ToDataUrl(imgBytes, mime);
               break;
             }
           }
@@ -316,6 +335,9 @@
     }
 
     const primary = files[0];
+    if (primary.size > MAX_DECK_BYTES) {
+      throw new Error('Presentation file exceeds the 80 MB safety limit.');
+    }
     const lower = primary.name.toLowerCase();
 
     // Case 2: PDF Deck

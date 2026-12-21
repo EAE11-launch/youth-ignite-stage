@@ -302,11 +302,24 @@
     return { size: n, grid: bestGrid };
   }
 
+  function escapeXmlAttr(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeHexColor(val, fallback) {
+    return /^#[0-9a-fA-F]{3,8}$/.test(String(val || '')) ? val : fallback;
+  }
+
   function renderQRCodeSVG(text, opts = {}) {
     const { size, grid } = buildMatrix(text);
     const border = opts.border ?? 2;
-    const fg = opts.fg ?? '#05070A';
-    const bg = opts.bg ?? '#FFFFFF';
+    const fg = safeHexColor(opts.fg, '#05070A');
+    const bg = safeHexColor(opts.bg, '#FFFFFF');
     const dim = size + border * 2;
     const parts = [];
     for (let r = 0; r < size; r++) {
@@ -316,7 +329,7 @@
         }
       }
     }
-    return `<svg viewBox="0 0 ${dim} ${dim}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR Code for ${text}"><rect width="${dim}" height="${dim}" fill="${bg}"/><path d="${parts.join('')}" fill="${fg}"/></svg>`;
+    return `<svg viewBox="0 0 ${dim} ${dim}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR Code for ${escapeXmlAttr(text)}"><rect width="${dim}" height="${dim}" fill="${bg}"/><path d="${parts.join('')}" fill="${fg}"/></svg>`;
   }
 
   global.YI_QR = { renderSVG: renderQRCodeSVG };

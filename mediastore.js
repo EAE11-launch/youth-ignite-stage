@@ -170,13 +170,20 @@
     });
   }
 
+  const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+  const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
+
   function detectMediaKind(file) {
     const type = (file.type || '').toLowerCase();
     const name = (file.name || '').toLowerCase();
     if (type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv|ogg)$/i.test(name)) {
       return 'video';
     }
-    if (type.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(name)) {
+    // Block SVG uploads to prevent embedded script injection
+    if (type === 'image/svg+xml' || /\.svg$/i.test(name)) {
+      return null;
+    }
+    if (type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(name)) {
       return 'image';
     }
     return null;
@@ -186,6 +193,12 @@
     const kind = detectMediaKind(file);
     if (!kind) {
       throw new Error(`Unsupported file "${file.name}". Please upload MP4/WEBM/MOV videos or PNG/JPG/GIF/WEBP images.`);
+    }
+    if (kind === 'video' && file.size > MAX_VIDEO_BYTES) {
+      throw new Error(`Video "${file.name}" exceeds the 500 MB limit.`);
+    }
+    if (kind === 'image' && file.size > MAX_IMAGE_BYTES) {
+      throw new Error(`Image "${file.name}" exceeds the 30 MB limit.`);
     }
 
     let duration = 0;

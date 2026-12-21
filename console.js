@@ -8,6 +8,34 @@
 (function () {
   const CFG = window.YI_STAGE_CONFIG;
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CFG.channelName) : null;
+  const targetOrigin = window.location.protocol === 'file:' ? '*' : window.location.origin;
+
+  function isTrustedOrigin(origin) {
+    if (window.location.protocol === 'file:') return origin === 'null' || origin === 'file://';
+    return origin === window.location.origin;
+  }
+
+  function sanitizeHttpUrl(url, fallback = CFG.scheduleUrl) {
+    const raw = String(url || '').trim();
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+    } catch {}
+    return fallback;
+  }
+
+  function isSafeDataImage(url) {
+    return typeof url === 'string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(url);
+  }
+
+  function safeStr(val, maxLen = 2000) {
+    return typeof val === 'string' ? val.slice(0, maxLen) : '';
+  }
+
+  function safeId(val, fallback) {
+    const clean = String(val || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+    return clean || fallback;
+  }
   let stagePopup = null;
   let activeSlateFilter = 'all';
   let lastNonBlackoutMode = 'hero';
@@ -461,10 +489,10 @@
     const packet = { type: 'STAGE_STATE', payload: state };
     if (channel) channel.postMessage(packet);
     if (els.previewIframe && els.previewIframe.contentWindow) {
-      els.previewIframe.contentWindow.postMessage(packet, '*');
+      els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
     }
     if (stagePopup && !stagePopup.closed) {
-      stagePopup.postMessage(packet, '*');
+      stagePopup.postMessage(packet, targetOrigin);
     }
     syncConsoleUI();
   }
@@ -696,8 +724,9 @@
     if (els.edConvLabel) els.edConvLabel.value = content.branding.convLabel || '';
     if (els.edConvPanelists) els.edConvPanelists.value = content.branding.convPanelists || '';
     if (els.qrDestLink) {
-      els.qrDestLink.href = content.branding.qrUrl || CFG.scheduleUrl;
-      els.qrDestLink.textContent = content.branding.qrUrl || CFG.scheduleUrl;
+      const safeUrl = sanitizeHttpUrl(content.branding.qrUrl, CFG.scheduleUrl);
+      els.qrDestLink.href = safeUrl;
+      els.qrDestLink.textContent = safeUrl;
     }
   }
 
@@ -739,10 +768,10 @@
     const packet = { type: 'DECK_PAYLOAD', payload: { slotId, deck, revision } };
     if (channel) channel.postMessage(packet);
     if (els.previewIframe && els.previewIframe.contentWindow) {
-      els.previewIframe.contentWindow.postMessage(packet, '*');
+      els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
     }
     if (stagePopup && !stagePopup.closed) {
-      stagePopup.postMessage(packet, '*');
+      stagePopup.postMessage(packet, targetOrigin);
     }
   }
 
@@ -831,7 +860,7 @@
         .map(
           (src, i) => `
           <button type="button" class="thumb-item ${i === cur ? 'is-current' : ''}" data-slide-idx="${i}">
-            <img class="thumb-img" src="${src}" alt="Slide ${i + 1}" loading="lazy" />
+            ${isSafeDataImage(src) ? `<img class="thumb-img" src="${src}" alt="Slide ${i + 1}" loading="lazy" />` : ''}
             <span class="thumb-label">SLIDE ${i + 1}</span>
           </button>`
         )
@@ -1003,7 +1032,9 @@
     return String(str || '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function renderSongList() {
@@ -1191,10 +1222,10 @@
     const packet = { type: 'MEDIA_PAYLOAD', payload: { id, item, revision, autoPlay } };
     if (channel) channel.postMessage(packet);
     if (els.previewIframe && els.previewIframe.contentWindow) {
-      els.previewIframe.contentWindow.postMessage(packet, '*');
+      els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
     }
     if (stagePopup && !stagePopup.closed) {
-      stagePopup.postMessage(packet, '*');
+      stagePopup.postMessage(packet, targetOrigin);
     }
   }
 
@@ -1202,10 +1233,10 @@
     const packet = { type: 'MEDIA_CMD', payload: { action, ...extra } };
     if (channel) channel.postMessage(packet);
     if (els.previewIframe && els.previewIframe.contentWindow) {
-      els.previewIframe.contentWindow.postMessage(packet, '*');
+      els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
     }
     if (stagePopup && !stagePopup.closed) {
-      stagePopup.postMessage(packet, '*');
+      stagePopup.postMessage(packet, targetOrigin);
     }
   }
 
@@ -1556,7 +1587,10 @@
       }
     };
 
-    window.addEventListener('message', (e) => handleStageFeedback(e.data));
+    window.addEventListener('message', (e) => {
+      if (!isTrustedOrigin(e.origin)) return;
+      handleStageFeedback(e.data);
+    });
     if (channel) {
       channel.addEventListener('message', (e) => handleStageFeedback(e.data));
     }
@@ -1856,11 +1890,20 @@
       try {
         const parsed = JSON.parse(await file.text());
         if (Array.isArray(parsed) && parsed.length) {
-          songs = parsed;
-          selectedSongId = songs[0].id;
-          saveSongbook();
-          renderSongList();
-          renderLyricCues();
+          const cleanSongs = parsed.slice(0, 200).map((s, idx) => ({
+            id: safeId(s && s.id, 'song-imp-' + idx),
+            day: safeStr(s && s.day, 40) || 'Custom',
+            title: safeStr(s && s.title, 140) || 'Untitled Song',
+            artist: safeStr(s && s.artist, 140),
+            lyrics: safeStr(s && s.lyrics, 20000),
+          }));
+          if (cleanSongs.length) {
+            songs = cleanSongs;
+            selectedSongId = songs[0].id;
+            saveSongbook();
+            renderSongList();
+            renderLyricCues();
+          }
         }
       } catch {
         // Ignore invalid JSON file
@@ -2042,8 +2085,9 @@
         content.branding[field] = input.value;
         saveEditableContent();
         if (field === 'qrUrl' && els.qrDestLink) {
-          els.qrDestLink.href = input.value || CFG.scheduleUrl;
-          els.qrDestLink.textContent = input.value || CFG.scheduleUrl;
+          const safeUrl = sanitizeHttpUrl(input.value, CFG.scheduleUrl);
+          els.qrDestLink.href = safeUrl;
+          els.qrDestLink.textContent = safeUrl;
         }
         publishState();
       });
@@ -2074,16 +2118,59 @@
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
-        if (parsed.content) {
+        const def = createDefaultContent();
+        if (parsed && parsed.content && typeof parsed.content === 'object') {
+          const cleanBranding = { ...DEFAULT_BRANDING };
+          if (parsed.content.branding && typeof parsed.content.branding === 'object') {
+            for (const key of Object.keys(DEFAULT_BRANDING)) {
+              if (typeof parsed.content.branding[key] === 'string') {
+                cleanBranding[key] =
+                  key === 'qrUrl'
+                    ? sanitizeHttpUrl(parsed.content.branding[key], CFG.scheduleUrl)
+                    : safeStr(parsed.content.branding[key], 1500);
+              }
+            }
+          }
+          const cleanSlates = Array.isArray(parsed.content.slates)
+            ? parsed.content.slates.slice(0, 100).map((s, idx) => ({
+                id: safeId(s && s.id, 'slate-imp-' + idx),
+                day: safeStr(s && s.day, 60),
+                time: safeStr(s && s.time, 60),
+                kicker: safeStr(s && s.kicker, 120),
+                title: safeStr(s && s.title, 160),
+                speaker: safeStr(s && s.speaker, 160),
+                note: safeStr(s && s.note, 260),
+                accent: ['dual', 'orange', 'cyan'].includes(s && s.accent) ? s.accent : 'dual',
+              }))
+            : def.slates;
+          const cleanQuestions = Array.isArray(parsed.content.questions)
+            ? parsed.content.questions.slice(0, 50).map((q, idx) => ({
+                num: idx + 1,
+                tag: safeStr(q && q.tag, 80),
+                text: safeStr(q && q.text, 600),
+              }))
+            : def.questions;
+          const cleanNotices = Array.isArray(parsed.content.quickNotices)
+            ? parsed.content.quickNotices.slice(0, 40).map((n) => safeStr(n, 240)).filter(Boolean)
+            : def.quickNotices;
+
           content = {
-            ...createDefaultContent(),
-            ...parsed.content,
-            branding: { ...DEFAULT_BRANDING, ...(parsed.content.branding || {}) },
+            ...def,
+            branding: cleanBranding,
+            slates: cleanSlates.length ? cleanSlates : def.slates,
+            questions: cleanQuestions.length ? cleanQuestions : def.questions,
+            quickNotices: cleanNotices,
           };
           saveEditableContent();
         }
-        if (Array.isArray(parsed.songs) && parsed.songs.length) {
-          songs = parsed.songs;
+        if (Array.isArray(parsed && parsed.songs) && parsed.songs.length) {
+          songs = parsed.songs.slice(0, 200).map((s, idx) => ({
+            id: safeId(s && s.id, 'song-imp-' + idx),
+            day: safeStr(s && s.day, 40) || 'Custom',
+            title: safeStr(s && s.title, 140) || 'Untitled Song',
+            artist: safeStr(s && s.artist, 140),
+            lyrics: safeStr(s && s.lyrics, 20000),
+          }));
           saveSongbook();
         }
         syncBrandInputsFromContent();
