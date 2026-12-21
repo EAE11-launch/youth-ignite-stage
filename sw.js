@@ -1,20 +1,20 @@
 /* ==========================================================================
-   YOUTH IGNITE 2026 — OFFLINE SERVICE WORKER
-   Caches the entire LED Wall Controller, Stage Display & Fonts for zero-Wi-Fi use
+   YOUTH IGNITE 2026 — NETWORK-FIRST OFFLINE SERVICE WORKER
+   Always fetches fresh updates when online; falls back to cache when offline
    ========================================================================== */
 
-const CACHE_NAME = 'yi2026-stage-offline-v5';
+const CACHE_NAME = 'yi2026-stage-offline-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
   './stage.html',
-  './console.css',
-  './console.js',
-  './stage.css',
-  './stage.js',
-  './data.js',
-  './qrcode.js',
-  './deckstore.js',
+  './console.css?v=6',
+  './console.js?v=6',
+  './stage.css?v=6',
+  './stage.js?v=6',
+  './data.js?v=6',
+  './qrcode.js?v=6',
+  './deckstore.js?v=6',
 ];
 
 self.addEventListener('install', (event) => {
@@ -36,19 +36,16 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
+  // Network-first: always get latest version when online, cache for offline use
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && (response.status === 200 || response.type === 'opaque')) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && (response.status === 200 || response.type === 'opaque')) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

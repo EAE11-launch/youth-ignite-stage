@@ -81,20 +81,25 @@
   }
 
   function parseLyricsToSlides(rawLyrics, maxLines = lyricsPrefs.linesPerScreen) {
-    const cleaned = (rawLyrics || '').replace(/\r\n/g, '\n').trim();
+    const cleaned = (rawLyrics || '')
+      .replace(/\r\n|\r|\u2028|\u2029/g, '\n')
+      .trim();
     if (!cleaned) return [];
 
     const limit = Number(maxLines) || 0;
     const rawLines = cleaned.split('\n');
 
-    // Group lyrics into logical stanzas (splitting on blank lines OR recognized section headers)
-    const stanzas = [];
+    // When a fixed line limit (2, 3, or 4 lines/screen) is selected:
+    // Group all sung lines within the same section (ignoring double-spacing/blank lines),
+    // splitting ONLY on section headers, then chunk strictly into exact N-line slides!
+    // When Auto (0) is selected: respect manual blank-line stanza breaks.
+    const groups = [];
     let currentSection = '';
     let currentLines = [];
 
-    const flushStanza = () => {
+    const flushGroup = () => {
       if (currentLines.length) {
-        stanzas.push({ section: currentSection, lines: currentLines });
+        groups.push({ section: currentSection, lines: currentLines });
         currentLines = [];
       }
     };
@@ -102,35 +107,35 @@
     for (const rawLine of rawLines) {
       const line = rawLine.trim();
       if (!line) {
-        flushStanza();
+        if (limit === 0) flushGroup();
         continue;
       }
       const detected = detectSectionHeader(line);
       if (detected) {
-        flushStanza();
+        flushGroup();
         currentSection = detected;
         continue;
       }
       currentLines.push(line);
     }
-    flushStanza();
+    flushGroup();
 
     const slides = [];
-    for (const stanza of stanzas) {
-      const sec = stanza.section;
+    for (const group of groups) {
+      const sec = group.section;
       const lowerSec = sec.toLowerCase();
       let kind = 'verse';
       if (lowerSec.includes('pre')) kind = 'pre';
       else if (lowerSec.includes('chorus') || lowerSec.includes('refrain')) kind = 'chorus';
       else if (lowerSec.includes('bridge')) kind = 'bridge';
 
-      if (limit > 0 && stanza.lines.length > limit) {
-        const totalParts = Math.ceil(stanza.lines.length / limit);
-        for (let i = 0; i < stanza.lines.length; i += limit) {
+      if (limit > 0) {
+        const totalParts = Math.ceil(group.lines.length / limit);
+        for (let i = 0; i < group.lines.length; i += limit) {
           const partNum = Math.floor(i / limit) + 1;
-          const chunk = stanza.lines.slice(i, i + limit);
+          const chunk = group.lines.slice(i, i + limit);
           slides.push({
-            section: sec ? `${sec} (${partNum}/${totalParts})` : '',
+            section: sec ? (totalParts > 1 ? `${sec} (${partNum}/${totalParts})` : sec) : '',
             kind,
             text: chunk.join('\n'),
           });
@@ -139,7 +144,7 @@
         slides.push({
           section: sec,
           kind,
-          text: stanza.lines.join('\n'),
+          text: group.lines.join('\n'),
         });
       }
     }
@@ -1051,6 +1056,11 @@
       els.songEditor.hidden = true;
       renderSongList();
       renderLyricCues();
+      // Immediately send the first auto-split slide live if the song has lyrics
+      const saved = getSelectedSong();
+      if (saved && parseLyricsToSlides(saved.lyrics).length > 0) {
+        sendLyricSlideLive(saved, 0);
+      }
     });
 
     els.btnDeleteSong.addEventListener('click', () => {
@@ -1062,6 +1072,11 @@
       els.songEditor.hidden = true;
       renderSongList();
       renderLyricCues();
+      // Immediately send the first auto-split slide live if the song has lyrics
+      const saved = getSelectedSong();
+      if (saved && parseLyricsToSlides(saved.lyrics).length > 0) {
+        sendLyricSlideLive(saved, 0);
+      }
     });
 
     els.btnLyricsPrev.addEventListener('click', () => {
@@ -1083,8 +1098,16 @@
         els.lyricsPosBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
         if (state.lyrics) {
           state.lyrics.position = lyricsPrefs.position;
-          publishState();
         }
+        // If not currently showing lyrics, immediately preview the selected song at the chosen position
+        if (state.mode !== 'lyrics') {
+          const song = getSelectedSong();
+          if (song && parseLyricsToSlides(song.lyrics).length > 0) {
+            sendLyricSlideLive(song, activeLyricSlideIdx);
+            return;
+          }
+        }
+        publishState();
       });
     });
 
@@ -1096,12 +1119,10 @@
         renderSongList();
         renderLyricCues();
         updateEditorSplitPreview();
-        // If currently live on a song, re-sync the current slide with the new line count
-        if (state.mode === 'lyrics' && state.lyrics && !state.lyrics.cleared) {
-          const song = getSelectedSong();
-          if (song && song.id === state.lyrics.songId) {
-            sendLyricSlideLive(song, Math.min(activeLyricSlideIdx, Math.max(0, parseLyricsToSlides(song.lyrics).length - 1)));
-          }
+        const song = getSelectedSong();
+        if (song && parseLyricsToSlides(song.lyrics).length > 0) {
+          const nextTotal = parseLyricsToSlides(song.lyrics).length;
+          sendLyricSlideLive(song, Math.min(activeLyricSlideIdx, Math.max(0, nextTotal - 1)));
         }
       });
     });
