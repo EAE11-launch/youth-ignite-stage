@@ -61,11 +61,38 @@
     }
   }
 
+  async function listBackups() {
+    if (!(await isDesktopMode())) return [];
+    try {
+      const res = await fetch('/api/backups', { cache: 'no-store' });
+      if (!res.ok) return [];
+      const arr = await res.json();
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async function restoreBackup(id) {
+    if (!(await isDesktopMode())) return null;
+    try {
+      const res = await fetch('/api/backups/restore/' + encodeURIComponent(id), {
+        method: 'POST',
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
+
   global.YI_DESKTOP = {
     checkDesktopMode,
     isDesktopMode,
     kvGet,
     kvSet,
+    listBackups,
+    restoreBackup,
   };
 
   function openDB() {

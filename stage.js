@@ -43,10 +43,12 @@
     mode: 'hero', // hero | countdown | slate | question | scripture | schedule | ambient | blackout | deck | lyrics
     accent: 'dual', // dual | orange | cyan | soaking
     aspectRatio: '16:9', // 16:9 | 4:3
+    brightness: 1, // 0.25 to 1.0
     showQR: true,
     noticeVisible: false,
     noticeText: '',
     branding: DEFAULT_BRANDING,
+    scriptureOverride: null, // { badge, quote, ref } for spontaneous verses
     countdown: {
       heading: 'SESSION STARTING SOON',
       upNext: 'OPENING SESSION — UNSTOPPABLE GOD',
@@ -201,6 +203,7 @@
     lyricsSongArtist: document.getElementById('lyrics-song-artist'),
     stageVideo: document.getElementById('stage-video'),
     stageMediaImg: document.getElementById('stage-media-img'),
+    dimmerCurtain: document.getElementById('dimmer-curtain'),
   };
 
   const targetOrigin = window.location.protocol === 'file:' ? '*' : window.location.origin;
@@ -535,15 +538,27 @@
     }
   }
 
+  let videoFadeTimer = null;
+
+  function cancelVideoFade() {
+    if (videoFadeTimer) {
+      clearInterval(videoFadeTimer);
+      videoFadeTimer = null;
+    }
+  }
+
   function handleMediaCommand(cmd) {
     if (!cmd) return;
     const v = els.stageVideo;
     if (cmd.action === 'play') {
+      cancelVideoFade();
       renderMediaStage(true);
     } else if (cmd.action === 'pause') {
+      cancelVideoFade();
       v.pause();
       emitMediaTelemetry(false);
     } else if (cmd.action === 'restart') {
+      cancelVideoFade();
       v.currentTime = 0;
       renderMediaStage(true);
     } else if (cmd.action === 'seek' && typeof cmd.time === 'number') {
@@ -551,6 +566,35 @@
         v.currentTime = Math.max(0, Math.min(v.duration, cmd.time));
         emitMediaTelemetry(false);
       }
+    } else if (cmd.action === 'fadeout') {
+      cancelVideoFade();
+      const durationMs = Math.max(400, Math.min(6000, Number(cmd.durationMs) || 2000));
+      const startVol = isPreview ? 0 : (v.muted ? 0 : v.volume);
+      const steps = Math.max(10, Math.round(durationMs / 50));
+      let step = 0;
+      videoFadeTimer = setInterval(() => {
+        step++;
+        const ratio = Math.max(0, 1 - step / steps);
+        if (!isPreview && !v.muted) {
+          v.volume = Math.max(0, Math.min(1, startVol * ratio));
+        }
+        if (step >= steps) {
+          cancelVideoFade();
+          v.pause();
+          // Restore target volume for next playback
+          const restoreVol = state.media && typeof state.media.volume === 'number' ? state.media.volume : 1;
+          v.volume = Math.max(0, Math.min(1, restoreVol));
+          emitMediaTelemetry(true);
+          if (!isPreview) {
+            const endAction = cmd.endAction || (state.media && state.media.endAction) || 'hero';
+            if (endAction === 'hero' || endAction === 'blackout') {
+              const msg = { type: 'MEDIA_ENDED_ACTION', action: endAction };
+              if (syncChannel) syncChannel.postMessage(msg);
+              try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin); } catch {}
+            }
+          }
+        }
+      }, 50);
     }
   }
 
@@ -598,9 +642,17 @@
     els.heroLocation.textContent = b.location;
     els.heroDates.textContent = b.dates;
     els.heroDatesSub.textContent = b.datesSub;
-    els.scriptureBadgeText.textContent = b.scriptureBadge;
-    els.scriptureQuote.textContent = b.scriptureQuote;
-    els.scriptureRef.textContent = b.scriptureFooter;
+    const sc = state.scriptureOverride && state.scriptureOverride.quote ? state.scriptureOverride : null;
+    els.scriptureBadgeText.textContent = sc ? (sc.badge || 'SCRIPTURE READING') : b.scriptureBadge;
+    els.scriptureQuote.textContent = sc ? sc.quote : b.scriptureQuote;
+    els.scriptureRef.textContent = sc ? (sc.ref || '') : b.scriptureFooter;
+
+    if (els.dimmerCurtain) {
+      const br = typeof state.brightness === 'number' && Number.isFinite(state.brightness)
+        ? Math.max(0.25, Math.min(1, state.brightness))
+        : 1;
+      els.dimmerCurtain.style.opacity = String(Math.round((1 - br) * 100) / 100);
+    }
     els.qSessionLabel.textContent = b.convLabel;
     els.qPanelists.textContent = b.convPanelists;
     els.cornerQrTitle.textContent = b.qrTitle;
@@ -957,6 +1009,28 @@
     setTimeout(() => {
       els.fsHint.classList.add('is-hidden');
     }, 5500);
+
+    // Wireless Presentation Clicker Forwarding (Logitech / USB clickers when LED window has focus)
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key;
+      if (
+        k === 'PageDown' ||
+        k === 'PageUp' ||
+        k === 'ArrowRight' ||
+        k === 'ArrowLeft' ||
+        k === '.' ||
+        k === 'b' ||
+        k === 'B'
+      ) {
+        e.preventDefault();
+        const msg = { type: 'REMOTE_KEY', key: k };
+        if (syncChannel) syncChannel.postMessage(msg);
+        try {
+          if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin);
+        } catch {}
+      }
+    });
   }
 
   /* ========================================================================

@@ -39,6 +39,42 @@
   let stagePopup = null;
   let activeSlateFilter = 'all';
   let lastNonBlackoutMode = 'hero';
+  let isFrozen = false;
+  let isLiveLocked = false;
+  let songSearchQuery = '';
+  let desktopInfo = { desktop: false, dataDir: '' };
+
+  const QUICK_VERSES = [
+    {
+      ref: 'MATTHEW 28:19–20 (NIV)',
+      quote:
+        '“Therefore go and make disciples of all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit, and teaching them to obey everything I have commanded you. And surely I am with you always, to the very end of the age.”',
+    },
+    {
+      ref: 'JOSHUA 1:9 (NIV)',
+      quote:
+        '“Have I not commanded you? Be strong and courageous. Do not be afraid; do not be discouraged, for the LORD your God will be with you wherever you go.”',
+    },
+    {
+      ref: 'ROMANS 8:38–39 (NIV)',
+      quote:
+        '“For I am convinced that neither death nor life, neither angels nor demons, neither the present nor the future, nor any powers, neither height nor depth, nor anything else in all creation, will be able to separate us from the love of God that is in Christ Jesus our Lord.”',
+    },
+    {
+      ref: '2 TIMOTHY 1:7 (NIV)',
+      quote:
+        '“For the Spirit God gave us does not make us timid, but gives us power, love and self-discipline.”',
+    },
+    {
+      ref: 'JEREMIAH 29:11 (NIV)',
+      quote:
+        '“For I know the plans I have for you,” declares the LORD, “plans to prosper you and not to harm you, plans to give you hope and a future.”',
+    },
+    {
+      ref: 'PHILIPPIANS 4:13 (NIV)',
+      quote: '“I can do all this through him who gives me strength.”',
+    },
+  ];
 
   const SONGBOOK_KEY = 'yi2026_songbook_v1';
   const LYRICS_PREFS_KEY = 'yi2026_lyrics_prefs_v1';
@@ -76,6 +112,7 @@
       questions: structuredClone(CFG.conversationsQuestions),
       messageSlots: structuredClone(CFG.messageSlots),
       quickNotices: structuredClone(CFG.quickNotices),
+      recentVerses: [],
     };
   }
 
@@ -91,6 +128,7 @@
         questions: Array.isArray(p.questions) && p.questions.length ? p.questions : def.questions,
         messageSlots: Array.isArray(p.messageSlots) && p.messageSlots.length ? p.messageSlots : def.messageSlots,
         quickNotices: Array.isArray(p.quickNotices) ? p.quickNotices : def.quickNotices,
+        recentVerses: Array.isArray(p.recentVerses) ? p.recentVerses.slice(0, 12) : [],
       };
     } catch {
       return def;
@@ -297,10 +335,12 @@
     mode: 'hero',
     accent: 'dual',
     aspectRatio: '16:9',
+    brightness: 1,
     showQR: true,
     noticeVisible: false,
     noticeText: '',
     branding: content.branding,
+    scriptureOverride: null,
     countdown: {
       heading: 'SESSION STARTING SOON',
       upNext: 'OPENING SESSION — UNSTOPPABLE GOD',
@@ -376,6 +416,16 @@
     previewFrame: document.getElementById('preview-frame'),
     previewIframe: document.getElementById('stage-preview'),
     aspectBtns: Array.from(document.querySelectorAll('[data-aspect-btn]')),
+    btnFreeze: document.getElementById('btn-freeze'),
+    btnLiveLock: document.getElementById('btn-live-lock'),
+    liveLockLabel: document.getElementById('live-lock-label'),
+    btnReadiness: document.getElementById('btn-readiness'),
+    readinessPillText: document.getElementById('readiness-pill-text'),
+    btnHelp: document.getElementById('btn-help'),
+    frozenBanner: document.getElementById('frozen-banner'),
+    btnUnfreezeNow: document.getElementById('btn-unfreeze-now'),
+    ledBrightness: document.getElementById('led-brightness'),
+    btnBrightnessReset: document.getElementById('btn-brightness-reset'),
     btnLaunch: document.getElementById('btn-launch-stage'),
     btnHero: document.getElementById('btn-hero'),
     btnToggleQr: document.getElementById('btn-toggle-qr'),
@@ -470,6 +520,7 @@
     slideJumpInput: document.getElementById('slide-jump-input'),
     slideTotalLabel: document.getElementById('slide-total-label'),
     thumbStrip: document.getElementById('thumb-strip'),
+    songSearch: document.getElementById('song-search'),
     songFilters: Array.from(document.querySelectorAll('[data-song-filter]')),
     songList: document.getElementById('song-list'),
     activeSongMeta: document.getElementById('active-song-meta'),
@@ -496,8 +547,12 @@
     edSongLyrics: document.getElementById('ed-song-lyrics'),
     edSplitPreview: document.getElementById('ed-split-preview'),
     btnSaveSong: document.getElementById('btn-save-song'),
+    btnStripChords: document.getElementById('btn-strip-chords'),
     btnCancelSong: document.getElementById('btn-cancel-song'),
     btnDeleteSong: document.getElementById('btn-delete-song'),
+    lyricSectionJumps: document.getElementById('lyric-section-jumps'),
+    lyricsUpnextBar: document.getElementById('lyrics-upnext-bar'),
+    lyricsUpnextText: document.getElementById('lyrics-upnext-text'),
     lyricCuesGrid: document.getElementById('lyric-cues-grid'),
     btnUploadAnyMedia: document.getElementById('btn-upload-any-media'),
     mediaFileInput: document.getElementById('media-file-input'),
@@ -508,6 +563,7 @@
     mpVideoControls: document.getElementById('mp-video-controls'),
     btnVidPlay: document.getElementById('btn-vid-play'),
     btnVidPause: document.getElementById('btn-vid-pause'),
+    btnVidFadeout: document.getElementById('btn-vid-fadeout'),
     btnVidRestart: document.getElementById('btn-vid-restart'),
     btnMediaGoLive: document.getElementById('btn-media-golive'),
     btnMediaDelete: document.getElementById('btn-media-delete'),
@@ -523,6 +579,19 @@
     mediaDropzone: document.getElementById('media-dropzone'),
     mediaSlotsGrid: document.getElementById('media-slots-grid'),
     mediaLibraryGrid: document.getElementById('media-library-grid'),
+    quickVersePresets: document.getElementById('quick-verse-presets'),
+    qsRef: document.getElementById('qs-ref'),
+    qsText: document.getElementById('qs-text'),
+    btnQsLive: document.getElementById('btn-qs-live'),
+    btnQsTheme: document.getElementById('btn-qs-theme'),
+    recentVersesWrap: document.getElementById('recent-verses-wrap'),
+    recentVersesList: document.getElementById('recent-verses-list'),
+    btnRefreshBackups: document.getElementById('btn-refresh-backups'),
+    backupsStatusNote: document.getElementById('backups-status-note'),
+    backupsList: document.getElementById('backups-list'),
+    modalReadiness: document.getElementById('modal-readiness'),
+    readinessBody: document.getElementById('readiness-body'),
+    modalHelp: document.getElementById('modal-help'),
   };
 
   /* ========================================================================
@@ -532,21 +601,68 @@
   function publishState() {
     state.branding = content.branding;
     state.updatedAt = Date.now();
-    try {
-      localStorage.setItem(CFG.storageKey, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota issues
-    }
-    persistDesktopKv('stage_state', state, false);
     const packet = { type: 'STAGE_STATE', payload: state };
-    if (channel) channel.postMessage(packet);
     if (els.previewIframe && els.previewIframe.contentWindow) {
       els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
     }
-    if (stagePopup && !stagePopup.closed) {
-      stagePopup.postMessage(packet, targetOrigin);
+    if (!isFrozen) {
+      try {
+        localStorage.setItem(CFG.storageKey, JSON.stringify(state));
+      } catch {
+        // Ignore storage quota issues
+      }
+      persistDesktopKv('stage_state', state, false);
+      if (channel) channel.postMessage(packet);
+      if (stagePopup && !stagePopup.closed) {
+        stagePopup.postMessage(packet, targetOrigin);
+      }
     }
     syncConsoleUI();
+  }
+
+  function setFrozen(nextFrozen) {
+    isFrozen = Boolean(nextFrozen);
+    if (els.btnFreeze) {
+      els.btnFreeze.classList.toggle('is-on', isFrozen);
+      els.btnFreeze.setAttribute('aria-pressed', String(isFrozen));
+    }
+    if (els.frozenBanner) {
+      els.frozenBanner.hidden = !isFrozen;
+    }
+    if (!isFrozen) {
+      if (activeLoadedDeck && state.deck && state.deck.slotId === activeLoadedDeck.slotId) {
+        broadcastDeckPayload(state.deck.slotId, activeLoadedDeck, state.deck.revision);
+      }
+      if (activeLoadedMedia && state.media && state.media.id === activeLoadedMedia.id) {
+        broadcastMediaPayload(state.media.id, activeLoadedMedia, state.media.revision, false);
+      }
+      publishState();
+    } else {
+      syncConsoleUI();
+    }
+  }
+
+  function setLiveLocked(nextLocked) {
+    isLiveLocked = Boolean(nextLocked);
+    document.body.classList.toggle('is-locked', isLiveLocked);
+    if (els.btnLiveLock) {
+      els.btnLiveLock.classList.toggle('is-on', isLiveLocked);
+      els.btnLiveLock.setAttribute('aria-pressed', String(isLiveLocked));
+    }
+    if (els.liveLockLabel) {
+      els.liveLockLabel.textContent = isLiveLocked ? '🔒 Locked' : '🔓 Unlock';
+    }
+    if (isLiveLocked) {
+      if (els.slateEditor) els.slateEditor.hidden = true;
+      if (els.songEditor) els.songEditor.hidden = true;
+      if (els.slotEditor) els.slotEditor.hidden = true;
+      if (els.questionEditor) els.questionEditor.hidden = true;
+    }
+  }
+
+  function switchToTab(panelId) {
+    const tab = els.deckTabs.find((t) => t.dataset.panel === panelId);
+    if (tab) tab.click();
   }
 
   function setMode(mode, accent = null) {
@@ -818,12 +934,14 @@
 
   function broadcastDeckPayload(slotId, deck, revision) {
     const packet = { type: 'DECK_PAYLOAD', payload: { slotId, deck, revision } };
-    if (channel) channel.postMessage(packet);
     if (els.previewIframe && els.previewIframe.contentWindow) {
       els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
     }
-    if (stagePopup && !stagePopup.closed) {
-      stagePopup.postMessage(packet, targetOrigin);
+    if (!isFrozen) {
+      if (channel) channel.postMessage(packet);
+      if (stagePopup && !stagePopup.closed) {
+        stagePopup.postMessage(packet, targetOrigin);
+      }
     }
   }
 
@@ -846,6 +964,7 @@
       deckSummaries = new Map();
     }
     renderMessageSlots();
+    updateReadinessUI();
   }
 
   async function selectSlotForPresenter(slotId, goLive = false) {
@@ -1123,10 +1242,23 @@
 
   function renderSongList() {
     if (!els.songList) return;
-    const filtered =
-      songFilter === 'all'
-        ? songs
-        : songs.filter((s) => (s.day || '').includes(songFilter));
+    const q = songSearchQuery.trim().toLowerCase();
+    const filtered = songs.filter((s) => {
+      const dayMatch = songFilter === 'all' || (s.day || '').includes(songFilter);
+      if (!dayMatch) return false;
+      if (!q) return true;
+      return (
+        (s.title || '').toLowerCase().includes(q) ||
+        (s.artist || '').toLowerCase().includes(q) ||
+        (s.lyrics || '').toLowerCase().includes(q)
+      );
+    });
+
+    if (!filtered.length) {
+      els.songList.innerHTML =
+        '<div class="media-empty-note" style="padding:12px;">No matching songs found.</div>';
+      return;
+    }
 
     els.songList.innerHTML = filtered
       .map((s) => {
@@ -1189,12 +1321,51 @@
     renderLyricCues();
   }
 
+  const CHORD_TOKEN_RE =
+    /^(?:[A-G](?:#|b)?(?:maj|min|m|M|sus|dim|aug|add)?(?:2|4|5|6|7|9|11|13)?(?:\/[A-G](?:#|b)?)?[\*\+]?|N\.?C\.?|\||\/|-|\(x\d+\)|x\d+|\d+x)$/i;
+
+  function isLikelyChordLine(line) {
+    const trimmed = line.trim();
+    if (!trimmed) return false;
+    if (detectSectionHeader(trimmed)) return false;
+    const tokens = trimmed.split(/\s+/).filter(Boolean);
+    if (!tokens.length) return false;
+    // Avoid stripping a single plain word like "A" or "Am" unless it has chord modifiers
+    if (tokens.length === 1) {
+      const t = tokens[0];
+      return /^[A-G](?:#|b)(?:maj|min|m|sus|dim|aug|add)?\d*(?:\/[A-G][#b]?)?$/.test(t) ||
+        /^[A-G](?:maj|min|sus|dim|aug|add|m7|7|9|\/[A-G])/.test(t) ||
+        /^N\.?C\.?$/i.test(t);
+    }
+    return tokens.every((tok) => CHORD_TOKEN_RE.test(tok));
+  }
+
+  function cleanChordsFromLyrics(raw) {
+    const lines = String(raw || '').replace(/\r\n|\r/g, '\n').split('\n');
+    const kept = [];
+    let removed = 0;
+    for (const line of lines) {
+      if (isLikelyChordLine(line)) {
+        removed++;
+        continue;
+      }
+      const normalized = line.replace(/\t+/g, ' ').replace(/[ ]{2,}/g, ' ').trim();
+      if (!normalized && kept.length && kept[kept.length - 1] === '') {
+        continue;
+      }
+      kept.push(normalized);
+    }
+    return { cleaned: kept.join('\n').trim(), removed };
+  }
+
   function renderLyricCues() {
     const song = getSelectedSong();
     if (!song) {
       els.activeSongMeta.textContent = 'NO SONG SELECTED';
       els.activeSongTitle.textContent = 'Click + Add Song';
       els.lyricCuesGrid.innerHTML = '';
+      if (els.lyricSectionJumps) els.lyricSectionJumps.hidden = true;
+      if (els.lyricsUpnextBar) els.lyricsUpnextBar.hidden = true;
       return;
     }
 
@@ -1204,6 +1375,8 @@
 
     const slides = parseLyricsToSlides(song.lyrics);
     if (!slides.length) {
+      if (els.lyricSectionJumps) els.lyricSectionJumps.hidden = true;
+      if (els.lyricsUpnextBar) els.lyricsUpnextBar.hidden = true;
       els.lyricCuesGrid.innerHTML = `
         <div class="empty-lyrics-card">
           <p>No lyrics added yet for <strong>${escapeText(song.title)}</strong>.</p>
@@ -1213,6 +1386,54 @@
       const pasteBtn = document.getElementById('btn-empty-paste');
       if (pasteBtn) pasteBtn.addEventListener('click', () => openSongEditor(false));
       return;
+    }
+
+    // 1-Click Section Jump Pills (Verse 1, Chorus, Bridge, etc.)
+    if (els.lyricSectionJumps) {
+      const seen = new Map();
+      slides.forEach((sl, idx) => {
+        const base = (sl.section || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim();
+        if (base && !seen.has(base)) {
+          seen.set(base, { idx, kind: sl.kind });
+        }
+      });
+      if (seen.size >= 2) {
+        els.lyricSectionJumps.innerHTML = Array.from(seen.entries())
+          .map(
+            ([label, info]) =>
+              `<button type="button" class="sec-jump-pill" data-kind="${info.kind}" data-jump-idx="${info.idx}">${escapeText(label)}</button>`
+          )
+          .join('');
+        els.lyricSectionJumps.hidden = false;
+        els.lyricSectionJumps.querySelectorAll('[data-jump-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            sendLyricSlideLive(song, Number(btn.dataset.jumpIdx));
+          });
+        });
+      } else {
+        els.lyricSectionJumps.hidden = true;
+      }
+    }
+
+    // Up Next Lyric Preview Bar
+    const isThisSongLive =
+      state.mode === 'lyrics' &&
+      state.lyrics &&
+      !state.lyrics.cleared &&
+      state.lyrics.songId === song.id;
+    const nextIdx = isThisSongLive ? (state.lyrics.slideIndex || 0) + 1 : 0;
+    if (els.lyricsUpnextBar && els.lyricsUpnextText) {
+      if (nextIdx < slides.length) {
+        const nextSl = slides[nextIdx];
+        const secTag = nextSl.section ? `[${nextSl.section}] ` : '';
+        els.lyricsUpnextText.textContent = `${secTag}${nextSl.text.replace(/\n+/g, ' / ')}`;
+        els.lyricsUpnextBar.dataset.nextIdx = String(nextIdx);
+        els.lyricsUpnextBar.hidden = false;
+      } else {
+        els.lyricsUpnextText.textContent = 'END OF SONG · Click to clear text (C)';
+        els.lyricsUpnextBar.dataset.nextIdx = 'clear';
+        els.lyricsUpnextBar.hidden = false;
+      }
     }
 
     els.lyricCuesGrid.innerHTML = slides
@@ -1304,23 +1525,27 @@
 
   function broadcastMediaPayload(id, item, revision, autoPlay = false) {
     const packet = { type: 'MEDIA_PAYLOAD', payload: { id, item, revision, autoPlay } };
-    if (channel) channel.postMessage(packet);
     if (els.previewIframe && els.previewIframe.contentWindow) {
       els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
     }
-    if (stagePopup && !stagePopup.closed) {
-      stagePopup.postMessage(packet, targetOrigin);
+    if (!isFrozen) {
+      if (channel) channel.postMessage(packet);
+      if (stagePopup && !stagePopup.closed) {
+        stagePopup.postMessage(packet, targetOrigin);
+      }
     }
   }
 
   function sendMediaCommand(action, extra = {}) {
     const packet = { type: 'MEDIA_CMD', payload: { action, ...extra } };
-    if (channel) channel.postMessage(packet);
     if (els.previewIframe && els.previewIframe.contentWindow) {
       els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
     }
-    if (stagePopup && !stagePopup.closed) {
-      stagePopup.postMessage(packet, targetOrigin);
+    if (!isFrozen) {
+      if (channel) channel.postMessage(packet);
+      if (stagePopup && !stagePopup.closed) {
+        stagePopup.postMessage(packet, targetOrigin);
+      }
     }
   }
 
@@ -1333,6 +1558,7 @@
       mediaSummaries = new Map();
     }
     renderMediaGrids();
+    updateReadinessUI();
   }
 
   function renderMediaPlayerBar() {
@@ -1348,6 +1574,7 @@
     els.mpVideoControls.hidden = !isVideo;
     els.btnVidPlay.style.display = isVideo ? 'inline-flex' : 'none';
     els.btnVidPause.style.display = isVideo ? 'inline-flex' : 'none';
+    if (els.btnVidFadeout) els.btnVidFadeout.style.display = isVideo ? 'inline-flex' : 'none';
     els.btnVidRestart.style.display = isVideo ? 'inline-flex' : 'none';
 
     if (isVideo) {
@@ -1387,6 +1614,7 @@
       setTimeout(() => sendMediaCommand('play'), 120);
     }
     renderMediaGrids();
+    updateReadinessUI();
   }
 
   async function handleMediaUpload(fileList, slotId = null) {
@@ -1580,6 +1808,242 @@
   }
 
   /* ========================================================================
+     QUICK SCRIPTURE, READINESS CHECKLIST & AUTOMATIC ROLLING BACKUPS (V1.3)
+     ======================================================================== */
+
+  function projectQuickVerse(ref, quote, saveRecent = true) {
+    const cleanQuote = String(quote || '').trim();
+    if (!cleanQuote) return;
+    const cleanRef = String(ref || '').trim().toUpperCase();
+    state.scriptureOverride = {
+      badge: 'SCRIPTURE READING',
+      ref: cleanRef,
+      quote: cleanQuote,
+    };
+    if (saveRecent) {
+      if (!Array.isArray(content.recentVerses)) content.recentVerses = [];
+      content.recentVerses = content.recentVerses.filter((v) => v.ref !== cleanRef || v.quote !== cleanQuote);
+      content.recentVerses.unshift({ ref: cleanRef || 'SCRIPTURE', quote: cleanQuote });
+      content.recentVerses = content.recentVerses.slice(0, 10);
+      saveEditableContent(true);
+      renderQuickScriptureUI();
+    }
+    setMode('scripture', 'dual');
+  }
+
+  function renderQuickScriptureUI() {
+    if (els.quickVersePresets) {
+      els.quickVersePresets.innerHTML = QUICK_VERSES.map(
+        (v, idx) =>
+          `<button type="button" class="preset-btn" data-qverse-idx="${idx}">${escapeText(v.ref.replace(/\s*\(NIV\)/i, ''))}</button>`
+      ).join('');
+      els.quickVersePresets.querySelectorAll('[data-qverse-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const v = QUICK_VERSES[Number(btn.dataset.qverseIdx)];
+          if (!v) return;
+          if (els.qsRef) els.qsRef.value = v.ref;
+          if (els.qsText) els.qsText.value = v.quote;
+          projectQuickVerse(v.ref, v.quote, false);
+        });
+      });
+    }
+
+    if (els.recentVersesWrap && els.recentVersesList) {
+      const rec = Array.isArray(content.recentVerses) ? content.recentVerses : [];
+      els.recentVersesWrap.hidden = rec.length === 0;
+      els.recentVersesList.innerHTML = rec
+        .map(
+          (v, idx) =>
+            `<button type="button" class="rv-pill" data-rverse-idx="${idx}" title="${escapeText(v.quote)}">${escapeText(v.ref)}</button>`
+        )
+        .join('');
+      els.recentVersesList.querySelectorAll('[data-rverse-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const v = rec[Number(btn.dataset.rverseIdx)];
+          if (!v) return;
+          if (els.qsRef) els.qsRef.value = v.ref;
+          if (els.qsText) els.qsText.value = v.quote;
+          projectQuickVerse(v.ref, v.quote, false);
+        });
+      });
+    }
+  }
+
+  function updateReadinessUI() {
+    const missingSongs = songs.filter((s) => parseLyricsToSlides(s.lyrics).length === 0);
+    const loadedSongs = songs.length - missingSongs.length;
+
+    const missingDecks = content.messageSlots.filter((sl) => !deckSummaries.has(sl.id));
+    const loadedDecks = content.messageSlots.length - missingDecks.length;
+
+    const campMediaSlots = CFG.mediaSlots || [];
+    const missingMedia = campMediaSlots.filter((m) => !mediaSummaries.has(m.id));
+    const loadedMedia = campMediaSlots.length - missingMedia.length;
+
+    const totalNeeded = songs.length + content.messageSlots.length + campMediaSlots.length;
+    const totalDone = loadedSongs + loadedDecks + loadedMedia;
+
+    if (els.readinessPillText) {
+      els.readinessPillText.textContent =
+        totalDone === totalNeeded ? '✓ All Ready' : `✓ Ready ${totalDone}/${totalNeeded}`;
+    }
+
+    if (!els.readinessBody) return;
+    els.readinessBody.innerHTML = `
+      <div class="ready-card ${missingSongs.length ? 'is-warn' : ''}">
+        <div class="ready-top">
+          <strong>Worship Lyrics Songbook</strong>
+          <span class="ready-badge">${loadedSongs} / ${songs.length} Ready</span>
+        </div>
+        ${
+          missingSongs.length
+            ? `<div class="ready-missing">${missingSongs
+                .slice(0, 8)
+                .map(
+                  (s) =>
+                    `<button type="button" class="ready-jump-btn" data-jump-song="${escapeText(s.id)}">Add lyrics: ${escapeText(s.title)}</button>`
+                )
+                .join('')}</div>`
+            : '<div style="font-size:12px;color:#8ee8ff;">All worship songs have lyrics ready!</div>'
+        }
+      </div>
+      <div class="ready-card ${missingDecks.length ? 'is-warn' : ''}">
+        <div class="ready-top">
+          <strong>Speaker Message Slides (PDF / PPTX)</strong>
+          <span class="ready-badge">${loadedDecks} / ${content.messageSlots.length} Loaded</span>
+        </div>
+        ${
+          missingDecks.length
+            ? `<div class="ready-missing">${missingDecks
+                .map(
+                  (sl) =>
+                    `<button type="button" class="ready-jump-btn" data-jump-panel="panel-messages">Missing: ${escapeText(sl.session)}</button>`
+                )
+                .join('')}</div>`
+            : '<div style="font-size:12px;color:#8ee8ff;">All speaker presentation slots are loaded!</div>'
+        }
+      </div>
+      <div class="ready-card ${missingMedia.length ? 'is-warn' : ''}">
+        <div class="ready-top">
+          <strong>Official Camp Videos &amp; Graphics</strong>
+          <span class="ready-badge">${loadedMedia} / ${campMediaSlots.length} Loaded</span>
+        </div>
+        ${
+          missingMedia.length
+            ? `<div class="ready-missing">${missingMedia
+                .map(
+                  (m) =>
+                    `<button type="button" class="ready-jump-btn" data-jump-panel="panel-media">Missing: ${escapeText(m.title)}</button>`
+                )
+                .join('')}</div>`
+            : '<div style="font-size:12px;color:#8ee8ff;">All camp video &amp; graphic slots are loaded!</div>'
+        }
+      </div>
+      <div class="ready-card">
+        <div class="ready-top">
+          <strong>Offline Disk Save Engine</strong>
+          <span class="ready-badge">${desktopInfo.desktop ? 'DISK SAVE ACTIVE' : 'WEB BROWSER MODE'}</span>
+        </div>
+        <div style="font-size:12px;color:#cbd6e6;word-break:break-all;">
+          ${
+            desktopInfo.desktop
+              ? `Saving permanently to: <code>${escapeText(desktopInfo.dataDir)}</code>`
+              : 'Running in browser mode. Use the Windows .EXE for portable disk saving and rolling backups.'
+          }
+        </div>
+      </div>
+    `;
+
+    els.readinessBody.querySelectorAll('[data-jump-song]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (els.modalReadiness) els.modalReadiness.hidden = true;
+        selectedSongId = btn.dataset.jumpSong;
+        switchToTab('panel-lyrics');
+        renderSongList();
+        renderLyricCues();
+        if (!isLiveLocked) openSongEditor(false);
+      });
+    });
+
+    els.readinessBody.querySelectorAll('[data-jump-panel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (els.modalReadiness) els.modalReadiness.hidden = true;
+        switchToTab(btn.dataset.jumpPanel);
+      });
+    });
+  }
+
+  async function renderBackupsList() {
+    if (!els.backupsList) return;
+    if (!window.YI_DESKTOP || !desktopInfo.desktop) {
+      els.backupsList.innerHTML =
+        '<div class="media-empty-note" style="padding:10px;">Automatic rolling backups activate automatically when running the offline Windows .EXE. On web, use Export Backup / Import Backup above.</div>';
+      return;
+    }
+    const list = await window.YI_DESKTOP.listBackups();
+    if (!list.length) {
+      els.backupsList.innerHTML =
+        '<div class="media-empty-note" style="padding:10px;">No automatic backups yet. Snapshots are created automatically whenever you edit songs or texts.</div>';
+      return;
+    }
+    els.backupsList.innerHTML = list
+      .map(
+        (b) => `
+          <div class="backup-row">
+            <div class="backup-meta">
+              <strong>${escapeText(b.label)}</strong>
+              <span>Saved ${escapeText(b.time)} · ${Math.max(1, Math.round((b.size || 0) / 1024))} KB</span>
+            </div>
+            <button type="button" class="btn-soft btn-sm" data-restore-backup="${escapeText(b.id)}">Restore</button>
+          </div>`
+      )
+      .join('');
+
+    els.backupsList.querySelectorAll('[data-restore-backup]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.restoreBackup;
+        if (!window.confirm('Restore this earlier snapshot? Your current version will also be backed up first.')) return;
+        const res = await window.YI_DESKTOP.restoreBackup(id);
+        if (res && res.ok) {
+          if (res.key === 'songbook') {
+            const diskSongs = await window.YI_DESKTOP.kvGet('songbook');
+            if (Array.isArray(diskSongs) && diskSongs.length) {
+              songs = diskSongs;
+              selectedSongId = songs[0].id;
+              try { localStorage.setItem(SONGBOOK_KEY, JSON.stringify(songs)); } catch {}
+              renderSongList();
+              renderLyricCues();
+            }
+          } else if (res.key === 'content') {
+            const diskContent = await window.YI_DESKTOP.kvGet('content');
+            if (diskContent && typeof diskContent === 'object') {
+              const def = createDefaultContent();
+              content = {
+                branding: { ...def.branding, ...(diskContent.branding || {}) },
+                slates: Array.isArray(diskContent.slates) && diskContent.slates.length ? diskContent.slates : def.slates,
+                questions: Array.isArray(diskContent.questions) && diskContent.questions.length ? diskContent.questions : def.questions,
+                messageSlots: Array.isArray(diskContent.messageSlots) && diskContent.messageSlots.length ? diskContent.messageSlots : def.messageSlots,
+                quickNotices: Array.isArray(diskContent.quickNotices) ? diskContent.quickNotices : def.quickNotices,
+                recentVerses: Array.isArray(diskContent.recentVerses) ? diskContent.recentVerses : [],
+              };
+              try { localStorage.setItem(CONTENT_KEY, JSON.stringify(content)); } catch {}
+              syncBrandInputsFromContent();
+              renderSlates();
+              renderQuestions();
+              renderQuickNotices();
+              renderMessageSlots();
+              renderQuickScriptureUI();
+              publishState();
+            }
+          }
+          updateReadinessUI();
+          renderBackupsList();
+        }
+      });
+    });
+  }
+
+  /* ========================================================================
      SYNC CONSOLE UI HIGHLIGHTS
      ======================================================================== */
 
@@ -1600,7 +2064,11 @@
     });
 
     els.onAirBadge.classList.toggle('is-blackout', isBlackout);
-    els.onAirText.textContent = isBlackout ? 'BLACKOUT ACTIVE' : `LIVE ON LED (${ar})`;
+    els.onAirText.textContent = isFrozen
+      ? `❄ FROZEN (${ar})`
+      : isBlackout
+      ? 'BLACKOUT ACTIVE'
+      : `LIVE ON LED (${ar})`;
 
     const modeLabels = {
       hero: 'UNSTOPPABLE HERO',
@@ -1701,6 +2169,22 @@
       } else if (data.type === 'MEDIA_ENDED_ACTION') {
         if (data.action === 'hero') setMode('hero', 'dual');
         else if (data.action === 'blackout') setMode('blackout');
+      } else if (data.type === 'REMOTE_KEY' && data.key) {
+        const rk = String(data.key);
+        if (rk === 'b' || rk === 'B' || rk === '.') {
+          els.btnBlackout.click();
+        } else if (state.mode === 'deck' && activeLoadedDeck) {
+          if (rk === 'ArrowRight' || rk === 'PageDown') goToSlide((state.deck.slideIndex || 0) + 1, true);
+          else if (rk === 'ArrowLeft' || rk === 'PageUp') goToSlide((state.deck.slideIndex || 0) - 1, true);
+        } else if (state.mode === 'lyrics') {
+          const song = getSelectedSong();
+          if (song && (rk === 'ArrowRight' || rk === 'PageDown')) sendLyricSlideLive(song, activeLyricSlideIdx + 1);
+          else if (song && (rk === 'ArrowLeft' || rk === 'PageUp')) sendLyricSlideLive(song, activeLyricSlideIdx - 1);
+        } else if (state.mode === 'question') {
+          const len = content.questions.length;
+          if (len && (rk === 'ArrowRight' || rk === 'PageDown')) sendQuestionLive((state.questionIndex + 1) % len);
+          else if (len && (rk === 'ArrowLeft' || rk === 'PageUp')) sendQuestionLive((state.questionIndex - 1 + len) % len);
+        }
       }
     };
 
@@ -1752,6 +2236,13 @@
       sendMediaCommand('play');
     });
     els.btnVidPause.addEventListener('click', () => sendMediaCommand('pause'));
+    if (els.btnVidFadeout) {
+      els.btnVidFadeout.addEventListener('click', () => {
+        if (!activeLoadedMedia || activeLoadedMedia.kind !== 'video') return;
+        sendMediaCommand('fadeout', { durationMs: 2000, endAction: state.media.endAction || 'hero' });
+        showMediaStatus('Fading video audio out smoothly (2s)...', false);
+      });
+    }
     els.btnVidRestart.addEventListener('click', () => {
       if (!activeLoadedMedia) return;
       setMode('media', 'dual');
@@ -1870,6 +2361,41 @@
     });
 
     // Worship Lyrics Controls & Editor
+    if (els.songSearch) {
+      els.songSearch.addEventListener('input', () => {
+        songSearchQuery = els.songSearch.value || '';
+        renderSongList();
+      });
+    }
+
+    if (els.btnStripChords) {
+      els.btnStripChords.addEventListener('click', () => {
+        const { cleaned, removed } = cleanChordsFromLyrics(els.edSongLyrics.value);
+        els.edSongLyrics.value = cleaned;
+        updateEditorSplitPreview();
+        if (els.edSplitPreview) {
+          const slides = parseLyricsToSlides(cleaned, lyricsPrefs.linesPerScreen);
+          els.edSplitPreview.textContent =
+            removed > 0
+              ? `✨ Cleaned ${removed} chord/noise line${removed === 1 ? '' : 's'} — Ready: ${slides.length} slide${slides.length === 1 ? '' : 's'}!`
+              : `✨ Lyrics already clean — Ready: ${slides.length} slide${slides.length === 1 ? '' : 's'}!`;
+        }
+      });
+    }
+
+    if (els.lyricsUpnextBar) {
+      els.lyricsUpnextBar.addEventListener('click', () => {
+        const song = getSelectedSong();
+        if (!song) return;
+        const val = els.lyricsUpnextBar.dataset.nextIdx;
+        if (val === 'clear') {
+          clearLyricsTextOnly();
+        } else {
+          sendLyricSlideLive(song, Number(val));
+        }
+      });
+    }
+
     els.songFilters.forEach((chip) => {
       chip.addEventListener('click', () => {
         songFilter = chip.dataset.songFilter;
@@ -1918,6 +2444,8 @@
       els.songEditor.hidden = true;
       renderSongList();
       renderLyricCues();
+      updateReadinessUI();
+      setTimeout(renderBackupsList, 400);
       // Immediately send the first auto-split slide live if the song has lyrics
       const saved = getSelectedSong();
       if (saved && parseLyricsToSlides(saved.lyrics).length > 0) {
@@ -1935,6 +2463,8 @@
       els.songEditor.hidden = true;
       renderSongList();
       renderLyricCues();
+      updateReadinessUI();
+      setTimeout(renderBackupsList, 400);
       const saved = getSelectedSong();
       if (saved && parseLyricsToSlides(saved.lyrics).length > 0 && state.mode === 'lyrics') {
         sendLyricSlideLive(saved, 0);
@@ -2088,6 +2618,82 @@
         persistDesktopKv('stage_state', state, true);
       });
     });
+
+    // Freeze Screen, Live Safety Lock, Brightness Dimmer & Modals (V1.3)
+    if (els.btnFreeze) {
+      els.btnFreeze.addEventListener('click', () => setFrozen(!isFrozen));
+    }
+    if (els.btnUnfreezeNow) {
+      els.btnUnfreezeNow.addEventListener('click', () => setFrozen(false));
+    }
+    if (els.btnLiveLock) {
+      els.btnLiveLock.addEventListener('click', () => setLiveLocked(!isLiveLocked));
+    }
+    if (els.ledBrightness) {
+      els.ledBrightness.addEventListener('input', () => {
+        const pct = Math.max(25, Math.min(100, Number(els.ledBrightness.value) || 100));
+        state.brightness = pct / 100;
+        if (els.btnBrightnessReset) els.btnBrightnessReset.textContent = `${pct}%`;
+        publishState();
+      });
+      els.ledBrightness.addEventListener('change', () => {
+        persistDesktopKv('stage_state', state, true);
+      });
+    }
+    if (els.btnBrightnessReset) {
+      els.btnBrightnessReset.addEventListener('click', () => {
+        state.brightness = 1;
+        if (els.ledBrightness) els.ledBrightness.value = '100';
+        els.btnBrightnessReset.textContent = '100%';
+        publishState();
+        persistDesktopKv('stage_state', state, true);
+      });
+    }
+
+    if (els.btnReadiness && els.modalReadiness) {
+      els.btnReadiness.addEventListener('click', () => {
+        updateReadinessUI();
+        els.modalReadiness.hidden = false;
+      });
+    }
+    if (els.btnHelp && els.modalHelp) {
+      els.btnHelp.addEventListener('click', () => {
+        els.modalHelp.hidden = false;
+      });
+    }
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = document.getElementById(btn.dataset.closeModal);
+        if (m) m.hidden = true;
+      });
+    });
+    [els.modalReadiness, els.modalHelp].forEach((backdrop) => {
+      if (!backdrop) return;
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.hidden = true;
+      });
+    });
+
+    // Quick Scripture Presenter
+    if (els.btnQsLive) {
+      els.btnQsLive.addEventListener('click', () => {
+        const txt = els.qsText ? els.qsText.value.trim() : '';
+        if (!txt) {
+          if (els.qsText) els.qsText.focus();
+          return;
+        }
+        projectQuickVerse(els.qsRef ? els.qsRef.value : '', txt, true);
+      });
+    }
+    if (els.btnQsTheme) {
+      els.btnQsTheme.addEventListener('click', () => {
+        state.scriptureOverride = null;
+        setMode('scripture', 'dual');
+      });
+    }
+    if (els.btnRefreshBackups) {
+      els.btnRefreshBackups.addEventListener('click', () => renderBackupsList());
+    }
 
     // Master quick buttons
     els.btnHero.addEventListener('click', () => setMode('hero', 'dual'));
@@ -2490,7 +3096,10 @@
         const k = btn.dataset.backdrop;
         if (k === 'hero') setMode('hero', 'dual');
         else if (k === 'schedule') setMode('schedule', 'dual');
-        else if (k === 'scripture') setMode('scripture', 'dual');
+        else if (k === 'scripture') {
+          state.scriptureOverride = null;
+          setMode('scripture', 'dual');
+        }
         else if (k === 'worship-ambient') setMode('ambient', 'dual');
         else if (k === 'soaking-ambient') setMode('ambient', 'soaking');
       });
@@ -2557,7 +3166,15 @@
           return;
         }
       }
-      if (key === 'l') {
+      if (e.key === 'Escape') {
+        if (els.modalReadiness) els.modalReadiness.hidden = true;
+        if (els.modalHelp) els.modalHelp.hidden = true;
+        return;
+      }
+      if (key === 'f') {
+        e.preventDefault();
+        setFrozen(!isFrozen);
+      } else if (key === 'l') {
         setMode('hero', 'dual');
       } else if (key === 'b') {
         els.btnBlackout.click();
@@ -2593,6 +3210,11 @@
       b.classList.toggle('is-active', b.dataset.lyricsMood === lyricsPrefs.mood)
     );
     els.btnFontReset.textContent = `${Math.round((lyricsPrefs.fontScale || 1) * 100)}%`;
+    const brPct = Math.round(
+      Math.max(0.25, Math.min(1, typeof state.brightness === 'number' ? state.brightness : 1)) * 100
+    );
+    if (els.ledBrightness) els.ledBrightness.value = String(brPct);
+    if (els.btnBrightnessReset) els.btnBrightnessReset.textContent = `${brPct}%`;
     if (state.lyrics) {
       state.lyrics.position = lyricsPrefs.position;
       state.lyrics.fontScale = lyricsPrefs.fontScale || 1;
@@ -2607,11 +3229,13 @@
     renderLyricCues();
     renderQuestions();
     renderPresets();
+    renderQuickScriptureUI();
     bindEvents();
 
     // Hydrate saved songs, texts, preferences, and state from offline .exe disk folder first
     if (window.YI_DESKTOP) {
       const info = await window.YI_DESKTOP.checkDesktopMode();
+      desktopInfo = info || { desktop: false, dataDir: '' };
       if (info.desktop) {
         const [diskSongs, diskContent, diskPrefs, diskState] = await Promise.all([
           window.YI_DESKTOP.kvGet('songbook'),
@@ -2634,6 +3258,7 @@
             questions: Array.isArray(diskContent.questions) && diskContent.questions.length ? diskContent.questions : def.questions,
             messageSlots: Array.isArray(diskContent.messageSlots) && diskContent.messageSlots.length ? diskContent.messageSlots : def.messageSlots,
             quickNotices: Array.isArray(diskContent.quickNotices) ? diskContent.quickNotices : def.quickNotices,
+            recentVerses: Array.isArray(diskContent.recentVerses) ? diskContent.recentVerses.slice(0, 12) : [],
           };
           try { localStorage.setItem(CONTENT_KEY, JSON.stringify(content)); } catch {}
         }
@@ -2677,6 +3302,7 @@
         renderLyricCues();
         renderQuestions();
         renderPresets();
+        renderQuickScriptureUI();
       } else {
         desktopHydrated = true;
       }
@@ -2695,6 +3321,8 @@
       renderMediaPlayerBar();
     }
 
+    updateReadinessUI();
+    renderBackupsList();
     publishState();
     setInterval(updateConsoleTimerReadout, 250);
   }

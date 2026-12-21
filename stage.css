@@ -1580,6 +1580,17 @@ body {
   line-height: 1.25;
 }
 
+/* Smooth LED Wall Brightness Dimmer Curtain */
+.dimmer-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  background: #000000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
 /* Blackout Curtain */
 .blackout-curtain {
   position: absolute;

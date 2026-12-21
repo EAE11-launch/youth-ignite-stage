@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=14" />
+  <link rel="stylesheet" href="console.css?v=15" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -49,6 +49,19 @@
         <button type="button" class="aspect-btn is-active" data-aspect-btn="16:9" title="Widescreen 16:9 LED Wall">16:9</button>
         <button type="button" class="aspect-btn" data-aspect-btn="4:3" title="Standard 4:3 LED Wall / Projector">4:3</button>
       </div>
+      <button type="button" class="m-btn m-btn--freeze" id="btn-freeze" aria-pressed="false" title="Freeze LED Wall while editing safely (Shortcut: F)">
+        <span>❄ Freeze</span>
+        <kbd>F</kbd>
+      </button>
+      <button type="button" class="m-btn m-btn--lock" id="btn-live-lock" aria-pressed="false" title="Hide Delete & Edit buttons during live sessions">
+        <span id="live-lock-label">🔓 Unlock</span>
+      </button>
+      <button type="button" class="m-btn m-btn--ready" id="btn-readiness" title="Pre-Camp Readiness Checklist">
+        <span id="readiness-pill-text">✓ Ready</span>
+      </button>
+      <button type="button" class="m-btn m-btn--help" id="btn-help" title="Keyboard Shortcuts & Booth Guide">
+        <span>?</span>
+      </button>
       <button type="button" class="m-btn m-btn--hero" id="btn-hero" title="Shortcut: L">
         <span>Hero Logo</span>
         <kbd>L</kbd>
@@ -211,6 +224,9 @@
             <div class="sec-box-bar">
               <span class="sec-box-label">1. SONG LIBRARY</span>
             </div>
+            <div class="song-search-wrap">
+              <input type="text" id="song-search" placeholder="Search song title, artist, or lyrics..." aria-label="Search worship songs" autocomplete="off" />
+            </div>
             <div class="day-filter-row" id="song-day-filters">
               <button type="button" class="mini-chip is-active" data-song-filter="all">All</button>
               <button type="button" class="mini-chip" data-song-filter="Day 1">Day 1</button>
@@ -306,6 +322,7 @@
               <div class="editor-split-preview" id="ed-split-preview">Paste lyrics to see auto-split slide count</div>
               <div class="editor-actions">
                 <button type="button" class="btn-go" id="btn-save-song">Save Song &amp; Build Slides</button>
+                <button type="button" class="btn-soft btn-clean-chords" id="btn-strip-chords" title="Automatically remove guitar chords and messy blank lines">✨ Strip Chords &amp; Clean</button>
                 <button type="button" class="btn-soft" id="btn-cancel-song">Cancel</button>
                 <button type="button" class="btn-soft btn-danger-soft" id="btn-delete-song">Delete Song</button>
               </div>
@@ -317,6 +334,11 @@
                 <span class="sec-box-label">3. LYRIC SLIDE CUES</span>
                 <span class="sec-box-hint">Click any slide or use ← / → arrow keys</span>
               </div>
+              <div class="section-jumps-row" id="lyric-section-jumps" hidden></div>
+              <button type="button" class="upnext-strip" id="lyrics-upnext-bar" hidden title="Click to advance to the next slide">
+                <span class="upnext-badge">UP NEXT →</span>
+                <span class="upnext-text" id="lyrics-upnext-text"></span>
+              </button>
               <div class="lyric-cues-grid" id="lyric-cues-grid"></div>
             </div>
           </div>
@@ -430,6 +452,7 @@
             <div class="mp-transport">
               <button type="button" class="btn-go btn-sm" id="btn-vid-play">▶ Play</button>
               <button type="button" class="btn-soft btn-sm" id="btn-vid-pause">⏸ Pause</button>
+              <button type="button" class="btn-soft btn-sm" id="btn-vid-fadeout" title="Smoothly fade video audio out over 2 seconds">🔉 Fade Out (2s)</button>
               <button type="button" class="btn-soft btn-sm" id="btn-vid-restart">⏮ Restart</button>
               <button type="button" class="btn-go btn-sm" id="btn-media-golive">Show Live</button>
               <button type="button" class="btn-soft btn-delete btn-sm" id="btn-media-delete" title="Delete this uploaded video or image permanently">🗑 Delete File</button>
@@ -624,11 +647,31 @@
         </div>
       </div>
 
-      <!-- PANEL 4: MOTION BACKDROPS, VERSE & SCHEDULE RADAR -->
+      <!-- PANEL 4: MOTION BACKDROPS, QUICK SCRIPTURE & SCHEDULE RADAR -->
       <div class="tab-panel" id="panel-backdrops" role="tabpanel" aria-labelledby="dtab-backdrops">
+        <div class="sec-box sec-box--orange">
+          <div class="sec-box-bar">
+            <span class="sec-box-label">1. QUICK SCRIPTURE PRESENTER (SURPRISE VERSES)</span>
+            <span class="sec-box-hint">Project any Bible verse in 2 seconds without changing your Theme Verse</span>
+          </div>
+          <div class="quick-verse-presets" id="quick-verse-presets"></div>
+          <div class="quick-scripture-form">
+            <input type="text" id="qs-ref" placeholder="Verse Reference (e.g. ROMANS 8:38–39 NIV)" aria-label="Bible verse reference" />
+            <textarea id="qs-text" rows="2" placeholder="Paste or type the Bible verse text here..."></textarea>
+            <div class="custom-actions">
+              <button type="button" class="btn-go" id="btn-qs-live">Project Verse Live</button>
+              <button type="button" class="btn-soft" id="btn-qs-theme">Restore Theme Verse (Matt 28:19–20)</button>
+            </div>
+          </div>
+          <div class="recent-verses-wrap" id="recent-verses-wrap" hidden>
+            <span class="field-label">RECENT PROJECTED VERSES</span>
+            <div class="recent-verses-list" id="recent-verses-list"></div>
+          </div>
+        </div>
+
         <div class="sec-box sec-box--dual">
           <div class="sec-box-bar">
-            <span class="sec-box-label">MOTION BACKDROPS, THEME VERSE &amp; LIVE RADAR</span>
+            <span class="sec-box-label">2. MOTION BACKDROPS, THEME VERSE &amp; LIVE RADAR</span>
             <span class="sec-box-hint">One-click ambient &amp; featured visuals</span>
           </div>
           <div class="backdrops-grid">
@@ -735,6 +778,18 @@
               <label><span>Schedule Radar QR Subtitle</span><input type="text" data-brand-field="radarQrSub" /></label>
             </div>
           </section>
+
+          <!-- Automatic Rolling Safety Backups (Offline .EXE) -->
+          <section class="text-edit-card">
+            <div class="tec-head">
+              <h3>4. Automatic Safety Backups (Undo Accidental Changes)</h3>
+              <button type="button" class="btn-soft btn-sm" id="btn-refresh-backups">Refresh List</button>
+            </div>
+            <p class="backup-desc" id="backups-status-note">
+              In the offline Windows .EXE, the last 12 snapshots of your Songbook and Edited Texts are saved automatically to disk so you can recover from mistakes in 1 click.
+            </p>
+            <div class="backups-list" id="backups-list"></div>
+          </section>
         </div>
       </div>
     </section>
@@ -753,10 +808,21 @@
         <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=14"
+            src="stage.html?preview=1&v=15"
             title="Live LED Wall Preview"
             tabindex="-1"
           ></iframe>
+        </div>
+
+        <div class="frozen-banner" id="frozen-banner" hidden>
+          <span>❄ LED WALL IS FROZEN — Preview updates safely without changing the live stage.</span>
+          <button type="button" class="btn-go btn-sm" id="btn-unfreeze-now">Unfreeze &amp; Send Live</button>
+        </div>
+
+        <div class="dimmer-bar">
+          <span class="dimmer-label">☀ LED BRIGHTNESS</span>
+          <input type="range" id="led-brightness" min="25" max="100" step="5" value="100" aria-label="LED wall master brightness dimmer" />
+          <button type="button" class="dimmer-pct" id="btn-brightness-reset" title="Click to reset brightness to 100%">100%</button>
         </div>
 
         <p class="setup-tip">
@@ -795,9 +861,58 @@
     </aside>
   </main>
 
-  <script src="data.js?v=14"></script>
-  <script src="deckstore.js?v=14"></script>
-  <script src="mediastore.js?v=14"></script>
-  <script src="console.js?v=14"></script>
+  <!-- MODAL 1: PRE-CAMP READINESS CHECKLIST -->
+  <div class="booth-modal-backdrop" id="modal-readiness" hidden role="dialog" aria-modal="true" aria-labelledby="readiness-title">
+    <div class="booth-modal">
+      <div class="bm-head">
+        <div>
+          <span class="sec-box-label">MEDIA BOOTH PRE-FLIGHT CHECK</span>
+          <h2 id="readiness-title">Pre-Camp Readiness Checklist</h2>
+        </div>
+        <button type="button" class="btn-soft btn-sm" data-close-modal="modal-readiness">Close</button>
+      </div>
+      <div class="bm-body" id="readiness-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: KEYBOARD SHORTCUTS & BOOTH CHEAT SHEET -->
+  <div class="booth-modal-backdrop" id="modal-help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="booth-modal">
+      <div class="bm-head">
+        <div>
+          <span class="sec-box-label">MEDIA TEAM QUICK GUIDE</span>
+          <h2 id="help-title">Keyboard Shortcuts &amp; Booth Tips</h2>
+        </div>
+        <button type="button" class="btn-soft btn-sm" data-close-modal="modal-help">Close</button>
+      </div>
+      <div class="bm-body">
+        <div class="shortcut-grid">
+          <div class="sc-item"><kbd>←</kbd> / <kbd>→</kbd><span>Previous / Next Lyric Slide or Message Slide</span></div>
+          <div class="sc-item"><kbd>PgUp</kbd> / <kbd>PgDn</kbd><span>Wireless Speaker Clicker (works even on LED screen!)</span></div>
+          <div class="sc-item"><kbd>C</kbd><span>Clear Worship Lyrics text (keeps live motion backdrop)</span></div>
+          <div class="sc-item"><kbd>F</kbd><span>Freeze / Unfreeze LED Wall while preparing next cue</span></div>
+          <div class="sc-item"><kbd>L</kbd><span>Jump immediately to UNSTOPPABLE Hero Screen</span></div>
+          <div class="sc-item"><kbd>B</kbd><span>Fade to Blackout / Restore previous screen</span></div>
+          <div class="sc-item"><kbd>Q</kbd><span>Show / Hide Corner Delegate Schedule QR Code</span></div>
+          <div class="sc-item"><kbd>1</kbd> – <kbd>6</kbd><span>Jump directly to Day 3 Conversations Q1–Q6</span></div>
+          <div class="sc-item"><kbd>F11</kbd><span>Toggle Fullscreen on the external LED Wall monitor</span></div>
+        </div>
+        <div class="booth-tips-card">
+          <h3>Tips for First-Time Booth Partners</h3>
+          <ul>
+            <li>Turn on <strong>🔒 Live Lock</strong> during live sessions so Delete and Edit buttons stay safely hidden.</li>
+            <li>Use <strong>❄ Freeze</strong> whenever you need to upload a last-minute PDF or fix a lyric typo mid-service.</li>
+            <li>Lower <strong>☀ LED Brightness</strong> to 40%–60% during Altar Call or Soaking Worship when room lights dim.</li>
+            <li>All lyrics, slides, and videos save permanently to your local <code>YouthIgnite2026-Data</code> folder offline.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js?v=15"></script>
+  <script src="deckstore.js?v=15"></script>
+  <script src="mediastore.js?v=15"></script>
+  <script src="console.js?v=15"></script>
 </body>
 </html>
