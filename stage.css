@@ -461,12 +461,16 @@ body {
 .h-char {
   position: relative;
   display: inline-block;
-  background: linear-gradient(180deg, #ffffff 0%, #f5f8fc 48%, #d7dee8 78%, #ffffff 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f6f8fb 46%, #d8dee8 78%, #ffffff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0.65vw 0.35vw 0.75vw rgba(0, 0, 0, 0.92));
+  filter: drop-shadow(0.65vw 0.32vw 0.78vw rgba(0, 0, 0, 0.94)) drop-shadow(0.18vw 0 0.16vw rgba(0, 0, 0, 0.88));
   z-index: calc(20 - var(--i));
+}
+
+.h-char + .h-char {
+  margin-left: -0.028em;
 }
 
 .hero-verse-row {
