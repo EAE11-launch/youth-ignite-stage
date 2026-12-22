@@ -468,6 +468,7 @@
   const syncChannel = 'BroadcastChannel' in window ? new BroadcastChannel(CFG.channelName) : null;
 
   let lastMediaSync = null;
+  let lastExplicitSeekMs = 0;
 
   function applyPendingSyncToVideo() {
     if (!lastMediaSync || !state.media || lastMediaSync.id !== state.media.id) return;
@@ -475,21 +476,42 @@
     if (v.hidden) return;
     v.muted = true;
     v.loop = Boolean(state.media.loop);
+
     if (
       typeof lastMediaSync.currentTime === 'number' &&
       Number.isFinite(lastMediaSync.currentTime) &&
       v.readyState >= 1
     ) {
       const targetTime = Math.max(0, lastMediaSync.currentTime);
-      const drift = Math.abs((v.currentTime || 0) - targetTime);
-      if (drift > 0.35 || lastMediaSync.forceSeek) {
-        try {
-          v.currentTime = Number.isFinite(v.duration) ? Math.min(v.duration, targetTime) : targetTime;
-        } catch {}
-        lastMediaSync.forceSeek = false;
+      const clampedTarget = Number.isFinite(v.duration) ? Math.min(v.duration, targetTime) : targetTime;
+      const diff = clampedTarget - (v.currentTime || 0); // positive = video is behind audio
+      const absDrift = Math.abs(diff);
+
+      if (lastMediaSync.forceSeek) {
+        if (!v.seeking) {
+          lastMediaSync.forceSeek = false;
+          lastExplicitSeekMs = Date.now();
+          v.playbackRate = 1;
+          if (absDrift > 0.08) {
+            try { v.currentTime = clampedTarget; } catch {}
+          }
+        }
+      } else if (!v.seeking && Date.now() - lastExplicitSeekMs > 1200) {
+        if (absDrift > 0.85) {
+          lastExplicitSeekMs = Date.now();
+          v.playbackRate = 1;
+          try { v.currentTime = clampedTarget; } catch {}
+        } else if (!lastMediaSync.paused && absDrift > 0.18) {
+          // Gentle playbackRate catch-up: zero decoder resets, zero black flashes!
+          v.playbackRate = diff > 0 ? 1.05 : 0.95;
+        } else if (v.playbackRate !== 1) {
+          v.playbackRate = 1;
+        }
       }
     }
+
     if (lastMediaSync.paused) {
+      if (v.playbackRate !== 1) v.playbackRate = 1;
       if (!v.paused) v.pause();
     } else if (v.paused) {
       v.play().catch(() => {});
@@ -592,6 +614,11 @@
 
   els.stageVideo.addEventListener('loadedmetadata', applyPendingSyncToVideo);
   els.stageVideo.addEventListener('canplay', applyPendingSyncToVideo);
+  els.stageVideo.addEventListener('seeked', () => {
+    if (lastMediaSync && lastMediaSync.forceSeek) {
+      applyPendingSyncToVideo();
+    }
+  });
 
   function applyState(nextState) {
     const prevMode = state.mode;
@@ -945,10 +972,10 @@
   }
 
   function animateParticles(ts) {
-    const { w, h } = getStageSize();
-    ctx.clearRect(0, 0, w, h);
-
-    if (state.mode !== 'blackout') {
+    // Pause Canvas 2D particle drawing when fullscreen video, slides, or blackout covers the LED wall
+    if (state.mode !== 'blackout' && state.mode !== 'media' && state.mode !== 'deck') {
+      const { w, h } = getStageSize();
+      ctx.clearRect(0, 0, w, h);
       const speedMul = state.accent === 'soaking' ? 0.48 : 1;
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];

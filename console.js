@@ -570,6 +570,8 @@
     mpVideoControls: document.getElementById('mp-video-controls'),
     btnVidPlay: document.getElementById('btn-vid-play'),
     btnVidPause: document.getElementById('btn-vid-pause'),
+    btnVidBack10: document.getElementById('btn-vid-back10'),
+    btnVidFwd10: document.getElementById('btn-vid-fwd10'),
     btnVidFadeout: document.getElementById('btn-vid-fadeout'),
     btnVidRestart: document.getElementById('btn-vid-restart'),
     btnMediaGoLive: document.getElementById('btn-media-golive'),
@@ -1540,6 +1542,7 @@
   let activeAudioKey = null;
   let activeAudioUrl = null;
   let boothAudioFadeTimer = null;
+  let lastProgrammaticSeekMs = 0;
 
   function cancelBoothAudioFade() {
     if (boothAudioFadeTimer) {
@@ -1548,13 +1551,17 @@
     }
   }
 
-  function broadcastMediaSync(forceSeek = false) {
+  function broadcastMediaSync(forceSeek = false, explicitTime = null) {
     if (!els.boothAudio || !activeLoadedMedia || activeLoadedMedia.kind !== 'video') return;
+    const t =
+      typeof explicitTime === 'number' && Number.isFinite(explicitTime)
+        ? Math.max(0, explicitTime)
+        : els.boothAudio.currentTime || 0;
     const packet = {
       type: 'MEDIA_SYNC',
       payload: {
         id: activeLoadedMedia.id,
-        currentTime: els.boothAudio.currentTime || 0,
+        currentTime: t,
         paused: els.boothAudio.paused,
         forceSeek,
       },
@@ -1568,6 +1575,21 @@
         stagePopup.postMessage(packet, targetOrigin);
       }
     }
+  }
+
+  function seekBoothVideoTo(targetSec) {
+    if (!els.boothAudio || !activeLoadedMedia || activeLoadedMedia.kind !== 'video') return;
+    const dur = Number.isFinite(els.boothAudio.duration) && els.boothAudio.duration > 0
+      ? els.boothAudio.duration
+      : activeLoadedMedia.duration || 0;
+    const clamped = Math.max(0, dur > 0 ? Math.min(dur, targetSec) : targetSec);
+    lastProgrammaticSeekMs = Date.now();
+    try {
+      els.boothAudio.currentTime = clamped;
+    } catch {}
+    if (els.mpSeek) els.mpSeek.value = String(clamped);
+    if (els.mpTimeCur) els.mpTimeCur.textContent = formatMediaTime(clamped);
+    broadcastMediaSync(true, clamped);
   }
 
   function applyBoothAudioProps() {
@@ -1720,6 +1742,8 @@
     els.mpVideoControls.hidden = !isVideo;
     els.btnVidPlay.style.display = isVideo ? 'inline-flex' : 'none';
     els.btnVidPause.style.display = isVideo ? 'inline-flex' : 'none';
+    if (els.btnVidBack10) els.btnVidBack10.style.display = isVideo ? 'inline-flex' : 'none';
+    if (els.btnVidFwd10) els.btnVidFwd10.style.display = isVideo ? 'inline-flex' : 'none';
     if (els.btnVidFadeout) els.btnVidFadeout.style.display = isVideo ? 'inline-flex' : 'none';
     els.btnVidRestart.style.display = isVideo ? 'inline-flex' : 'none';
 
@@ -2412,7 +2436,12 @@
       els.boothAudio.addEventListener('loadedmetadata', updateSeekFromBoothAudio);
       els.boothAudio.addEventListener('play', () => broadcastMediaSync(false));
       els.boothAudio.addEventListener('pause', () => broadcastMediaSync(false));
-      els.boothAudio.addEventListener('seeked', () => broadcastMediaSync(true));
+      els.boothAudio.addEventListener('seeked', () => {
+        // Avoid double-seek echo right after seekBoothVideoTo() already synced the exact target time
+        if (Date.now() - lastProgrammaticSeekMs > 500) {
+          broadcastMediaSync(true);
+        }
+      });
       els.boothAudio.addEventListener('ended', () => {
         broadcastMediaSync(false);
         if (state.media && !state.media.loop) {
@@ -2421,10 +2450,16 @@
         }
       });
       setInterval(() => {
-        if (state.mode === 'media' && activeLoadedMedia && activeLoadedMedia.kind === 'video' && !els.boothAudio.paused) {
+        if (
+          !isSeekingMedia &&
+          state.mode === 'media' &&
+          activeLoadedMedia &&
+          activeLoadedMedia.kind === 'video' &&
+          !els.boothAudio.paused
+        ) {
           broadcastMediaSync(false);
         }
-      }, 500);
+      }, 1000);
     }
 
     els.btnVidPlay.addEventListener('click', () => {
@@ -2438,8 +2473,19 @@
     els.btnVidPause.addEventListener('click', () => {
       pauseBoothAudio();
       broadcastMediaSync(false);
-      sendMediaCommand('pause');
     });
+    if (els.btnVidBack10) {
+      els.btnVidBack10.addEventListener('click', () => {
+        if (!els.boothAudio || !activeLoadedMedia || activeLoadedMedia.kind !== 'video') return;
+        seekBoothVideoTo((els.boothAudio.currentTime || 0) - 10);
+      });
+    }
+    if (els.btnVidFwd10) {
+      els.btnVidFwd10.addEventListener('click', () => {
+        if (!els.boothAudio || !activeLoadedMedia || activeLoadedMedia.kind !== 'video') return;
+        seekBoothVideoTo((els.boothAudio.currentTime || 0) + 10);
+      });
+    }
     if (els.btnVidFadeout) {
       els.btnVidFadeout.addEventListener('click', () => {
         if (!activeLoadedMedia || activeLoadedMedia.kind !== 'video') return;
@@ -2452,9 +2498,9 @@
       setMode('media', 'dual');
       if (activeLoadedMedia.kind === 'video' && els.boothAudio) {
         loadBoothAudio(activeLoadedMedia, false);
-        try { els.boothAudio.currentTime = 0; } catch {}
+        seekBoothVideoTo(0);
         els.boothAudio.play().catch(() => {});
-        broadcastMediaSync(true);
+        broadcastMediaSync(true, 0);
       }
     });
     els.btnMediaGoLive.addEventListener('click', () => {
@@ -2481,17 +2527,17 @@
     }
 
     els.mpSeek.addEventListener('pointerdown', () => { isSeekingMedia = true; });
+    els.mpSeek.addEventListener('pointerup', () => { isSeekingMedia = false; });
+    els.mpSeek.addEventListener('pointercancel', () => { isSeekingMedia = false; });
     els.mpSeek.addEventListener('input', () => {
       els.mpTimeCur.textContent = formatMediaTime(Number(els.mpSeek.value));
     });
     els.mpSeek.addEventListener('change', () => {
       isSeekingMedia = false;
       const t = Number(els.mpSeek.value);
-      if (els.boothAudio && Number.isFinite(t)) {
-        try { els.boothAudio.currentTime = t; } catch {}
-        broadcastMediaSync(true);
+      if (Number.isFinite(t)) {
+        seekBoothVideoTo(t);
       }
-      sendMediaCommand('seek', { time: t });
     });
 
     els.mpVolume.addEventListener('input', () => {

@@ -1580,6 +1580,13 @@ body {
   line-height: 1.25;
 }
 
+/* Pause expensive CSS atmosphere animations when opaque fullscreen Video/Deck/Blackout is active */
+.stage-body[data-mode='media'] .stage-bg,
+.stage-body[data-mode='deck'] .stage-bg,
+.stage-body[data-mode='blackout'] .stage-bg {
+  visibility: hidden;
+}
+
 /* Smooth LED Wall Brightness Dimmer Curtain */
 .dimmer-curtain {
   position: absolute;
