@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'self'; form-action 'none';"
+    content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'self'; form-action 'none';"
   />
   <meta
     name="description"
@@ -23,514 +23,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300&display=swap"
     rel="stylesheet"
   />
-  <style>
-    :root {
-      --bg-obsidian: #05070a;
-      --surface-card: rgba(11, 16, 23, 0.82);
-      --border-subtle: rgba(255, 255, 255, 0.11);
-      --orange-core: #ff6b1a;
-      --orange-bright: #ff944d;
-      --cyan-core: #08c4e8;
-      --cyan-bright: #70e8ff;
-      --text-primary: #ffffff;
-      --text-secondary: #cfd8e6;
-      --text-muted: #8a98ac;
-      --font-display: 'Barlow Condensed', 'Bahnschrift Condensed', 'Arial Narrow', sans-serif;
-      --font-geo: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
-      --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-
-    html, body {
-      margin: 0;
-      min-height: 100dvh;
-      background: var(--bg-obsidian);
-      color: var(--text-primary);
-      font-family: var(--font-body);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-    }
-
-    /* Poster Duotone Atmosphere */
-    .poster-bg {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      overflow: hidden;
-      background: radial-gradient(ellipse 90% 60% at 50% 42%, rgba(16, 23, 33, 0.52) 0%, #05070a 76%);
-    }
-
-    .glow {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(95px);
-    }
-
-    .glow--orange-tl {
-      top: -18vh; left: -12vw; width: 52vw; height: 54vh;
-      background: radial-gradient(circle, rgba(255, 96, 16, 0.58) 0%, rgba(196, 54, 4, 0.22) 50%, transparent 74%);
-    }
-
-    .glow--orange-bl {
-      bottom: -16vh; left: -14vw; width: 46vw; height: 48vh;
-      background: radial-gradient(circle, rgba(255, 86, 12, 0.5) 0%, rgba(176, 42, 2, 0.18) 52%, transparent 74%);
-    }
-
-    .glow--cyan-tr {
-      top: -14vh; right: -12vw; width: 54vw; height: 56vh;
-      background: radial-gradient(circle, rgba(8, 184, 222, 0.45) 0%, rgba(6, 78, 102, 0.22) 52%, transparent 76%);
-    }
-
-    .glow--cyan-br {
-      bottom: -18vh; right: -10vw; width: 46vw; height: 50vh;
-      background: radial-gradient(circle, rgba(6, 162, 198, 0.4) 0%, rgba(5, 62, 82, 0.18) 54%, transparent 76%);
-    }
-
-    .halftone {
-      position: absolute;
-      width: 300px;
-      height: 300px;
-      background-size: 9px 9px;
-      opacity: 0.34;
-    }
-
-    .halftone--tr {
-      top: 0; right: 0;
-      background-image: radial-gradient(rgba(165, 236, 252, 0.62) 1.3px, transparent 1.4px);
-      -webkit-mask-image: radial-gradient(circle at 92% 10%, #000 14%, rgba(0,0,0,0.4) 44%, transparent 72%);
-      mask-image: radial-gradient(circle at 92% 10%, #000 14%, rgba(0,0,0,0.4) 44%, transparent 72%);
-    }
-
-    .halftone--bl {
-      bottom: 0; left: 0;
-      background-image: radial-gradient(rgba(255, 196, 152, 0.56) 1.3px, transparent 1.4px);
-      -webkit-mask-image: radial-gradient(circle at 12% 92%, #000 14%, rgba(0,0,0,0.4) 44%, transparent 72%);
-      mask-image: radial-gradient(circle at 12% 92%, #000 14%, rgba(0,0,0,0.4) 44%, transparent 72%);
-    }
-
-    .slash {
-      position: absolute;
-      bottom: 9vh; left: -8vw;
-      width: 42vw; max-width: 500px; height: 16px;
-      transform: rotate(32deg);
-      background: linear-gradient(90deg, rgba(255, 138, 60, 0.8), rgba(255, 92, 14, 0.35) 55%, transparent);
-      filter: blur(9px);
-      opacity: 0.68;
-    }
-
-    .page-shell {
-      position: relative;
-      z-index: 1;
-      width: min(100% - 32px, 980px);
-      margin-inline: auto;
-      padding: 28px 0 64px;
-    }
-
-    /* Top Bar */
-    .top-nav {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 22px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-      margin-bottom: 34px;
-    }
-
-    .brand {
-      display: flex;
-      flex-direction: column;
-      font-family: var(--font-geo);
-      font-size: 11px;
-      font-weight: 300;
-      letter-spacing: 0.2em;
-      line-height: 1.2;
-      color: rgba(255, 255, 255, 0.9);
-      text-decoration: none;
-    }
-
-    .brand strong {
-      font-size: 13px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-
-    .top-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .nav-pill {
-      padding: 7px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(10, 15, 22, 0.72);
-      color: #e6eef8;
-      font-family: var(--font-geo);
-      font-size: 11.5px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-decoration: none;
-      transition: all 0.2s ease;
-    }
-
-    .nav-pill:hover {
-      border-color: var(--cyan-core);
-      color: var(--cyan-bright);
-    }
-
-    /* Hero Download Card */
-    .download-hero {
-      padding: clamp(26px, 4.5vw, 44px);
-      border-radius: 22px;
-      background:
-        linear-gradient(135deg, rgba(255, 107, 26, 0.12) 0%, rgba(10, 15, 22, 0.9) 48%, rgba(8, 196, 232, 0.12) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-top: 3px solid var(--orange-core);
-      backdrop-filter: blur(16px);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-      display: grid;
-      grid-template-columns: 184px 1fr;
-      gap: 28px 34px;
-      align-items: center;
-    }
-
-    .logo-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .app-logo-img {
-      width: 176px;
-      height: 176px;
-      border-radius: 36px;
-      box-shadow:
-        0 18px 42px rgba(0, 0, 0, 0.7),
-        0 0 36px rgba(255, 107, 26, 0.25),
-        0 0 36px rgba(8, 196, 232, 0.2);
-      display: block;
-    }
-
-    .version-badge {
-      padding: 4px 12px;
-      border-radius: 999px;
-      background: rgba(8, 196, 232, 0.13);
-      border: 1px solid rgba(8, 196, 232, 0.35);
-      font-family: var(--font-geo);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.16em;
-      color: var(--cyan-bright);
-      text-transform: uppercase;
-    }
-
-    .hero-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 13px;
-      border-radius: 999px;
-      background: rgba(255, 107, 26, 0.15);
-      border: 1px solid rgba(255, 138, 66, 0.42);
-      font-family: var(--font-geo);
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.16em;
-      color: var(--orange-bright);
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
-
-    .hero-kicker-dot {
-      width: 7px; height: 7px; border-radius: 50%;
-      background: var(--orange-core);
-      box-shadow: 0 0 10px var(--orange-core);
-    }
-
-    .hero-title {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: clamp(2.4rem, 5.2vw, 3.6rem);
-      font-weight: 900;
-      line-height: 0.96;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      color: #ffffff;
-    }
-
-    .hero-subline {
-      margin: 8px 0 0;
-      font-family: var(--font-geo);
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.16em;
-      color: var(--cyan-bright);
-      text-transform: uppercase;
-    }
-
-    /* Dedicated Media Team Message Box */
-    .media-team-note {
-      margin: 18px 0 22px;
-      padding: 15px 18px;
-      border-radius: 13px;
-      background: rgba(5, 9, 14, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      border-left: 3.5px solid var(--cyan-core);
-    }
-
-    .media-team-note > strong {
-      display: block;
-      font-family: var(--font-geo);
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: #ffffff;
-      margin-bottom: 6px;
-    }
-
-    .media-team-note p strong {
-      color: #ffffff;
-      font-weight: 700;
-    }
-
-    .media-team-note p {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--text-secondary);
-      line-height: 1.62;
-    }
-
-    /* Download Action Row */
-    .cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .btn-download {
-      display: inline-flex;
-      align-items: center;
-      gap: 11px;
-      padding: 15px 28px;
-      border-radius: 999px;
-      background: linear-gradient(110deg, var(--orange-core) 0%, #ee5308 55%, var(--cyan-core) 138%);
-      color: #ffffff;
-      font-family: var(--font-geo);
-      font-size: 13.5px;
-      font-weight: 800;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      text-decoration: none;
-      box-shadow: 0 12px 34px rgba(255, 107, 26, 0.38);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
-    }
-
-    .btn-download:hover {
-      transform: translateY(-2px);
-      filter: brightness(1.07);
-      box-shadow: 0 16px 40px rgba(255, 107, 26, 0.48), 0 0 26px rgba(8, 196, 232, 0.26);
-    }
-
-    .btn-secondary {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 14px 20px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(12, 18, 26, 0.8);
-      color: #eef4fc;
-      font-family: var(--font-geo);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      text-decoration: none;
-      transition: all 0.2s ease;
-    }
-
-    .btn-secondary:hover {
-      border-color: var(--cyan-core);
-      color: var(--cyan-bright);
-    }
-
-    .file-specs {
-      margin-top: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .spec-pill {
-      padding: 4px 11px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      font-family: var(--font-geo);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-
-    /* Section Boxes */
-    .sec-block {
-      margin-top: 28px;
-      padding: 22px 24px;
-      border-radius: 18px;
-      background: var(--surface-card);
-      border: 1px solid var(--border-subtle);
-      backdrop-filter: blur(14px);
-    }
-
-    .sec-block--orange { border-left: 3.5px solid var(--orange-core); }
-    .sec-block--cyan { border-left: 3.5px solid var(--cyan-core); }
-
-    .sec-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-    }
-
-    .sec-head h2 {
-      margin: 0;
-      font-family: var(--font-geo);
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--orange-bright);
-    }
-
-    .sec-block--cyan .sec-head h2 { color: var(--cyan-bright); }
-
-    .sec-head span {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .feat-card {
-      padding: 15px;
-      border-radius: 12px;
-      background: rgba(7, 11, 17, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-top: 2px solid rgba(255, 107, 26, 0.55);
-    }
-
-    .feat-card:nth-child(even) {
-      border-top-color: rgba(8, 196, 232, 0.55);
-    }
-
-    .feat-card h3 {
-      margin: 0 0 6px;
-      font-family: var(--font-geo);
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #ffffff;
-    }
-
-    .feat-card p {
-      margin: 0;
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      line-height: 1.5;
-    }
-
-    .steps-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .step-card {
-      padding: 16px;
-      border-radius: 12px;
-      background: rgba(7, 11, 17, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-    }
-
-    .step-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px; height: 28px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--orange-core), var(--cyan-core));
-      color: #05070a;
-      font-family: var(--font-geo);
-      font-size: 12px;
-      font-weight: 800;
-      margin-bottom: 10px;
-    }
-
-    .step-card h3 {
-      margin: 0 0 6px;
-      font-family: var(--font-geo);
-      font-size: 13.5px;
-      font-weight: 700;
-    }
-
-    .step-card p {
-      margin: 0;
-      font-size: 12.5px;
-      color: var(--text-secondary);
-    }
-
-    .smartscreen-tip {
-      margin-top: 14px;
-      padding: 11px 14px;
-      border-radius: 10px;
-      background: rgba(255, 107, 26, 0.1);
-      border: 1px solid rgba(255, 138, 66, 0.3);
-      font-size: 12.5px;
-      color: #ffd5ba;
-    }
-
-    .footer {
-      margin-top: 34px;
-      padding-top: 18px;
-      border-top: 1px solid rgba(255, 255, 255, 0.09);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-family: var(--font-geo);
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-
-    .footer strong { color: #ffffff; }
-
-    @media (max-width: 780px) {
-      .download-hero {
-        grid-template-columns: 1fr;
-        text-align: center;
-      }
-      .media-team-note { text-align: left; }
-      .cta-row, .file-specs { justify-content: center; }
-      .features-grid, .steps-grid { grid-template-columns: 1fr; }
-    }
-  </style>
+  <link rel="stylesheet" href="download.css?v=2" />
 </head>
 <body>
   <div class="poster-bg" aria-hidden="true">
@@ -541,35 +34,69 @@
     <div class="slash"></div>
     <div class="halftone halftone--tr"></div>
     <div class="halftone halftone--bl"></div>
+    <canvas id="dl-particles" class="dl-particles"></canvas>
   </div>
 
   <main class="page-shell">
     <header class="top-nav">
-      <a href="./index.html" class="brand">
-        <span>YOUTH</span>
-        <span>IGNITE</span>
-        <strong>2026</strong>
+      <a href="./index.html" class="brand-wrap">
+        <svg class="momentum-mark" viewBox="0 0 68 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="9" y="4" width="31" height="21" rx="5.5" transform="skewX(-22) translate(10, 0)" stroke="#FF6B1A" stroke-width="3.4" />
+          <rect x="25" y="16" width="31" height="21" rx="5.5" transform="skewX(-22) translate(15, 0)" stroke="#08C4E8" stroke-width="3.4" />
+        </svg>
+        <span class="brand">
+          <span>YOUTH IGNITE</span>
+          <strong>MEDIA TEAM 2026</strong>
+        </span>
       </a>
-      <nav class="top-links" aria-label="Related Youth Ignite 2026 links">
-        <a class="nav-pill" href="./index.html">Open Web Controller</a>
-        <a class="nav-pill" href="https://eae11-launch.github.io/youth-ignite-2026/" target="_blank" rel="noopener noreferrer">Delegate Schedule</a>
+      <nav class="top-links" aria-label="Related Youth Ignite links">
+        <a class="nav-pill" href="#interactive-preview">Try Preview</a>
+        <a class="nav-pill" href="./index.html">Web Controller</a>
+        <a class="nav-pill nav-pill--accent" href="https://eae11-launch.github.io/youth-ignite-2026/" target="_blank" rel="noopener noreferrer">Delegate Schedule</a>
       </nav>
     </header>
 
     <!-- Main Download Hero -->
     <section class="download-hero" aria-labelledby="app-heading">
+      <!-- Subtle Faceted Compass Star Watermark -->
+      <svg class="hero-compass-watermark" viewBox="0 0 420 290" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="dlOrange" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFBA7A" />
+            <stop offset="50%" stop-color="#FF6814" />
+            <stop offset="100%" stop-color="#5E1900" />
+          </linearGradient>
+          <linearGradient id="dlCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#6CE7FF" />
+            <stop offset="50%" stop-color="#079EC0" />
+            <stop offset="100%" stop-color="#042636" />
+          </linearGradient>
+        </defs>
+        <path d="M 65 202 A 145 145 0 0 1 355 202" stroke="url(#dlOrange)" stroke-width="1.6" opacity="0.6" />
+        <polygon points="210,24 210,196 190,176" fill="url(#dlOrange)" />
+        <polygon points="210,24 230,176 210,196" fill="url(#dlCyan)" opacity="0.55" />
+        <polygon points="58,196 190,176 210,196" fill="url(#dlOrange)" />
+        <polygon points="362,196 210,196 230,176" fill="url(#dlCyan)" />
+        <polygon points="210,264 210,196 228,209" fill="url(#dlCyan)" opacity="0.65" />
+      </svg>
+
       <div class="logo-col">
-        <img
-          src="app-logo.png"
-          alt="Youth Ignite 2026 LED Wall Stage Controller Official App Logo"
-          class="app-logo-img"
-          width="176"
-          height="176"
-        />
-        <span class="version-badge">v1.8 · Offline Edition</span>
+        <div class="logo-orbit" id="logo-orbit">
+          <img
+            src="app-logo.png"
+            alt="Youth Ignite 2026 LED Wall Stage Controller Official App Logo"
+            class="app-logo-img"
+            width="184"
+            height="184"
+          />
+        </div>
+        <span class="version-badge">
+          <span class="version-dot" aria-hidden="true"></span>
+          <span>v1.8 · Offline Edition</span>
+        </span>
       </div>
 
-      <div>
+      <div class="hero-content">
         <div class="hero-kicker">
           <span class="hero-kicker-dot" aria-hidden="true"></span>
           <span>OFFICIAL MEDIA TEAM SOFTWARE</span>
@@ -609,60 +136,176 @@
           </a>
         </div>
 
+        <div class="dl-toast" id="dl-toast" hidden role="status">
+          Downloading <strong>YouthIgnite2026-LEDWall.exe (v1.8)</strong>! Place it in a dedicated folder so its <code>YouthIgnite2026-Data</code> folder stays organized beside it.
+        </div>
+
         <div class="file-specs">
-          <span class="spec-pill">File: YouthIgnite2026-LEDWall.exe</span>
-          <span class="spec-pill">Size: ~785 KB</span>
-          <span class="spec-pill">Windows 10 / 11 (64-bit)</span>
-          <span class="spec-pill">100% Offline · No Installer Needed</span>
+          <span class="spec-pill">YouthIgnite2026-LEDWall.exe</span>
+          <span class="spec-pill">~785 KB (Embedded Fonts)</span>
+          <span class="spec-pill">Windows 10 / 11</span>
+          <span class="spec-pill">100% Offline · Zero Installer</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Live Mini-Preview Showcase -->
+    <section class="sec-block sec-block--dual reveal" id="interactive-preview" aria-labelledby="demo-heading">
+      <div class="sec-head">
+        <h2 id="demo-heading">SEE HOW EASY IT IS TO RUN (LIVE INTERACTIVE PREVIEW)</h2>
+        <span>Click any cue on the left to test the LED Wall transition</span>
+      </div>
+
+      <div class="demo-layout">
+        <div class="demo-tabs" role="tablist" aria-label="Interactive LED wall preview modes">
+          <button type="button" role="tab" class="demo-tab is-active" aria-selected="true" data-demo-scene="hero">
+            <span class="demo-tab-tag">01 · HERO</span>
+            <strong>UNSTOPPABLE Logo</strong>
+            <small>Animated poster screen</small>
+          </button>
+          <button type="button" role="tab" class="demo-tab" aria-selected="false" data-demo-scene="lyrics">
+            <span class="demo-tab-tag">02 · WORSHIP</span>
+            <strong>Upper-Screen Lyrics</strong>
+            <small>Auto 2-line split above singers</small>
+          </button>
+          <button type="button" role="tab" class="demo-tab" aria-selected="false" data-demo-scene="countdown">
+            <span class="demo-tab-tag">03 · TIMER</span>
+            <strong>Live Countdown</strong>
+            <small>Breaks &amp; session start</small>
+          </button>
+          <button type="button" role="tab" class="demo-tab" aria-selected="false" data-demo-scene="slides">
+            <span class="demo-tab-tag">04 · DECKS</span>
+            <strong>Speaker Slides</strong>
+            <small>PDF, PowerPoint &amp; images</small>
+          </button>
+          <button type="button" role="tab" class="demo-tab" aria-selected="false" data-demo-scene="media">
+            <span class="demo-tab-tag">05 · MEDIA</span>
+            <strong>HD Videos (Up to 1 GB)</strong>
+            <small>Audio, seek &amp; smooth fade</small>
+          </button>
+        </div>
+
+        <div class="demo-stage-col">
+          <div class="mini-led-frame">
+            <div class="mini-led-topbar">
+              <span>YOUTH IGNITE 2026</span>
+              <span class="mini-live-pill">● <span id="mini-mode-label">HERO LOGO</span></span>
+            </div>
+
+            <!-- Scene 1: Hero -->
+            <div class="mini-scene is-active" data-mini-scene="hero">
+              <div class="mini-hero-eyebrow">M M N T M N M N T N</div>
+              <div class="mini-unstoppable" aria-label="UNSTOPPABLE">
+                <span class="mini-laser" aria-hidden="true"></span>
+                <span class="mc">U</span><span class="mc">N</span><span class="mc">S</span><span class="mc">T</span><span class="mc">O</span><span class="mc">P</span><span class="mc">P</span><span class="mc">A</span><span class="mc">B</span><span class="mc">L</span><span class="mc">E</span>
+              </div>
+              <div class="mini-hero-verse">MATTHEW 28:19–20</div>
+            </div>
+
+            <!-- Scene 2: Worship Lyrics -->
+            <div class="mini-scene mini-scene--lyrics" data-mini-scene="lyrics">
+              <div class="mini-lyric-tag">CHORUS (1/2)</div>
+              <div class="mini-lyric-lines">We lift Your Name higher and higher<br />Unstoppable God, You reign forever</div>
+              <div class="mini-singers-zone">Open Lower Area · Clear Space for Worship Singers</div>
+            </div>
+
+            <!-- Scene 3: Countdown -->
+            <div class="mini-scene" data-mini-scene="countdown">
+              <div class="mini-cd-kicker">SESSION STARTING SOON</div>
+              <div class="mini-cd-digits" id="mini-cd-digits">04:59</div>
+              <div class="mini-cd-track" aria-hidden="true"><div class="mini-cd-fill" id="mini-cd-fill"></div></div>
+              <div class="mini-cd-sub">Please find your seats and prepare your hearts</div>
+            </div>
+
+            <!-- Scene 4: Speaker Slides -->
+            <div class="mini-scene" data-mini-scene="slides">
+              <div class="mini-slide-card">
+                <div class="mini-slide-meta">
+                  <span>MESSAGE PRESENTATION</span>
+                  <span>SLIDE 03 / 14</span>
+                </div>
+                <h3>MOMENTUM IN MOTION</h3>
+                <ul>
+                  <li>Upload PDF, PowerPoint (.pptx), or slide images into any speaker slot</li>
+                  <li>Advance cleanly with ← / → arrow keys or a wireless clicker</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Scene 5: HD Videos -->
+            <div class="mini-scene" data-mini-scene="media">
+              <div class="mini-video-badge">▶ PLAYING OFFLINE HD VIDEO · FULL AUDIO</div>
+              <div class="mini-video-bar">
+                <div class="mini-video-controls">
+                  <span>▶ Play</span>
+                  <span>⏸ Pause</span>
+                  <span>⏪ -10s</span>
+                  <span>⏩ +10s</span>
+                  <span>🔉 Fade Out (2s)</span>
+                  <span>Loop</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="demo-caption" id="demo-caption">
+            <strong>1-Click Hero Screen:</strong> Press L anytime to return smoothly to the animated UNSTOPPABLE poster backdrop.
+          </div>
         </div>
       </div>
     </section>
 
     <!-- Built-In Capabilities -->
-    <section class="sec-block sec-block--orange" aria-labelledby="features-heading">
+    <section class="sec-block sec-block--orange reveal" aria-labelledby="features-heading">
       <div class="sec-head">
         <h2 id="features-heading">BUILT-IN STAGE CAPABILITIES</h2>
         <span>One place for smooth stage transitions</span>
       </div>
       <div class="features-grid">
         <article class="feat-card">
+          <span class="feat-icon" aria-hidden="true">🖥</span>
           <h3>Auto Dual-Screen &amp; 16:9 / 4:3</h3>
           <p>Automatically detects your extended LED Wall monitor and opens fullscreen in either <strong>16:9</strong> or <strong>4:3</strong> safe frame.</p>
         </article>
         <article class="feat-card">
+          <span class="feat-icon" aria-hidden="true">🎵</span>
           <h3>Worship Lyrics Presenter</h3>
-          <p>Paste a full song once to auto-split into <strong>2–4 line slides</strong>, positioned in the <strong>Upper screen</strong> above singers with live <strong>A− / A+</strong> font sizing.</p>
+          <p>Paste a full song once to auto-split into <strong>2–4 line slides</strong> above singers, with <strong>Chord Cleaner</strong>, section jumps, and live font sizing.</p>
         </article>
         <article class="feat-card">
+          <span class="feat-icon" aria-hidden="true">📑</span>
           <h3>Message Slides (PDF &amp; PPT)</h3>
           <p>Pre-named speaker slots for <strong>PDF</strong>, <strong>PowerPoint (.pptx/.ppt)</strong> (auto 1080p export when PowerPoint is installed), and <strong>PNG/JPG</strong> decks.</p>
         </article>
         <article class="feat-card">
-          <h3>Videos &amp; Graphics Player</h3>
-          <p>Play HD videos up to <strong>1 GB</strong> each with full audio, live Play, Pause, Seek, Volume, Smooth Fade-Out, and Loop controls.</p>
+          <span class="feat-icon" aria-hidden="true">🎬</span>
+          <h3>Videos &amp; Graphics (Up to 1 GB)</h3>
+          <p>Play HD videos up to <strong>1 GB</strong> each completely offline with smooth seeking, <strong>-10s/+10s</strong> skip, full audio, and 2-second <strong>Fade Out</strong>.</p>
         </article>
         <article class="feat-card">
-          <h3>Live Countdowns &amp; Day 3 Q&amp;A</h3>
-          <p>Ticking break &amp; small-group timers (with live <strong>+1 / +5 min</strong> buttons) plus 1-click projection for all 6 <strong>CONVERSATIONS</strong> questions.</p>
+          <span class="feat-icon" aria-hidden="true">⏱</span>
+          <h3>Countdowns, Scripture &amp; Q&amp;A</h3>
+          <p>Live break timers (+1/+5 min), 2-second <strong>Quick Scripture</strong> presenter for surprise verses, and 1-click <strong>Conversations</strong> Q&amp;A slides.</p>
         </article>
         <article class="feat-card">
-          <h3>100% Editable, Safe &amp; Offline Saved</h3>
-          <p>Includes <strong>Live Lock</strong>, <strong>Freeze Screen</strong>, <strong>LED Brightness Dimmer</strong>, <strong>Quick Scripture</strong>, <strong>Auto Chord Cleaner</strong>, and <strong>Rolling Backups</strong> saved permanently in <code>YouthIgnite2026-Data</code>.</p>
+          <span class="feat-icon" aria-hidden="true">🔒</span>
+          <h3>Booth Safety &amp; Offline Saving</h3>
+          <p>Includes <strong>Live Lock</strong>, <strong>Freeze Screen</strong>, <strong>LED Brightness Dimmer</strong>, global <strong>Text Resize</strong>, and <strong>Rolling Backups</strong> saved to disk.</p>
         </article>
       </div>
     </section>
 
-    <!-- 3-Step Setup Guide -->
-    <section class="sec-block sec-block--cyan" aria-labelledby="setup-heading">
+    <!-- 3-Step Setup Guide + Interactive FAQ -->
+    <section class="sec-block sec-block--cyan reveal" aria-labelledby="setup-heading">
       <div class="sec-head">
         <h2 id="setup-heading">3-STEP MEDIA BOOTH QUICK START</h2>
         <span>Ready in under 30 seconds</span>
       </div>
       <div class="steps-grid">
-        <div class="step-card">
+        <div class="step-card" id="step-card-1">
           <div class="step-num">1</div>
           <h3>Download &amp; Copy to Media Laptop</h3>
-          <p>Click <strong>Download Windows .EXE</strong> above and place <code>YouthIgnite2026-LEDWall.exe</code> on your media laptop Desktop or USB drive.</p>
+          <p>Click <strong>Download Windows .EXE</strong> above and place <code>YouthIgnite2026-LEDWall.exe</code> inside its own folder on your laptop or USB drive.</p>
         </div>
         <div class="step-card">
           <div class="step-num">2</div>
@@ -676,15 +319,34 @@
         </div>
       </div>
 
-      <div class="smartscreen-tip">
-        <strong>First-Launch Windows Note:</strong> Because this is a custom-built internal software for our Media Team, Windows Defender SmartScreen may ask to confirm on first open. Simply click <strong>More info</strong> → <strong>Run anyway</strong>.
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>First-Launch Windows SmartScreen Note</summary>
+          <div class="faq-answer">
+            Because this is custom-built internal software for our Media Team, Windows Defender SmartScreen may ask to confirm on first open. Simply click <strong>More info</strong> → <strong>Run anyway</strong>.
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>Where are our uploaded lyrics, PDFs, and videos saved?</summary>
+          <div class="faq-answer">
+            Everything saves permanently on your hard drive inside the <code>YouthIgnite2026-Data</code> folder automatically created right beside <code>YouthIgnite2026-LEDWall.exe</code>. Even when you exit and reopen completely offline, everything stays right where you left it.
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>How do we transfer everything to a backup laptop?</summary>
+          <div class="faq-answer">
+            Just copy both <code>YouthIgnite2026-LEDWall.exe</code> and the <code>YouthIgnite2026-Data</code> folder together onto a USB drive and paste them on the backup laptop. All lyrics, decks, videos, and edits move over instantly!
+          </div>
+        </details>
       </div>
     </section>
 
     <footer class="footer">
       <div><strong>YOUTH IGNITE MEDIA TEAM</strong> · Momentum in Motion: UNSTOPPABLE</div>
-      <div>100% Offline LED Wall Stage Controller</div>
+      <div>100% Offline LED Wall Stage Controller · v1.8</div>
     </footer>
   </main>
+
+  <script src="download.js?v=2"></script>
 </body>
 </html>
