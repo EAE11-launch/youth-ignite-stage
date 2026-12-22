@@ -23,7 +23,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="download.css?v=2" />
+  <link rel="stylesheet" href="download.css?v=3" />
 </head>
 <body>
   <div class="poster-bg" aria-hidden="true">
@@ -50,7 +50,6 @@
         </span>
       </a>
       <nav class="top-links" aria-label="Related Youth Ignite links">
-        <a class="nav-pill" href="#interactive-preview">Try Preview</a>
         <a class="nav-pill" href="./index.html">Web Controller</a>
         <a class="nav-pill nav-pill--accent" href="https://eae11-launch.github.io/youth-ignite-2026/" target="_blank" rel="noopener noreferrer">Delegate Schedule</a>
       </nav>
@@ -149,112 +148,6 @@
       </div>
     </section>
 
-    <!-- Interactive Live Mini-Preview Showcase -->
-    <section class="sec-block sec-block--dual reveal" id="interactive-preview" aria-labelledby="demo-heading">
-      <div class="sec-head">
-        <h2 id="demo-heading">SEE HOW EASY IT IS TO RUN (LIVE INTERACTIVE PREVIEW)</h2>
-        <span>Click any cue on the left to test the LED Wall transition</span>
-      </div>
-
-      <div class="demo-layout">
-        <div class="demo-tabs" role="tablist" aria-label="Interactive LED wall preview modes">
-          <button type="button" role="tab" class="demo-tab is-active" aria-selected="true" data-demo-scene="hero">
-            <span class="demo-tab-tag">01 · HERO</span>
-            <strong>UNSTOPPABLE Logo</strong>
-            <small>Animated poster screen</small>
-          </button>
-          <button type="button" role="tab" class="demo-tab" aria-selected="false" data-demo-scene="lyrics">
-            <span class="demo-tab-tag">02 · WORSHIP</span>
-            <strong>Upper-Screen Lyrics</strong>
-            <small>Auto 2-line split above singers</small>
-          </button>
-          <button type="button" role="tab" class="demo-tab" aria-selected="false" data-demo-scene="countdown">
-            <span class="demo-tab-tag">03 · TIMER</span>
-            <strong>Live Countdown</strong>
-            <small>Breaks &amp; session start</small>
-          </button>
-          <button type="button" role="tab" class="demo-tab" aria-selected="false" data-demo-scene="slides">
-            <span class="demo-tab-tag">04 · DECKS</span>
-            <strong>Speaker Slides</strong>
-            <small>PDF, PowerPoint &amp; images</small>
-          </button>
-          <button type="button" role="tab" class="demo-tab" aria-selected="false" data-demo-scene="media">
-            <span class="demo-tab-tag">05 · MEDIA</span>
-            <strong>HD Videos (Up to 1 GB)</strong>
-            <small>Audio, seek &amp; smooth fade</small>
-          </button>
-        </div>
-
-        <div class="demo-stage-col">
-          <div class="mini-led-frame">
-            <div class="mini-led-topbar">
-              <span>YOUTH IGNITE 2026</span>
-              <span class="mini-live-pill">● <span id="mini-mode-label">HERO LOGO</span></span>
-            </div>
-
-            <!-- Scene 1: Hero -->
-            <div class="mini-scene is-active" data-mini-scene="hero">
-              <div class="mini-hero-eyebrow">M M N T M N M N T N</div>
-              <div class="mini-unstoppable" aria-label="UNSTOPPABLE">
-                <span class="mini-laser" aria-hidden="true"></span>
-                <span class="mc">U</span><span class="mc">N</span><span class="mc">S</span><span class="mc">T</span><span class="mc">O</span><span class="mc">P</span><span class="mc">P</span><span class="mc">A</span><span class="mc">B</span><span class="mc">L</span><span class="mc">E</span>
-              </div>
-              <div class="mini-hero-verse">MATTHEW 28:19–20</div>
-            </div>
-
-            <!-- Scene 2: Worship Lyrics -->
-            <div class="mini-scene mini-scene--lyrics" data-mini-scene="lyrics">
-              <div class="mini-lyric-tag">CHORUS (1/2)</div>
-              <div class="mini-lyric-lines">We lift Your Name higher and higher<br />Unstoppable God, You reign forever</div>
-              <div class="mini-singers-zone">Open Lower Area · Clear Space for Worship Singers</div>
-            </div>
-
-            <!-- Scene 3: Countdown -->
-            <div class="mini-scene" data-mini-scene="countdown">
-              <div class="mini-cd-kicker">SESSION STARTING SOON</div>
-              <div class="mini-cd-digits" id="mini-cd-digits">04:59</div>
-              <div class="mini-cd-track" aria-hidden="true"><div class="mini-cd-fill" id="mini-cd-fill"></div></div>
-              <div class="mini-cd-sub">Please find your seats and prepare your hearts</div>
-            </div>
-
-            <!-- Scene 4: Speaker Slides -->
-            <div class="mini-scene" data-mini-scene="slides">
-              <div class="mini-slide-card">
-                <div class="mini-slide-meta">
-                  <span>MESSAGE PRESENTATION</span>
-                  <span>SLIDE 03 / 14</span>
-                </div>
-                <h3>MOMENTUM IN MOTION</h3>
-                <ul>
-                  <li>Upload PDF, PowerPoint (.pptx), or slide images into any speaker slot</li>
-                  <li>Advance cleanly with ← / → arrow keys or a wireless clicker</li>
-                </ul>
-              </div>
-            </div>
-
-            <!-- Scene 5: HD Videos -->
-            <div class="mini-scene" data-mini-scene="media">
-              <div class="mini-video-badge">▶ PLAYING OFFLINE HD VIDEO · FULL AUDIO</div>
-              <div class="mini-video-bar">
-                <div class="mini-video-controls">
-                  <span>▶ Play</span>
-                  <span>⏸ Pause</span>
-                  <span>⏪ -10s</span>
-                  <span>⏩ +10s</span>
-                  <span>🔉 Fade Out (2s)</span>
-                  <span>Loop</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="demo-caption" id="demo-caption">
-            <strong>1-Click Hero Screen:</strong> Press L anytime to return smoothly to the animated UNSTOPPABLE poster backdrop.
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- Built-In Capabilities -->
     <section class="sec-block sec-block--orange reveal" aria-labelledby="features-heading">
       <div class="sec-head">
@@ -347,6 +240,6 @@
     </footer>
   </main>
 
-  <script src="download.js?v=2"></script>
+  <script src="download.js?v=3"></script>
 </body>
 </html>

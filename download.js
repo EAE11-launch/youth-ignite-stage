@@ -71,72 +71,7 @@
     requestAnimationFrame(tick);
   }
 
-  /* 2. Interactive "Try a Quick Preview" Mini LED Wall Switcher */
-  const demoTabs = Array.from(document.querySelectorAll('[data-demo-scene]'));
-  const demoScenes = Array.from(document.querySelectorAll('[data-mini-scene]'));
-  const demoCaption = document.getElementById('demo-caption');
-  const miniModeLabel = document.getElementById('mini-mode-label');
-
-  const DEMO_INFO = {
-    hero: {
-      badge: 'HERO LOGO',
-      caption: '<strong>1-Click Hero Screen:</strong> Press L anytime to return smoothly to the animated UNSTOPPABLE poster backdrop.',
-    },
-    lyrics: {
-      badge: 'WORSHIP LYRICS',
-      caption: '<strong>Paste & Go Worship Lyrics:</strong> Paste a whole song once and it auto-splits into crisp 2-line slides positioned above the singers.',
-    },
-    countdown: {
-      badge: 'LIVE COUNTDOWN',
-      caption: '<strong>Built-In Break Timers:</strong> Start a 5, 10, or 15 minute timer in one click, with live +1 / +5 min adjustments on the fly.',
-    },
-    slides: {
-      badge: 'SPEAKER SLIDES',
-      caption: '<strong>Speaker PDF & PowerPoint Slots:</strong> Drag and drop any speaker deck into its slot and advance smoothly with arrow keys or a clicker.',
-    },
-    media: {
-      badge: 'VIDEOS & MEDIA',
-      caption: '<strong>Smooth HD Video Player:</strong> Play videos up to 1 GB completely offline with audio, -10s/+10s skip, and a 2-second smooth fade-out.',
-    },
-  };
-
-  function activateDemo(sceneKey) {
-    demoTabs.forEach((btn) => {
-      const on = btn.dataset.demoScene === sceneKey;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-selected', String(on));
-    });
-    demoScenes.forEach((el) => {
-      el.classList.toggle('is-active', el.dataset.miniScene === sceneKey);
-    });
-    const info = DEMO_INFO[sceneKey];
-    if (info) {
-      if (miniModeLabel) miniModeLabel.textContent = info.badge;
-      if (demoCaption) demoCaption.innerHTML = info.caption;
-    }
-  }
-
-  demoTabs.forEach((btn) => {
-    btn.addEventListener('click', () => activateDemo(btn.dataset.demoScene));
-  });
-
-  // Live ticking mini countdown inside the Countdown preview scene
-  const miniCdDigits = document.getElementById('mini-cd-digits');
-  const miniCdFill = document.getElementById('mini-cd-fill');
-  let demoRemaining = 299;
-  if (miniCdDigits) {
-    setInterval(() => {
-      demoRemaining = demoRemaining > 1 ? demoRemaining - 1 : 300;
-      const m = String(Math.floor(demoRemaining / 60)).padStart(2, '0');
-      const s = String(demoRemaining % 60).padStart(2, '0');
-      miniCdDigits.textContent = `${m}:${s}`;
-      if (miniCdFill) {
-        miniCdFill.style.width = `${Math.round((demoRemaining / 300) * 100)}%`;
-      }
-    }, 1000);
-  }
-
-  /* 3. Interactive Cursor Spotlight on Capability Cards */
+  /* 2. Interactive Cursor Spotlight on Capability Cards */
   document.querySelectorAll('.feat-card').forEach((card) => {
     card.addEventListener('pointermove', (e) => {
       const rect = card.getBoundingClientRect();
