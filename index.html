@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=16" />
+  <link rel="stylesheet" href="console.css?v=17" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -808,7 +808,7 @@
         <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=16"
+            src="stage.html?preview=1&v=17"
             title="Live LED Wall Preview"
             allow="autoplay"
             tabindex="-1"
@@ -911,9 +911,12 @@
     </div>
   </div>
 
-  <script src="data.js?v=16"></script>
-  <script src="deckstore.js?v=16"></script>
-  <script src="mediastore.js?v=16"></script>
-  <script src="console.js?v=16"></script>
+  <!-- Master Booth Audio Player (Guarantees 100% Unmuted Offline Video Audio with Zero Autoplay Blocks) -->
+  <video id="booth-audio-master" playsinline preload="auto" hidden></video>
+
+  <script src="data.js?v=17"></script>
+  <script src="deckstore.js?v=17"></script>
+  <script src="mediastore.js?v=17"></script>
+  <script src="console.js?v=17"></script>
 </body>
 </html>

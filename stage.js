@@ -467,40 +467,33 @@
 
   const syncChannel = 'BroadcastChannel' in window ? new BroadcastChannel(CFG.channelName) : null;
 
-  function shouldPlayAudioHere() {
-    const m = state.media || {};
-    if (m.muted) return false;
-    const target = m.audioTarget || 'stage';
-    if (isPreview) return target === 'preview';
-    return true;
-  }
+  let lastMediaSync = null;
 
-  function emitMediaTelemetry(ended = false) {
-    // Emit from primary LED wall, OR from preview when no external LED wall is connected
-    if (isPreview && (state.media && state.media.audioTarget === 'stage')) return;
+  function applyPendingSyncToVideo() {
+    if (!lastMediaSync || !state.media || lastMediaSync.id !== state.media.id) return;
     const v = els.stageVideo;
-    const payload = {
-      id: state.media ? state.media.id : null,
-      currentTime: v.currentTime || 0,
-      duration: Number.isFinite(v.duration) ? v.duration : 0,
-      paused: v.paused,
-      ended,
-    };
-    const msg = { type: 'MEDIA_PROGRESS', payload };
-    if (syncChannel) syncChannel.postMessage(msg);
-    try {
-      if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin);
-      if (isPreview && window.parent && window.parent !== window) window.parent.postMessage(msg, targetOrigin);
-    } catch {}
-  }
-
-  function notifyAudioBlocked() {
-    const msg = { type: 'MEDIA_AUDIO_BLOCKED' };
-    if (syncChannel) syncChannel.postMessage(msg);
-    try {
-      if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin);
-      if (isPreview && window.parent && window.parent !== window) window.parent.postMessage(msg, targetOrigin);
-    } catch {}
+    if (v.hidden) return;
+    v.muted = true;
+    v.loop = Boolean(state.media.loop);
+    if (
+      typeof lastMediaSync.currentTime === 'number' &&
+      Number.isFinite(lastMediaSync.currentTime) &&
+      v.readyState >= 1
+    ) {
+      const targetTime = Math.max(0, lastMediaSync.currentTime);
+      const drift = Math.abs((v.currentTime || 0) - targetTime);
+      if (drift > 0.35 || lastMediaSync.forceSeek) {
+        try {
+          v.currentTime = Number.isFinite(v.duration) ? Math.min(v.duration, targetTime) : targetTime;
+        } catch {}
+        lastMediaSync.forceSeek = false;
+      }
+    }
+    if (lastMediaSync.paused) {
+      if (!v.paused) v.pause();
+    } else if (v.paused) {
+      v.play().catch(() => {});
+    }
   }
 
   async function renderMediaStage(autoPlay = false) {
@@ -534,6 +527,7 @@
       if (item.kind === 'video') {
         els.stageMediaImg.hidden = true;
         els.stageVideo.hidden = false;
+        els.stageVideo.muted = true;
         els.stageVideo.src = activeMediaUrl;
         els.stageVideo.load();
       } else {
@@ -545,103 +539,59 @@
     }
 
     if (item.kind === 'video') {
+      // Master audio runs inside the Control Console so LED Wall visuals NEVER get blocked by browser autoplay rules
+      els.stageVideo.muted = true;
       els.stageVideo.loop = Boolean(m.loop);
-      els.stageVideo.volume = typeof m.volume === 'number' ? Math.max(0, Math.min(1, m.volume)) : 1;
-      const playAudio = shouldPlayAudioHere();
-      els.stageVideo.muted = !playAudio;
-      if (autoPlay) {
-        els.stageVideo.play().catch(() => {
-          if (playAudio) {
-            els.stageVideo.muted = true;
-            notifyAudioBlocked();
-          }
-          els.stageVideo.play().catch(() => {});
-        });
+      if (lastMediaSync && lastMediaSync.id === m.id) {
+        applyPendingSyncToVideo();
+      } else if (autoPlay) {
+        els.stageVideo.play().catch(() => {});
       }
-    }
-  }
-
-  let videoFadeTimer = null;
-
-  function cancelVideoFade() {
-    if (videoFadeTimer) {
-      clearInterval(videoFadeTimer);
-      videoFadeTimer = null;
     }
   }
 
   function handleMediaCommand(cmd) {
     if (!cmd) return;
     const v = els.stageVideo;
+    v.muted = true;
     if (cmd.action === 'play') {
-      cancelVideoFade();
+      if (state.media && state.media.id) {
+        lastMediaSync = {
+          id: state.media.id,
+          currentTime: typeof cmd.time === 'number' ? cmd.time : v.currentTime || 0,
+          paused: false,
+          forceSeek: typeof cmd.time === 'number',
+        };
+      }
       renderMediaStage(true);
     } else if (cmd.action === 'pause') {
-      cancelVideoFade();
+      if (state.media && state.media.id) {
+        lastMediaSync = { id: state.media.id, currentTime: v.currentTime || 0, paused: true, forceSeek: false };
+      }
       v.pause();
-      emitMediaTelemetry(false);
     } else if (cmd.action === 'restart') {
-      cancelVideoFade();
-      v.currentTime = 0;
+      if (state.media && state.media.id) {
+        lastMediaSync = { id: state.media.id, currentTime: 0, paused: false, forceSeek: true };
+      }
+      try { v.currentTime = 0; } catch {}
       renderMediaStage(true);
     } else if (cmd.action === 'seek' && typeof cmd.time === 'number') {
+      if (state.media && state.media.id) {
+        lastMediaSync = {
+          id: state.media.id,
+          currentTime: cmd.time,
+          paused: lastMediaSync ? lastMediaSync.paused : v.paused,
+          forceSeek: true,
+        };
+      }
       if (Number.isFinite(v.duration) && v.duration > 0) {
         v.currentTime = Math.max(0, Math.min(v.duration, cmd.time));
-        emitMediaTelemetry(false);
       }
-    } else if (cmd.action === 'fadeout') {
-      cancelVideoFade();
-      const durationMs = Math.max(400, Math.min(6000, Number(cmd.durationMs) || 2000));
-      const audioActive = shouldPlayAudioHere();
-      const startVol = !audioActive ? 0 : (v.muted ? 0 : v.volume);
-      const steps = Math.max(10, Math.round(durationMs / 50));
-      let step = 0;
-      videoFadeTimer = setInterval(() => {
-        step++;
-        const ratio = Math.max(0, 1 - step / steps);
-        if (audioActive && !v.muted) {
-          v.volume = Math.max(0, Math.min(1, startVol * ratio));
-        }
-        if (step >= steps) {
-          cancelVideoFade();
-          v.pause();
-          // Restore target volume for next playback
-          const restoreVol = state.media && typeof state.media.volume === 'number' ? state.media.volume : 1;
-          v.volume = Math.max(0, Math.min(1, restoreVol));
-          emitMediaTelemetry(true);
-          if (audioActive) {
-            const endAction = cmd.endAction || (state.media && state.media.endAction) || 'hero';
-            if (endAction === 'hero' || endAction === 'blackout') {
-              const msg = { type: 'MEDIA_ENDED_ACTION', action: endAction };
-              if (syncChannel) syncChannel.postMessage(msg);
-              try {
-                if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin);
-                if (isPreview && window.parent && window.parent !== window) window.parent.postMessage(msg, targetOrigin);
-              } catch {}
-            }
-          }
-        }
-      }, 50);
     }
   }
 
-  els.stageVideo.addEventListener('timeupdate', () => emitMediaTelemetry(false));
-  els.stageVideo.addEventListener('play', () => emitMediaTelemetry(false));
-  els.stageVideo.addEventListener('pause', () => emitMediaTelemetry(false));
-  els.stageVideo.addEventListener('ended', () => {
-    emitMediaTelemetry(true);
-    if (!isPreview && state.media && !state.media.loop) {
-      if (state.media.endAction === 'hero') {
-        const msg = { type: 'MEDIA_ENDED_ACTION', action: 'hero' };
-        if (syncChannel) syncChannel.postMessage(msg);
-        try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin); } catch {}
-      } else if (state.media.endAction === 'blackout') {
-        const msg = { type: 'MEDIA_ENDED_ACTION', action: 'blackout' };
-        if (syncChannel) syncChannel.postMessage(msg);
-        try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin); } catch {}
-      }
-    }
-  });
+  els.stageVideo.addEventListener('loadedmetadata', applyPendingSyncToVideo);
+  els.stageVideo.addEventListener('canplay', applyPendingSyncToVideo);
 
   function applyState(nextState) {
     const prevMode = state.mode;
@@ -844,7 +794,19 @@
       } else if (e.data && e.data.type === 'MEDIA_PAYLOAD' && e.data.payload) {
         const m = e.data.payload;
         mediaCache.set(`${m.id}:${m.revision || 0}`, m.item);
+        if (typeof m.syncTime === 'number') {
+          lastMediaSync = { id: m.id, currentTime: m.syncTime, paused: Boolean(m.syncPaused), forceSeek: true };
+        }
         if (state.mode === 'media') renderMediaStage(Boolean(m.autoPlay));
+      } else if (e.data && e.data.type === 'MEDIA_SYNC' && e.data.payload) {
+        lastMediaSync = { ...e.data.payload, forceSeek: Boolean(e.data.payload.forceSeek) };
+        if (state.mode === 'media') {
+          if (activeMediaKey !== `${lastMediaSync.id}:${state.media ? state.media.revision || 0 : 0}`) {
+            renderMediaStage(!lastMediaSync.paused);
+          } else {
+            applyPendingSyncToVideo();
+          }
+        }
       } else if (e.data && e.data.type === 'MEDIA_DELETED' && e.data.payload) {
         purgeDeletedMedia(e.data.payload.id);
       } else if (e.data && e.data.type === 'MEDIA_CMD') {
@@ -876,7 +838,19 @@
     } else if (e.data && e.data.type === 'MEDIA_PAYLOAD' && e.data.payload) {
       const m = e.data.payload;
       mediaCache.set(`${m.id}:${m.revision || 0}`, m.item);
+      if (typeof m.syncTime === 'number') {
+        lastMediaSync = { id: m.id, currentTime: m.syncTime, paused: Boolean(m.syncPaused), forceSeek: true };
+      }
       if (state.mode === 'media') renderMediaStage(Boolean(m.autoPlay));
+    } else if (e.data && e.data.type === 'MEDIA_SYNC' && e.data.payload) {
+      lastMediaSync = { ...e.data.payload, forceSeek: Boolean(e.data.payload.forceSeek) };
+      if (state.mode === 'media') {
+        if (activeMediaKey !== `${lastMediaSync.id}:${state.media ? state.media.revision || 0 : 0}`) {
+          renderMediaStage(!lastMediaSync.paused);
+        } else {
+          applyPendingSyncToVideo();
+        }
+      }
     } else if (e.data && e.data.type === 'MEDIA_DELETED' && e.data.payload) {
       purgeDeletedMedia(e.data.payload.id);
     } else if (e.data && e.data.type === 'MEDIA_CMD') {
@@ -899,14 +873,6 @@
     setInterval(() => sendStageSignal('STAGE_HEARTBEAT'), 3000);
     window.addEventListener('pagehide', () => sendStageSignal('STAGE_CLOSED'));
     window.addEventListener('beforeunload', () => sendStageSignal('STAGE_CLOSED'));
-    // Any pointer/key gesture on the LED wall window unlocks audio if browser blocked autoplay
-    const unlockAudioOnGesture = () => {
-      if (shouldPlayAudioHere() && els.stageVideo.muted) {
-        els.stageVideo.muted = false;
-      }
-    };
-    window.addEventListener('pointerdown', unlockAudioOnGesture);
-    window.addEventListener('keydown', unlockAudioOnGesture);
   }
 
   // Hydrate last saved stage state from local offline .exe disk storage if available
