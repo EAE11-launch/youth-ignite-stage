@@ -43,6 +43,12 @@
   let isLiveLocked = false;
   let songSearchQuery = '';
   let desktopInfo = { desktop: false, dataDir: '' };
+  let lastExternalStagePing = 0;
+
+  function hasLiveExternalStage() {
+    if (stagePopup && !stagePopup.closed) return true;
+    return Date.now() - lastExternalStagePing < 7500;
+  }
 
   const QUICK_VERSES = [
     {
@@ -378,6 +384,7 @@
       loop: false,
       volume: 1,
       muted: false,
+      audioTarget: 'preview',
       endAction: 'hold',
       revision: 0,
     },
@@ -600,6 +607,9 @@
 
   function publishState() {
     state.branding = content.branding;
+    if (state.media) {
+      state.media.audioTarget = hasLiveExternalStage() ? 'stage' : 'preview';
+    }
     state.updatedAt = Date.now();
     const packet = { type: 'STAGE_STATE', payload: state };
     if (els.previewIframe && els.previewIframe.contentWindow) {
@@ -1622,7 +1632,11 @@
     if (!files.length || !window.YI_MEDIA) return;
 
     try {
-      showMediaStatus(`Saving ${files.length} media file(s) offline...`, false);
+      const totalBytes = files.reduce((acc, f) => acc + (f.size || 0), 0);
+      showMediaStatus(
+        `Saving ${files.length} media file(s) (${window.YI_MEDIA.formatBytes(totalBytes)}) to offline storage... please wait`,
+        false
+      );
       let lastSaved = null;
 
       if (slotId) {
@@ -2147,10 +2161,13 @@
       publishState();
     });
 
-    // Respond immediately when stage popup or preview iframe reports ready (guarantees file:// offline sync)
+    // Respond immediately when stage popup or preview iframe reports ready (guarantees offline sync & smart audio routing)
     const handleStageFeedback = (data) => {
       if (!data) return;
       if (data.type === 'STAGE_READY') {
+        if (data.isPreview === false) {
+          lastExternalStagePing = Date.now();
+        }
         if (activeLoadedDeck && state.deck && state.deck.slotId === activeLoadedDeck.slotId) {
           broadcastDeckPayload(state.deck.slotId, activeLoadedDeck, state.deck.revision);
         }
@@ -2158,6 +2175,18 @@
           broadcastMediaPayload(state.media.id, activeLoadedMedia, state.media.revision, false);
         }
         publishState();
+      } else if (data.type === 'STAGE_HEARTBEAT' && data.isPreview === false) {
+        const wasOpen = hasLiveExternalStage();
+        lastExternalStagePing = Date.now();
+        if (!wasOpen) publishState();
+      } else if (data.type === 'STAGE_CLOSED' && data.isPreview === false) {
+        lastExternalStagePing = 0;
+        publishState();
+      } else if (data.type === 'MEDIA_AUDIO_BLOCKED') {
+        showMediaStatus(
+          'Browser blocked auto-sound on the LED Wall tab. Click anywhere once on the LED Wall window (or use the Offline .EXE) to unlock video audio.',
+          true
+        );
       } else if (data.type === 'MEDIA_PROGRESS' && data.payload) {
         const p = data.payload;
         if (!isSeekingMedia && els.mpSeek && p.duration > 0) {

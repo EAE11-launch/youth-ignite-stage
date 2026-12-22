@@ -286,14 +286,14 @@
     return new Uint8Array(out);
   }
 
-  const MAX_DECK_BYTES = 80 * 1024 * 1024;
+  const MAX_DECK_BYTES = 250 * 1024 * 1024;
   const MAX_ZIP_ENTRIES = 1500;
   const MAX_SLIDES = 200;
   const MAX_ENTRY_BYTES = 12 * 1024 * 1024;
 
   async function unzipEntries(arrayBuffer) {
     if (arrayBuffer.byteLength > MAX_DECK_BYTES) {
-      throw new Error('File is too large (max 80 MB).');
+      throw new Error('File is too large (max 250 MB).');
     }
     const bytes = new Uint8Array(arrayBuffer);
     const view = new DataView(arrayBuffer);
@@ -517,7 +517,7 @@
 
     const primary = files[0];
     if (primary.size > MAX_DECK_BYTES) {
-      throw new Error('Presentation file exceeds the 80 MB safety limit.');
+      throw new Error('Presentation file exceeds the 250 MB safety limit.');
     }
     const lower = primary.name.toLowerCase();
 

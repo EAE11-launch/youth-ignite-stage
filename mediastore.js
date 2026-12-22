@@ -157,6 +157,7 @@
   function formatBytes(bytes) {
     if (!bytes) return '';
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
@@ -237,8 +238,8 @@
     });
   }
 
-  const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
-  const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
+  const MAX_VIDEO_BYTES = 1024 * 1024 * 1024; // 1 GB
+  const MAX_IMAGE_BYTES = 50 * 1024 * 1024; // 50 MB
 
   function detectMediaKind(file) {
     const type = (file.type || '').toLowerCase();
@@ -262,10 +263,10 @@
       throw new Error(`Unsupported file "${file.name}". Please upload MP4/WEBM/MOV videos or PNG/JPG/GIF/WEBP images.`);
     }
     if (kind === 'video' && file.size > MAX_VIDEO_BYTES) {
-      throw new Error(`Video "${file.name}" exceeds the 500 MB limit.`);
+      throw new Error(`Video "${file.name}" exceeds the 1 GB limit.`);
     }
     if (kind === 'image' && file.size > MAX_IMAGE_BYTES) {
-      throw new Error(`Image "${file.name}" exceeds the 30 MB limit.`);
+      throw new Error(`Image "${file.name}" exceeds the 50 MB limit.`);
     }
 
     let duration = 0;

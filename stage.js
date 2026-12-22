@@ -84,6 +84,7 @@
       loop: false,
       volume: 1,
       muted: false,
+      audioTarget: 'preview', // 'stage' when external LED wall is open, 'preview' when testing in console alone
       endAction: 'hold', // 'hold' | 'hero' | 'blackout'
       revision: 0,
     },
@@ -466,8 +467,17 @@
 
   const syncChannel = 'BroadcastChannel' in window ? new BroadcastChannel(CFG.channelName) : null;
 
+  function shouldPlayAudioHere() {
+    const m = state.media || {};
+    if (m.muted) return false;
+    const target = m.audioTarget || 'stage';
+    if (isPreview) return target === 'preview';
+    return true;
+  }
+
   function emitMediaTelemetry(ended = false) {
-    if (isPreview) return; // Only primary LED wall reports playback telemetry
+    // Emit from primary LED wall, OR from preview when no external LED wall is connected
+    if (isPreview && (state.media && state.media.audioTarget === 'stage')) return;
     const v = els.stageVideo;
     const payload = {
       id: state.media ? state.media.id : null,
@@ -480,6 +490,16 @@
     if (syncChannel) syncChannel.postMessage(msg);
     try {
       if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin);
+      if (isPreview && window.parent && window.parent !== window) window.parent.postMessage(msg, targetOrigin);
+    } catch {}
+  }
+
+  function notifyAudioBlocked() {
+    const msg = { type: 'MEDIA_AUDIO_BLOCKED' };
+    if (syncChannel) syncChannel.postMessage(msg);
+    try {
+      if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin);
+      if (isPreview && window.parent && window.parent !== window) window.parent.postMessage(msg, targetOrigin);
     } catch {}
   }
 
@@ -527,11 +547,14 @@
     if (item.kind === 'video') {
       els.stageVideo.loop = Boolean(m.loop);
       els.stageVideo.volume = typeof m.volume === 'number' ? Math.max(0, Math.min(1, m.volume)) : 1;
-      // Preview iframe is ALWAYS muted to avoid double-audio echo in the media booth
-      els.stageVideo.muted = isPreview ? true : Boolean(m.muted);
+      const playAudio = shouldPlayAudioHere();
+      els.stageVideo.muted = !playAudio;
       if (autoPlay) {
         els.stageVideo.play().catch(() => {
-          els.stageVideo.muted = true;
+          if (playAudio) {
+            els.stageVideo.muted = true;
+            notifyAudioBlocked();
+          }
           els.stageVideo.play().catch(() => {});
         });
       }
@@ -569,13 +592,14 @@
     } else if (cmd.action === 'fadeout') {
       cancelVideoFade();
       const durationMs = Math.max(400, Math.min(6000, Number(cmd.durationMs) || 2000));
-      const startVol = isPreview ? 0 : (v.muted ? 0 : v.volume);
+      const audioActive = shouldPlayAudioHere();
+      const startVol = !audioActive ? 0 : (v.muted ? 0 : v.volume);
       const steps = Math.max(10, Math.round(durationMs / 50));
       let step = 0;
       videoFadeTimer = setInterval(() => {
         step++;
         const ratio = Math.max(0, 1 - step / steps);
-        if (!isPreview && !v.muted) {
+        if (audioActive && !v.muted) {
           v.volume = Math.max(0, Math.min(1, startVol * ratio));
         }
         if (step >= steps) {
@@ -585,12 +609,15 @@
           const restoreVol = state.media && typeof state.media.volume === 'number' ? state.media.volume : 1;
           v.volume = Math.max(0, Math.min(1, restoreVol));
           emitMediaTelemetry(true);
-          if (!isPreview) {
+          if (audioActive) {
             const endAction = cmd.endAction || (state.media && state.media.endAction) || 'hero';
             if (endAction === 'hero' || endAction === 'blackout') {
               const msg = { type: 'MEDIA_ENDED_ACTION', action: endAction };
               if (syncChannel) syncChannel.postMessage(msg);
-              try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin); } catch {}
+              try {
+                if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin);
+                if (isPreview && window.parent && window.parent !== window) window.parent.postMessage(msg, targetOrigin);
+              } catch {}
             }
           }
         }
@@ -857,16 +884,29 @@
     }
   });
 
-  // Notify console opener/parent immediately so file:// offline sync never misses initial state
-  try {
-    if (window.opener && !window.opener.closed) {
-      window.opener.postMessage({ type: 'STAGE_READY' }, targetOrigin);
-    }
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ type: 'STAGE_READY' }, targetOrigin);
-    }
-  } catch {
-    // Ignore cross-origin errors
+  // Notify console opener/parent immediately so offline sync & audio routing stay exact
+  function sendStageSignal(type) {
+    const msg = { type, isPreview };
+    if (syncChannel && !isPreview) syncChannel.postMessage(msg);
+    try {
+      if (window.opener && !window.opener.closed) window.opener.postMessage(msg, targetOrigin);
+      if (window.parent && window.parent !== window) window.parent.postMessage(msg, targetOrigin);
+    } catch {}
+  }
+
+  sendStageSignal('STAGE_READY');
+  if (!isPreview) {
+    setInterval(() => sendStageSignal('STAGE_HEARTBEAT'), 3000);
+    window.addEventListener('pagehide', () => sendStageSignal('STAGE_CLOSED'));
+    window.addEventListener('beforeunload', () => sendStageSignal('STAGE_CLOSED'));
+    // Any pointer/key gesture on the LED wall window unlocks audio if browser blocked autoplay
+    const unlockAudioOnGesture = () => {
+      if (shouldPlayAudioHere() && els.stageVideo.muted) {
+        els.stageVideo.muted = false;
+      }
+    };
+    window.addEventListener('pointerdown', unlockAudioOnGesture);
+    window.addEventListener('keydown', unlockAudioOnGesture);
   }
 
   // Hydrate last saved stage state from local offline .exe disk storage if available
