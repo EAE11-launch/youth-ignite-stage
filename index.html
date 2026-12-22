@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=19" />
+  <link rel="stylesheet" href="console.css?v=20" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -784,7 +784,19 @@
           <!-- Automatic Rolling Safety Backups (Offline .EXE) -->
           <section class="text-edit-card">
             <div class="tec-head">
-              <h3>4. Automatic Safety Backups (Undo Accidental Changes)</h3>
+              <h3>4. Controller Dashboard Text Size</h3>
+              <div class="mood-toggle" role="group" aria-label="Controller interface text size">
+                <button type="button" class="mini-chip" data-ui-scale="compact">Compact (90%)</button>
+                <button type="button" class="mini-chip is-active" data-ui-scale="normal">Normal (100%)</button>
+                <button type="button" class="mini-chip" data-ui-scale="large">Large (112%)</button>
+              </div>
+            </div>
+            <p class="backup-desc">Resize buttons, cards, and labels inside this Media Booth Controller dashboard. Use <strong>Aa LED TEXT SIZE</strong> below the live preview to resize all text on the LED Wall screen.</p>
+          </section>
+
+          <section class="text-edit-card">
+            <div class="tec-head">
+              <h3>5. Automatic Safety Backups (Undo Accidental Changes)</h3>
               <button type="button" class="btn-soft btn-sm" id="btn-refresh-backups">Refresh List</button>
             </div>
             <p class="backup-desc" id="backups-status-note">
@@ -810,7 +822,7 @@
         <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=19"
+            src="stage.html?preview=1&v=20"
             title="Live LED Wall Preview"
             allow="autoplay"
             tabindex="-1"
@@ -826,6 +838,14 @@
           <span class="dimmer-label">☀ LED BRIGHTNESS</span>
           <input type="range" id="led-brightness" min="25" max="100" step="5" value="100" aria-label="LED wall master brightness dimmer" />
           <button type="button" class="dimmer-pct" id="btn-brightness-reset" title="Click to reset brightness to 100%">100%</button>
+        </div>
+
+        <div class="dimmer-bar text-scale-bar">
+          <span class="dimmer-label dimmer-label--cyan">Aa LED TEXT SIZE</span>
+          <button type="button" class="mini-chip font-step-btn" id="btn-stage-font-dec" title="Make all LED wall text smaller">A−</button>
+          <input type="range" id="led-text-scale" min="60" max="160" step="5" value="100" aria-label="Master LED wall text size" />
+          <button type="button" class="mini-chip font-step-btn" id="btn-stage-font-inc" title="Make all LED wall text bigger">A+</button>
+          <button type="button" class="dimmer-pct" id="btn-stage-font-reset" title="Click to reset all LED wall text size to 100%">100%</button>
         </div>
 
         <p class="setup-tip">
@@ -916,9 +936,9 @@
   <!-- Master Booth Audio Player (Guarantees 100% Unmuted Offline Video Audio with Zero Autoplay Blocks) -->
   <video id="booth-audio-master" playsinline preload="auto" hidden></video>
 
-  <script src="data.js?v=19"></script>
-  <script src="deckstore.js?v=19"></script>
-  <script src="mediastore.js?v=19"></script>
-  <script src="console.js?v=19"></script>
+  <script src="data.js?v=20"></script>
+  <script src="deckstore.js?v=20"></script>
+  <script src="mediastore.js?v=20"></script>
+  <script src="console.js?v=20"></script>
 </body>
 </html>

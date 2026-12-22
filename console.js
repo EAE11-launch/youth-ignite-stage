@@ -216,12 +216,13 @@
           linesPerScreen: typeof p.linesPerScreen === 'number' ? p.linesPerScreen : 2,
           mood: p.mood || 'dual',
           fontScale: typeof p.fontScale === 'number' ? Math.max(0.6, Math.min(1.6, p.fontScale)) : 1,
+          uiScale: ['compact', 'normal', 'large'].includes(p.uiScale) ? p.uiScale : 'normal',
         };
       }
     } catch {
       // Ignore
     }
-    return { position: 'upper', linesPerScreen: 2, mood: 'dual', fontScale: 1 };
+    return { position: 'upper', linesPerScreen: 2, mood: 'dual', fontScale: 1, uiScale: 'normal' };
   }
 
   function saveLyricsPrefs() {
@@ -342,6 +343,7 @@
     accent: 'dual',
     aspectRatio: '16:9',
     brightness: 1,
+    textScale: 1,
     showQR: true,
     noticeVisible: false,
     noticeText: '',
@@ -433,6 +435,11 @@
     btnUnfreezeNow: document.getElementById('btn-unfreeze-now'),
     ledBrightness: document.getElementById('led-brightness'),
     btnBrightnessReset: document.getElementById('btn-brightness-reset'),
+    ledTextScale: document.getElementById('led-text-scale'),
+    btnStageFontDec: document.getElementById('btn-stage-font-dec'),
+    btnStageFontInc: document.getElementById('btn-stage-font-inc'),
+    btnStageFontReset: document.getElementById('btn-stage-font-reset'),
+    uiScaleBtns: Array.from(document.querySelectorAll('[data-ui-scale]')),
     btnLaunch: document.getElementById('btn-launch-stage'),
     btnHero: document.getElementById('btn-hero'),
     btnToggleQr: document.getElementById('btn-toggle-qr'),
@@ -2913,6 +2920,45 @@
       });
     }
 
+    const applyStageTextScale = (nextPct, saveNow = true) => {
+      const clampedPct = Math.round(Math.max(60, Math.min(160, Number(nextPct) || 100)) / 5) * 5;
+      state.textScale = Math.round(clampedPct) / 100;
+      if (els.ledTextScale) els.ledTextScale.value = String(clampedPct);
+      if (els.btnStageFontReset) els.btnStageFontReset.textContent = `${clampedPct}%`;
+      publishState();
+      if (saveNow) persistDesktopKv('stage_state', state, true);
+    };
+
+    if (els.ledTextScale) {
+      els.ledTextScale.addEventListener('input', () => applyStageTextScale(els.ledTextScale.value, false));
+      els.ledTextScale.addEventListener('change', () => applyStageTextScale(els.ledTextScale.value, true));
+    }
+    if (els.btnStageFontDec) {
+      els.btnStageFontDec.addEventListener('click', () =>
+        applyStageTextScale(Math.round((state.textScale || 1) * 100) - 10, true)
+      );
+    }
+    if (els.btnStageFontInc) {
+      els.btnStageFontInc.addEventListener('click', () =>
+        applyStageTextScale(Math.round((state.textScale || 1) * 100) + 10, true)
+      );
+    }
+    if (els.btnStageFontReset) {
+      els.btnStageFontReset.addEventListener('click', () => applyStageTextScale(100, true));
+    }
+
+    els.uiScaleBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextUi = ['compact', 'normal', 'large'].includes(btn.dataset.uiScale)
+          ? btn.dataset.uiScale
+          : 'normal';
+        lyricsPrefs.uiScale = nextUi;
+        document.documentElement.dataset.uiScale = nextUi;
+        els.uiScaleBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.uiScale === nextUi));
+        saveLyricsPrefs();
+      });
+    });
+
     if (els.btnReadiness && els.modalReadiness) {
       els.btnReadiness.addEventListener('click', () => {
         updateReadinessUI();
@@ -3478,6 +3524,14 @@
     );
     if (els.ledBrightness) els.ledBrightness.value = String(brPct);
     if (els.btnBrightnessReset) els.btnBrightnessReset.textContent = `${brPct}%`;
+    const tsPct = Math.round(
+      Math.max(0.6, Math.min(1.6, typeof state.textScale === 'number' ? state.textScale : 1)) * 100
+    );
+    if (els.ledTextScale) els.ledTextScale.value = String(tsPct);
+    if (els.btnStageFontReset) els.btnStageFontReset.textContent = `${tsPct}%`;
+    const uiScale = ['compact', 'normal', 'large'].includes(lyricsPrefs.uiScale) ? lyricsPrefs.uiScale : 'normal';
+    document.documentElement.dataset.uiScale = uiScale;
+    els.uiScaleBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.uiScale === uiScale));
     if (state.lyrics) {
       state.lyrics.position = lyricsPrefs.position;
       state.lyrics.fontScale = lyricsPrefs.fontScale || 1;
@@ -3532,6 +3586,7 @@
             linesPerScreen: typeof diskPrefs.linesPerScreen === 'number' ? diskPrefs.linesPerScreen : 2,
             mood: diskPrefs.mood || 'dual',
             fontScale: typeof diskPrefs.fontScale === 'number' ? Math.max(0.6, Math.min(1.6, diskPrefs.fontScale)) : 1,
+            uiScale: ['compact', 'normal', 'large'].includes(diskPrefs.uiScale) ? diskPrefs.uiScale : 'normal',
           };
           lyricsMood = lyricsPrefs.mood || 'dual';
           try { localStorage.setItem(LYRICS_PREFS_KEY, JSON.stringify(lyricsPrefs)); } catch {}

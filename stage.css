@@ -410,7 +410,7 @@ body {
 
 .hero-mmntm {
   font-family: var(--font-geo);
-  font-size: 2.1vw;
+  font-size: calc(2.1vw * var(--text-scale, 1));
   font-weight: 300;
   font-style: italic;
   letter-spacing: 0.42em;
@@ -420,7 +420,7 @@ body {
 
 .hero-sub {
   font-family: var(--font-geo);
-  font-size: 0.98vw;
+  font-size: calc(0.98vw * var(--text-scale, 1));
   font-weight: 600;
   letter-spacing: 0.26em;
   color: rgba(255, 168, 108, 0.88);
@@ -433,10 +433,11 @@ body {
   align-items: baseline;
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: 12.6vw;
+  font-size: calc(12.6vw * var(--text-scale, 1));
   line-height: 0.86;
   letter-spacing: -0.025em;
   text-transform: uppercase;
+  transition: font-size 0.16s ease;
 }
 
 /* Razor-thin horizontal white poster line slicing cleanly through U */
@@ -498,7 +499,7 @@ body {
 
 .hero-verse-ref {
   font-family: var(--font-geo);
-  font-size: 1.45vw;
+  font-size: calc(1.45vw * var(--text-scale, 1));
   font-weight: 400;
   letter-spacing: 0.42em;
   color: rgba(255, 255, 255, 0.92);
@@ -525,14 +526,14 @@ body {
 
 .hero-meta-bar strong {
   font-family: var(--font-geo);
-  font-size: 1.45vw;
+  font-size: calc(1.45vw * var(--text-scale, 1));
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 
 .hero-meta-bar span {
   font-family: var(--font-geo);
-  font-size: 1.05vw;
+  font-size: calc(1.05vw * var(--text-scale, 1));
   color: var(--text-secondary);
 }
 
@@ -575,7 +576,7 @@ body {
 
 .countdown-kicker {
   font-family: var(--font-geo);
-  font-size: 1.2vw;
+  font-size: calc(1.2vw * var(--text-scale, 1));
   font-weight: 700;
   letter-spacing: 0.24em;
   text-transform: uppercase;
@@ -584,7 +585,7 @@ body {
 
 .countdown-digits {
   font-family: var(--font-display);
-  font-size: 19vw;
+  font-size: calc(19vw * var(--text-scale, 1));
   font-weight: 900;
   line-height: 0.9;
   font-variant-numeric: tabular-nums;
@@ -594,7 +595,7 @@ body {
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 1.4vh 2.8vw rgba(0, 0, 0, 0.72)) drop-shadow(0 0 3vw rgba(255, 107, 26, 0.22));
-  transition: filter 0.3s ease;
+  transition: filter 0.3s ease, font-size 0.16s ease;
 }
 
 .countdown-digits.is-urgent {
@@ -625,7 +626,7 @@ body {
 .countdown-upnext {
   margin: 0;
   font-family: var(--font-title);
-  font-size: 3.6vw;
+  font-size: calc(3.6vw * var(--text-scale, 1));
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -635,7 +636,7 @@ body {
 .countdown-sub {
   margin: 1.2vh 0 0;
   font-family: var(--font-geo);
-  font-size: 1.35vw;
+  font-size: calc(1.35vw * var(--text-scale, 1));
   font-weight: 400;
   letter-spacing: 0.06em;
   color: var(--text-secondary);
@@ -667,7 +668,7 @@ body {
 
 .slate-day {
   font-family: var(--font-geo);
-  font-size: 1.05vw;
+  font-size: calc(1.05vw * var(--text-scale, 1));
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -680,7 +681,7 @@ body {
 
 .slate-kicker {
   font-family: var(--font-geo);
-  font-size: 1.05vw;
+  font-size: calc(1.05vw * var(--text-scale, 1));
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -690,7 +691,7 @@ body {
 .slate-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(3rem, 8.8vw, 9.5vw);
+  font-size: calc(8.8vw * var(--text-scale, 1));
   font-weight: 900;
   line-height: 0.94;
   letter-spacing: 0.01em;
@@ -700,6 +701,7 @@ body {
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 1.2vh 2.6vw rgba(0, 0, 0, 0.85));
+  transition: font-size 0.16s ease;
 }
 
 .slate-divider {
@@ -714,7 +716,7 @@ body {
 .slate-speaker {
   margin: 0;
   font-family: var(--font-geo);
-  font-size: 2.4vw;
+  font-size: calc(2.4vw * var(--text-scale, 1));
   font-weight: 700;
   letter-spacing: 0.05em;
   color: #ffffff;
@@ -723,7 +725,7 @@ body {
 .slate-note {
   margin: 1.5vh 0 0;
   font-family: var(--font-geo);
-  font-size: 1.25vw;
+  font-size: calc(1.25vw * var(--text-scale, 1));
   font-weight: 400;
   letter-spacing: 0.06em;
   color: var(--text-secondary);
@@ -769,14 +771,14 @@ body {
   background: linear-gradient(110deg, var(--orange-core), #e5530b);
   color: #ffffff;
   font-family: var(--font-geo);
-  font-size: 1.05vw;
+  font-size: calc(1.05vw * var(--text-scale, 1));
   font-weight: 800;
   letter-spacing: 0.16em;
 }
 
 .q-topic {
   font-family: var(--font-geo);
-  font-size: 1.05vw;
+  font-size: calc(1.05vw * var(--text-scale, 1));
   font-weight: 600;
   letter-spacing: 0.22em;
   color: var(--cyan-bright);
@@ -786,15 +788,16 @@ body {
 .q-text {
   margin: 0;
   font-family: var(--font-geo);
-  font-size: clamp(1.5rem, 3.15vw, 3.4vw);
+  font-size: calc(3.15vw * var(--text-scale, 1));
   font-weight: 600;
   line-height: 1.38;
   color: #ffffff;
   text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  transition: font-size 0.16s ease;
 }
 
 .q-text.is-long {
-  font-size: clamp(1.3rem, 2.55vw, 2.75vw);
+  font-size: calc(2.55vw * var(--text-scale, 1));
 }
 
 .q-footer {
@@ -844,7 +847,7 @@ body {
   gap: 1.1vw;
   margin-bottom: 3.6vh;
   font-family: var(--font-geo);
-  font-size: 1.1vw;
+  font-size: calc(1.1vw * var(--text-scale, 1));
   font-weight: 700;
   letter-spacing: 0.24em;
   color: var(--cyan-bright);
@@ -853,17 +856,18 @@ body {
 .scripture-quote {
   margin: 0;
   font-family: var(--font-geo);
-  font-size: 2.6vw;
+  font-size: calc(2.6vw * var(--text-scale, 1));
   font-weight: 400;
   line-height: 1.54;
   color: #f6f9fd;
   text-shadow: 0 4px 24px rgba(0, 0, 0, 0.72);
+  transition: font-size 0.16s ease;
 }
 
 .scripture-ref {
   margin: 4vh 0 0;
   font-family: var(--font-geo);
-  font-size: 1.45vw;
+  font-size: calc(1.45vw * var(--text-scale, 1));
   font-weight: 700;
   letter-spacing: 0.34em;
   color: var(--orange-bright);
@@ -947,7 +951,7 @@ body {
 .radar-title {
   margin: 0;
   font-family: var(--font-title);
-  font-size: 2.3vw;
+  font-size: calc(2.3vw * var(--text-scale, 1));
   font-weight: 800;
   color: #ffffff;
   line-height: 1.1;
@@ -956,7 +960,7 @@ body {
 .radar-sub {
   margin: 0.5vh 0 0;
   font-family: var(--font-geo);
-  font-size: 1vw;
+  font-size: calc(1vw * var(--text-scale, 1));
   color: var(--text-secondary);
 }
 
@@ -1132,10 +1136,11 @@ body {
 .pptx-title {
   margin: 0 0 2.6vh;
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 5.2vw, 5.6vw);
+  font-size: calc(5.2vw * var(--text-scale, 1));
   font-weight: 900;
   line-height: 1.02;
   color: #ffffff;
+  transition: font-size 0.16s ease;
 }
 
 .pptx-bullets {
@@ -1151,7 +1156,7 @@ body {
   position: relative;
   padding-left: 2vw;
   font-family: var(--font-geo);
-  font-size: clamp(1.1rem, 2.05vw, 2.2vw);
+  font-size: calc(2.05vw * var(--text-scale, 1));
   font-weight: 500;
   line-height: 1.42;
   color: #edf3fb;
@@ -1267,7 +1272,7 @@ body {
 
 .lyrics-text {
   font-family: var(--font-geo);
-  font-size: calc(3.6vw * var(--lyrics-scale, 1));
+  font-size: calc(3.6vw * var(--lyrics-scale, 1) * var(--text-scale, 1));
   font-weight: 800;
   line-height: 1.28;
   letter-spacing: 0.015em;
@@ -1281,7 +1286,7 @@ body {
 }
 
 .lyrics-text.is-dense {
-  font-size: calc(2.75vw * var(--lyrics-scale, 1));
+  font-size: calc(2.75vw * var(--lyrics-scale, 1) * var(--text-scale, 1));
   line-height: 1.32;
 }
 
@@ -1578,7 +1583,7 @@ body {
 .lt-text {
   margin: 0;
   font-family: var(--font-geo);
-  font-size: 1.55vw;
+  font-size: calc(1.55vw * var(--text-scale, 1));
   font-weight: 600;
   color: #ffffff;
   line-height: 1.25;

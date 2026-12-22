@@ -44,6 +44,7 @@
     accent: 'dual', // dual | orange | cyan | soaking
     aspectRatio: '16:9', // 16:9 | 4:3
     brightness: 1, // 0.25 to 1.0
+    textScale: 1, // 0.6 to 1.6 global LED text resize multiplier
     showQR: true,
     noticeVisible: false,
     noticeText: '',
@@ -657,6 +658,12 @@
         : 1;
       els.dimmerCurtain.style.opacity = String(Math.round((1 - br) * 100) / 100);
     }
+
+    const ts =
+      typeof state.textScale === 'number' && Number.isFinite(state.textScale)
+        ? Math.max(0.6, Math.min(1.6, state.textScale))
+        : 1;
+    document.body.style.setProperty('--text-scale', String(ts));
     els.qSessionLabel.textContent = b.convLabel;
     els.qPanelists.textContent = b.convPanelists;
     els.cornerQrTitle.textContent = b.qrTitle;

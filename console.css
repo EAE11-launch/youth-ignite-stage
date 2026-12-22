@@ -2334,6 +2334,28 @@ body.is-locked [data-upload-media-slot] {
   white-space: nowrap;
 }
 
+.dimmer-label--cyan {
+  color: var(--cyan-bright);
+}
+
+.text-scale-bar {
+  margin-top: 7px;
+  gap: 7px;
+}
+
+.text-scale-bar input[type='range'] {
+  accent-color: var(--cyan-core);
+  min-width: 70px;
+}
+
+html[data-ui-scale='compact'] body {
+  zoom: 0.9;
+}
+
+html[data-ui-scale='large'] body {
+  zoom: 1.12;
+}
+
 .dimmer-bar input[type='range'] {
   flex: 1;
 }
