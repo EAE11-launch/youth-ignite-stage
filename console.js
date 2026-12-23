@@ -1766,7 +1766,7 @@
       els.btnDeleteLyricsBg.hidden = !hasBg;
     }
     if (els.btnUploadLyricsBg) {
-      els.btnUploadLyricsBg.textContent = hasBg ? '⬆ Replace BG' : '⬆ Upload BG';
+      els.btnUploadLyricsBg.textContent = hasBg ? '⬆ Change Video / Image' : '⬆ Video / Image BG';
     }
     if (els.lyricsBgStrip) {
       els.lyricsBgStrip.hidden = !hasBg;

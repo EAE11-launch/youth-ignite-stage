@@ -680,6 +680,25 @@
     }
   }
 
+  // Bulletproof auto-play & seamless loop handlers for Worship Lyrics motion video backgrounds
+  if (els.lyricsBgVideo) {
+    els.lyricsBgVideo.addEventListener('canplay', () => {
+      if (state.mode === 'lyrics' && !els.lyricsBgVideo.hidden && els.lyricsBgVideo.paused) {
+        els.lyricsBgVideo.muted = true;
+        els.lyricsBgVideo.loop = true;
+        els.lyricsBgVideo.play().catch(() => {});
+      }
+    });
+    els.lyricsBgVideo.addEventListener('ended', () => {
+      if (state.mode === 'lyrics' && !els.lyricsBgVideo.hidden) {
+        els.lyricsBgVideo.currentTime = 0;
+        els.lyricsBgVideo.muted = true;
+        els.lyricsBgVideo.loop = true;
+        els.lyricsBgVideo.play().catch(() => {});
+      }
+    });
+  }
+
   async function renderMediaStage(autoPlay = false) {
     const m = state.media;
     if (!m || !m.id) return;

@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=23" />
+  <link rel="stylesheet" href="console.css?v=24" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -285,9 +285,9 @@
                     <button type="button" class="mini-chip is-active" data-lyrics-mood="dual">Praise Glow</button>
                     <button type="button" class="mini-chip" data-lyrics-mood="soaking">Soaking Calm</button>
                     <button type="button" class="mini-chip" data-lyrics-mood="custom" id="btn-lyrics-bg-custom" disabled title="Upload a video or image background first">Custom BG</button>
-                    <button type="button" class="mini-chip btn-upload-lbg" id="btn-upload-lyrics-bg" title="Upload your own looping video (MP4/WEBM) or image (PNG/JPG) as Worship Lyrics background">⬆ Upload BG</button>
+                    <button type="button" class="mini-chip btn-upload-lbg" id="btn-upload-lyrics-bg" title="Upload a looping video (MP4/WEBM/MOV) or image (PNG/JPG) as Worship Lyrics background">⬆ Video / Image BG</button>
                     <button type="button" class="mini-chip btn-delete" id="btn-delete-lyrics-bg" hidden title="Remove custom worship background">🗑</button>
-                    <input type="file" id="lyrics-bg-input" accept="video/*,image/png,image/jpeg,image/webp,image/gif" hidden />
+                    <input type="file" id="lyrics-bg-input" accept=".mp4,.webm,.mov,.m4v,video/*,image/png,image/jpeg,image/webp,image/gif" hidden />
                   </div>
                 </div>
 
@@ -839,7 +839,7 @@
         <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=23"
+            src="stage.html?preview=1&v=24"
             title="Live LED Wall Preview"
             allow="autoplay"
             tabindex="-1"
@@ -973,9 +973,9 @@
   <!-- Master Booth Audio Player (Guarantees 100% Unmuted Offline Video Audio with Zero Autoplay Blocks) -->
   <video id="booth-audio-master" playsinline preload="auto" hidden></video>
 
-  <script src="data.js?v=23"></script>
-  <script src="deckstore.js?v=23"></script>
-  <script src="mediastore.js?v=23"></script>
-  <script src="console.js?v=23"></script>
+  <script src="data.js?v=24"></script>
+  <script src="deckstore.js?v=24"></script>
+  <script src="mediastore.js?v=24"></script>
+  <script src="console.js?v=24"></script>
 </body>
 </html>
