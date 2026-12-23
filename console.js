@@ -344,6 +344,8 @@
     aspectRatio: '16:9',
     brightness: 1,
     textScale: 1,
+    fontFamily: 'poster',
+    customFont: '',
     showQR: true,
     noticeVisible: false,
     noticeText: '',
@@ -439,6 +441,10 @@
     btnStageFontDec: document.getElementById('btn-stage-font-dec'),
     btnStageFontInc: document.getElementById('btn-stage-font-inc'),
     btnStageFontReset: document.getElementById('btn-stage-font-reset'),
+    ledFontFamily: document.getElementById('led-font-family'),
+    btnStageFontFamilyReset: document.getElementById('btn-stage-font-family-reset'),
+    ledCustomFontRow: document.getElementById('led-custom-font-row'),
+    ledCustomFontInput: document.getElementById('led-custom-font-input'),
     uiScaleBtns: Array.from(document.querySelectorAll('[data-ui-scale]')),
     btnLaunch: document.getElementById('btn-launch-stage'),
     btnHero: document.getElementById('btn-hero'),
@@ -2921,7 +2927,7 @@
     }
 
     const applyStageTextScale = (nextPct, saveNow = true) => {
-      const clampedPct = Math.round(Math.max(60, Math.min(160, Number(nextPct) || 100)) / 5) * 5;
+      const clampedPct = Math.round(Math.max(50, Math.min(180, Number(nextPct) || 100)) / 5) * 5;
       state.textScale = Math.round(clampedPct) / 100;
       if (els.ledTextScale) els.ledTextScale.value = String(clampedPct);
       if (els.btnStageFontReset) els.btnStageFontReset.textContent = `${clampedPct}%`;
@@ -2945,6 +2951,44 @@
     }
     if (els.btnStageFontReset) {
       els.btnStageFontReset.addEventListener('click', () => applyStageTextScale(100, true));
+    }
+
+    const applyStageFontChoice = (nextFamily, nextCustom, saveNow = true) => {
+      const allowed = ['poster', 'montserrat', 'inter', 'impact', 'bahnschrift', 'georgia', 'trebuchet', 'custom'];
+      const family = allowed.includes(nextFamily) ? nextFamily : 'poster';
+      state.fontFamily = family;
+      if (typeof nextCustom === 'string') {
+        state.customFont = nextCustom.slice(0, 60);
+      }
+      if (els.ledFontFamily) els.ledFontFamily.value = family;
+      if (els.ledCustomFontRow) els.ledCustomFontRow.hidden = family !== 'custom';
+      if (els.ledCustomFontInput && typeof nextCustom === 'string' && els.ledCustomFontInput.value !== state.customFont) {
+        els.ledCustomFontInput.value = state.customFont;
+      }
+      publishState();
+      if (saveNow) persistDesktopKv('stage_state', state, true);
+    };
+
+    if (els.ledFontFamily) {
+      els.ledFontFamily.addEventListener('change', () => {
+        applyStageFontChoice(els.ledFontFamily.value, state.customFont || '', true);
+        if (els.ledFontFamily.value === 'custom' && els.ledCustomFontInput) {
+          els.ledCustomFontInput.focus();
+        }
+      });
+    }
+    if (els.ledCustomFontInput) {
+      els.ledCustomFontInput.addEventListener('input', () =>
+        applyStageFontChoice('custom', els.ledCustomFontInput.value, false)
+      );
+      els.ledCustomFontInput.addEventListener('change', () =>
+        applyStageFontChoice('custom', els.ledCustomFontInput.value, true)
+      );
+    }
+    if (els.btnStageFontFamilyReset) {
+      els.btnStageFontFamilyReset.addEventListener('click', () =>
+        applyStageFontChoice('poster', '', true)
+      );
     }
 
     els.uiScaleBtns.forEach((btn) => {
@@ -3525,10 +3569,14 @@
     if (els.ledBrightness) els.ledBrightness.value = String(brPct);
     if (els.btnBrightnessReset) els.btnBrightnessReset.textContent = `${brPct}%`;
     const tsPct = Math.round(
-      Math.max(0.6, Math.min(1.6, typeof state.textScale === 'number' ? state.textScale : 1)) * 100
+      Math.max(0.5, Math.min(1.8, typeof state.textScale === 'number' ? state.textScale : 1)) * 100
     );
     if (els.ledTextScale) els.ledTextScale.value = String(tsPct);
     if (els.btnStageFontReset) els.btnStageFontReset.textContent = `${tsPct}%`;
+    const activeFont = state.fontFamily || 'poster';
+    if (els.ledFontFamily) els.ledFontFamily.value = activeFont;
+    if (els.ledCustomFontRow) els.ledCustomFontRow.hidden = activeFont !== 'custom';
+    if (els.ledCustomFontInput) els.ledCustomFontInput.value = state.customFont || '';
     const uiScale = ['compact', 'normal', 'large'].includes(lyricsPrefs.uiScale) ? lyricsPrefs.uiScale : 'normal';
     document.documentElement.dataset.uiScale = uiScale;
     els.uiScaleBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.uiScale === uiScale));

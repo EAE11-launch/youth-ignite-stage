@@ -39,12 +39,86 @@
     noticeLabel: 'ANNOUNCEMENT',
   };
 
+  const STAGE_FONT_PRESETS = {
+    poster: {
+      display: "'Barlow Condensed', 'Bahnschrift Condensed', 'Arial Narrow', 'Impact', sans-serif",
+      title: "'Barlow Condensed', 'Bahnschrift SemiCondensed', 'Segoe UI', sans-serif",
+      geo: "'Montserrat', 'Segoe UI', system-ui, sans-serif",
+      body: "'Inter', 'Segoe UI', system-ui, sans-serif",
+    },
+    montserrat: {
+      display: "'Montserrat', 'Segoe UI', system-ui, sans-serif",
+      title: "'Montserrat', 'Segoe UI', system-ui, sans-serif",
+      geo: "'Montserrat', 'Segoe UI', system-ui, sans-serif",
+      body: "'Montserrat', 'Inter', 'Segoe UI', sans-serif",
+    },
+    inter: {
+      display: "'Inter', 'Segoe UI', system-ui, sans-serif",
+      title: "'Inter', 'Segoe UI', system-ui, sans-serif",
+      geo: "'Inter', 'Segoe UI', system-ui, sans-serif",
+      body: "'Inter', 'Segoe UI', system-ui, sans-serif",
+    },
+    impact: {
+      display: "Impact, 'Arial Black', 'Barlow Condensed', sans-serif",
+      title: "Impact, 'Arial Black', 'Barlow Condensed', sans-serif",
+      geo: "'Montserrat', 'Segoe UI', system-ui, sans-serif",
+      body: "'Inter', 'Segoe UI', system-ui, sans-serif",
+    },
+    bahnschrift: {
+      display: "'Bahnschrift Condensed', 'Bahnschrift', 'Barlow Condensed', 'Arial Narrow', sans-serif",
+      title: "'Bahnschrift SemiCondensed', 'Bahnschrift', 'Barlow Condensed', sans-serif",
+      geo: "'Bahnschrift', 'Segoe UI', sans-serif",
+      body: "'Bahnschrift', 'Segoe UI', sans-serif",
+    },
+    georgia: {
+      display: "Georgia, Cambria, 'Times New Roman', serif",
+      title: "Georgia, Cambria, 'Times New Roman', serif",
+      geo: "Georgia, Cambria, 'Times New Roman', serif",
+      body: "Georgia, Cambria, 'Times New Roman', serif",
+    },
+    trebuchet: {
+      display: "'Trebuchet MS', 'Segoe UI', sans-serif",
+      title: "'Trebuchet MS', 'Segoe UI', sans-serif",
+      geo: "'Trebuchet MS', 'Segoe UI', sans-serif",
+      body: "'Trebuchet MS', 'Segoe UI', sans-serif",
+    },
+  };
+
+  function sanitizeFontName(raw) {
+    return String(raw || '')
+      .replace(/["'`;{}\\/<>]/g, '')
+      .trim()
+      .slice(0, 60);
+  }
+
+  function applyStageFont(fontKey, customName) {
+    const root = document.documentElement;
+    if (fontKey === 'custom') {
+      const clean = sanitizeFontName(customName);
+      if (clean) {
+        const stack = `'${clean}', 'Montserrat', 'Segoe UI', system-ui, sans-serif`;
+        root.style.setProperty('--font-display', stack);
+        root.style.setProperty('--font-title', stack);
+        root.style.setProperty('--font-geo', stack);
+        root.style.setProperty('--font-body', stack);
+        return;
+      }
+    }
+    const preset = STAGE_FONT_PRESETS[fontKey] || STAGE_FONT_PRESETS.poster;
+    root.style.setProperty('--font-display', preset.display);
+    root.style.setProperty('--font-title', preset.title);
+    root.style.setProperty('--font-geo', preset.geo);
+    root.style.setProperty('--font-body', preset.body);
+  }
+
   const DEFAULT_STATE = {
     mode: 'hero', // hero | countdown | slate | question | scripture | schedule | ambient | blackout | deck | lyrics
     accent: 'dual', // dual | orange | cyan | soaking
     aspectRatio: '16:9', // 16:9 | 4:3
     brightness: 1, // 0.25 to 1.0
-    textScale: 1, // 0.6 to 1.6 global LED text resize multiplier
+    textScale: 1, // 0.5 to 1.8 global LED text resize multiplier (100% of all LED text)
+    fontFamily: 'poster', // poster | montserrat | inter | impact | bahnschrift | georgia | trebuchet | custom
+    customFont: '',
     showQR: true,
     noticeVisible: false,
     noticeText: '',
@@ -661,9 +735,10 @@
 
     const ts =
       typeof state.textScale === 'number' && Number.isFinite(state.textScale)
-        ? Math.max(0.6, Math.min(1.6, state.textScale))
+        ? Math.max(0.5, Math.min(1.8, state.textScale))
         : 1;
     document.body.style.setProperty('--text-scale', String(ts));
+    applyStageFont(state.fontFamily || 'poster', state.customFont || '');
     els.qSessionLabel.textContent = b.convLabel;
     els.qPanelists.textContent = b.convPanelists;
     els.cornerQrTitle.textContent = b.qrTitle;
