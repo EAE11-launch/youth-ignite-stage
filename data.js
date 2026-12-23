@@ -62,7 +62,7 @@ window.YI_STAGE_CONFIG = {
   ],
 
   mediaSlots: [
-    { id: 'vid-instructional', day: 'Daily (Day 1–3)', title: 'Instructional Video', subtitle: 'Camp Reminders & Guidelines (Emmanuel)', expected: 'video' },
+    { id: 'vid-instructional', day: 'Daily (Day 1–3)', title: 'Instructional Video', subtitle: 'Camp Reminders & Guidelines', expected: 'video' },
     { id: 'vid-father', day: 'Day 1 · 7:30 PM', title: 'VIDEO: “FATHER”', subtitle: 'Night 1 Rally Opener', expected: 'video' },
     { id: 'vid-unstoppable', day: 'Day 2 · 7:30 PM', title: 'VIDEO: “UNSTOPPABLE”', subtitle: 'Night 2 Rally Opener', expected: 'video' },
     { id: 'img-featured', day: 'Any Day', title: 'Featured Graphic / Poster', subtitle: 'Fullscreen Image Display', expected: 'image' },
