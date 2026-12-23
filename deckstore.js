@@ -137,7 +137,7 @@
           body: JSON.stringify(meta),
         });
         if (!metaRes.ok) throw new Error('Could not save PDF metadata to disk.');
-        return { ...meta, pdfBlob: deck.pdfBlob };
+        return meta;
       }
 
       const slidesPayload = JSON.stringify({ slides: deck.slides || [] });
@@ -221,18 +221,27 @@
 
     const db = await openDB();
     return new Promise((resolve, reject) => {
+      const list = [];
       const tx = db.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).getAll();
-      req.onsuccess = () => {
-        const list = (req.result || []).map((d) => ({
-          slotId: d.slotId,
-          fileName: d.fileName,
-          kind: d.kind,
-          slideCount: d.slideCount || (d.slides ? d.slides.length : 0),
-          uploadedAt: d.uploadedAt,
-          converter: d.converter || null,
-        }));
-        resolve(list);
+      const req = tx.objectStore(STORE_NAME).openCursor();
+      req.onsuccess = (e) => {
+        const cursor = e.target.result;
+        if (cursor) {
+          const d = cursor.value;
+          if (d) {
+            list.push({
+              slotId: d.slotId,
+              fileName: d.fileName,
+              kind: d.kind,
+              slideCount: d.slideCount || (d.slides ? d.slides.length : 0),
+              uploadedAt: d.uploadedAt,
+              converter: d.converter || null,
+            });
+          }
+          cursor.continue();
+        } else {
+          resolve(list);
+        }
       };
       req.onerror = () => reject(req.error);
     });

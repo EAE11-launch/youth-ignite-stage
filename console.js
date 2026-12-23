@@ -6,6 +6,14 @@
 'use strict';
 
 (function () {
+  // Global crash shield so transient UI or file errors never freeze the Media Booth console
+  window.addEventListener('error', (e) => {
+    if (e && e.message) console.warn('[Console Guard]', e.message);
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    if (e) e.preventDefault();
+  });
+
   const CFG = window.YI_STAGE_CONFIG;
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CFG.channelName) : null;
   const targetOrigin = window.location.protocol === 'file:' ? '*' : window.location.origin;
@@ -979,7 +987,15 @@
   }
 
   function broadcastDeckPayload(slotId, deck, revision) {
-    const packet = { type: 'DECK_PAYLOAD', payload: { slotId, deck, revision } };
+    // Never duplicate huge raw PDF blobs across channels when offline disk URL (pdfUrl) exists
+    let safeDeck = deck;
+    if (deck && deck.pdfUrl && deck.pdfBlob) {
+      const { pdfBlob, ...rest } = deck;
+      safeDeck = rest;
+    } else if (deck && deck.pdfBlob && deck.pdfBlob.size > 20 * 1024 * 1024) {
+      safeDeck = null; // Let stage read large web IndexedDB PDF directly without 3x RAM copy
+    }
+    const packet = { type: 'DECK_PAYLOAD', payload: { slotId, deck: safeDeck, revision } };
     if (els.previewIframe && els.previewIframe.contentWindow) {
       els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
     }
@@ -1786,9 +1802,19 @@
       syncOverride && typeof syncOverride.paused === 'boolean'
         ? syncOverride.paused
         : !autoPlay;
+
+    // Zero-RAM-copy broadcast: strip raw blob when disk URL exists, and avoid cloning >20MB web blobs 3x
+    let safeItem = item;
+    if (item && item.mediaUrl && item.blob) {
+      const { blob, ...rest } = item;
+      safeItem = rest;
+    } else if (item && item.blob && item.blob.size > 20 * 1024 * 1024) {
+      safeItem = null; // Stage will load directly from IndexedDB by ID without duplicating RAM
+    }
+
     const packet = {
       type: 'MEDIA_PAYLOAD',
-      payload: { id, item, revision, autoPlay, syncTime, syncPaused },
+      payload: { id, item: safeItem, revision, autoPlay, syncTime, syncPaused },
     };
     if (els.previewIframe && els.previewIframe.contentWindow) {
       els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
@@ -1967,26 +1993,35 @@
     if (!files.length || !window.YI_MEDIA) return;
     if (els.btnUploadLyricsBg) {
       els.btnUploadLyricsBg.disabled = true;
-      els.btnUploadLyricsBg.textContent = `Saving (${files.length})...`;
+      els.btnUploadLyricsBg.textContent = `Saving 1/${files.length}...`;
     }
     let lastSavedId = null;
+    const errors = [];
     try {
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        const newId = `lyrics_bg_${Date.now()}_${i}`;
-        const saved = await window.YI_MEDIA.ingestMediaFile(file, {
-          id: newId,
-          name: file.name.replace(/\.[^.]+$/, '') || 'Worship Background',
-          isSlot: false,
-        });
-        lastSavedId = saved.id;
+        if (els.btnUploadLyricsBg) {
+          els.btnUploadLyricsBg.textContent = `Saving ${i + 1}/${files.length}...`;
+        }
+        try {
+          const newId = `lyrics_bg_${Date.now()}_${i}`;
+          const saved = await window.YI_MEDIA.ingestMediaFile(file, {
+            id: newId,
+            name: file.name.replace(/\.[^.]+$/, '') || 'Worship Background',
+            isSlot: false,
+          });
+          lastSavedId = saved.id;
+        } catch (fileErr) {
+          errors.push(`${file.name}: ${fileErr && fileErr.message ? fileErr.message : 'failed'}`);
+        }
       }
       await refreshMediaLibrary();
       if (lastSavedId) {
         await selectLyricsBgById(lastSavedId, true);
       }
-    } catch (err) {
-      alert(err && err.message ? err.message : 'Could not upload worship background file.');
+      if (errors.length) {
+        alert(`Some background files were skipped:\n\n${errors.join('\n')}`);
+      }
     } finally {
       if (els.btnUploadLyricsBg) {
         els.btnUploadLyricsBg.disabled = false;

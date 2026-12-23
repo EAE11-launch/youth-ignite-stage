@@ -171,6 +171,26 @@
     updatedAt: Date.now(),
   };
 
+  // Global crash shield so transient browser/media hiccups never freeze the LED Wall
+  window.addEventListener('error', (e) => {
+    if (e && e.message) console.warn('[Stage Guard]', e.message);
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    if (e) e.preventDefault();
+  });
+
+  const MAX_DECK_CACHE = 2;
+  const MAX_MEDIA_CACHE = 4;
+
+  function setBoundedCache(map, key, value, maxEntries) {
+    if (map.has(key)) map.delete(key);
+    map.set(key, value);
+    while (map.size > maxEntries) {
+      const oldestKey = map.keys().next().value;
+      map.delete(oldestKey);
+    }
+  }
+
   let state = loadState();
   let lastHeroTitleRendered = null;
   let lastQrUrlRendered = null;
@@ -486,7 +506,7 @@
     if (!deck && window.YI_DECKS) {
       try {
         deck = await window.YI_DECKS.getDeck(ref.slotId);
-        if (deck) deckCache.set(cacheKey, deck);
+        if (deck) setBoundedCache(deckCache, cacheKey, deck, MAX_DECK_CACHE);
       } catch {
         deck = null;
       }
@@ -638,7 +658,7 @@
     if (!item && window.YI_MEDIA) {
       try {
         item = await window.YI_MEDIA.getMediaItem(bgId);
-        if (item) mediaCache.set(key, item);
+        if (item) setBoundedCache(mediaCache, key, item, MAX_MEDIA_CACHE);
       } catch {
         item = null;
       }
@@ -705,6 +725,16 @@
         els.lyricsBgVideo.play().catch(() => {});
       }
     });
+    els.lyricsBgVideo.addEventListener('stalled', () => {
+      if (state.mode === 'lyrics' && !els.lyricsBgVideo.hidden && els.lyricsBgVideo.paused) {
+        els.lyricsBgVideo.play().catch(() => {});
+      }
+    });
+    els.lyricsBgVideo.addEventListener('error', () => {
+      // Fall back gracefully to poster motion backdrop if a video file is unreadable
+      document.body.removeAttribute('data-custom-bg');
+      if (els.lyricsCustomBg) els.lyricsCustomBg.hidden = true;
+    });
   }
 
   async function renderMediaStage(autoPlay = false) {
@@ -716,7 +746,7 @@
     if (!item && window.YI_MEDIA) {
       try {
         item = await window.YI_MEDIA.getMediaItem(m.id);
-        if (item) mediaCache.set(key, item);
+        if (item) setBoundedCache(mediaCache, key, item, MAX_MEDIA_CACHE);
       } catch {
         item = null;
       }
@@ -1067,13 +1097,13 @@
         applyState(e.data.payload);
       } else if (e.data && e.data.type === 'DECK_PAYLOAD' && e.data.payload) {
         const d = e.data.payload;
-        deckCache.set(`${d.slotId}:${d.revision || 0}`, d.deck);
+        if (d.deck) setBoundedCache(deckCache, `${d.slotId}:${d.revision || 0}`, d.deck, MAX_DECK_CACHE);
         if (state.mode === 'deck') renderDeckSlide();
       } else if (e.data && e.data.type === 'DECK_DELETED' && e.data.payload) {
         purgeDeletedDeck(e.data.payload.slotId);
       } else if (e.data && e.data.type === 'MEDIA_PAYLOAD' && e.data.payload) {
         const m = e.data.payload;
-        mediaCache.set(`${m.id}:${m.revision || 0}`, m.item);
+        if (m.item) setBoundedCache(mediaCache, `${m.id}:${m.revision || 0}`, m.item, MAX_MEDIA_CACHE);
         if (isLyricsBgId(m.id)) {
           if (state.mode === 'lyrics') renderLyricsCustomBg();
         } else {
@@ -1115,13 +1145,13 @@
       applyState(e.data.payload);
     } else if (e.data && e.data.type === 'DECK_PAYLOAD' && e.data.payload) {
       const d = e.data.payload;
-      deckCache.set(`${d.slotId}:${d.revision || 0}`, d.deck);
+      if (d.deck) setBoundedCache(deckCache, `${d.slotId}:${d.revision || 0}`, d.deck, MAX_DECK_CACHE);
       if (state.mode === 'deck') renderDeckSlide();
     } else if (e.data && e.data.type === 'DECK_DELETED' && e.data.payload) {
       purgeDeletedDeck(e.data.payload.slotId);
     } else if (e.data && e.data.type === 'MEDIA_PAYLOAD' && e.data.payload) {
       const m = e.data.payload;
-      mediaCache.set(`${m.id}:${m.revision || 0}`, m.item);
+      if (m.item) setBoundedCache(mediaCache, `${m.id}:${m.revision || 0}`, m.item, MAX_MEDIA_CACHE);
       if (isLyricsBgId(m.id)) {
         if (state.mode === 'lyrics') renderLyricsCustomBg();
       } else {
@@ -1233,8 +1263,14 @@
   }
 
   function animateParticles(ts) {
-    // Pause Canvas 2D particle drawing when fullscreen video, slides, or blackout covers the LED wall
-    if (state.mode !== 'blackout' && state.mode !== 'media' && state.mode !== 'deck') {
+    // Pause Canvas 2D particle drawing when fullscreen video, slides, blackout, or custom worship BG covers the LED wall
+    const coveredByCustomWorshipBg = state.mode === 'lyrics' && document.body.dataset.customBg === '1';
+    if (
+      state.mode !== 'blackout' &&
+      state.mode !== 'media' &&
+      state.mode !== 'deck' &&
+      !coveredByCustomWorshipBg
+    ) {
       const { w, h } = getStageSize();
       ctx.clearRect(0, 0, w, h);
       const speedMul = state.accent === 'soaking' ? 0.48 : 1;
@@ -1273,6 +1309,19 @@
      ======================================================================== */
 
   if (!isPreview) {
+    // Keep external LED Wall screen awake continuously across a week-long camp
+    const requestStageWakeLock = async () => {
+      try {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+          await navigator.wakeLock.request('screen');
+        }
+      } catch {}
+    };
+    requestStageWakeLock();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') requestStageWakeLock();
+    });
+
     let cursorTimer = null;
     const showCursorBriefly = () => {
       document.body.classList.remove('hide-cursor');

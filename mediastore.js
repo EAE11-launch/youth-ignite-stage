@@ -116,23 +116,32 @@
 
     const db = await openDB();
     return new Promise((resolve, reject) => {
+      const list = [];
       const tx = db.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).getAll();
-      req.onsuccess = () => {
-        const list = (req.result || []).map((m) => ({
-          id: m.id,
-          name: m.name,
-          subtitle: m.subtitle || '',
-          kind: m.kind, // 'video' | 'image'
-          fileName: m.fileName,
-          mimeType: m.mimeType,
-          size: m.size || 0,
-          duration: m.duration || 0,
-          thumbUrl: m.thumbUrl || null,
-          isSlot: Boolean(m.isSlot),
-          uploadedAt: m.uploadedAt || 0,
-        }));
-        resolve(list);
+      const req = tx.objectStore(STORE_NAME).openCursor();
+      req.onsuccess = (e) => {
+        const cursor = e.target.result;
+        if (cursor) {
+          const m = cursor.value;
+          if (m) {
+            list.push({
+              id: m.id,
+              name: m.name,
+              subtitle: m.subtitle || '',
+              kind: m.kind, // 'video' | 'image'
+              fileName: m.fileName,
+              mimeType: m.mimeType,
+              size: m.size || 0,
+              duration: m.duration || 0,
+              thumbUrl: m.thumbUrl || null,
+              isSlot: Boolean(m.isSlot),
+              uploadedAt: m.uploadedAt || 0,
+            });
+          }
+          cursor.continue();
+        } else {
+          resolve(list);
+        }
       };
       req.onerror = () => reject(req.error);
     });
@@ -295,8 +304,9 @@
       uploadedAt: Date.now(),
     };
 
-    await saveMediaItem(item);
-    return item;
+    const saved = await saveMediaItem(item);
+    // In desktop .exe mode, return lightweight disk metadata (mediaUrl) without keeping multi-hundred-MB blob in RAM
+    return saved || item;
   }
 
   global.YI_MEDIA = {
