@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=24" />
+  <link rel="stylesheet" href="console.css?v=25" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -250,11 +250,13 @@
                 </div>
                 <div class="song-btn-row">
                   <button type="button" class="btn-soft" id="btn-edit-song">Edit / Paste Lyrics</button>
-                  <button type="button" class="btn-soft btn-delete" id="btn-delete-song-quick" title="Delete this song">🗑 Delete Song</button>
-                  <button type="button" class="btn-soft" id="btn-lyrics-prev" title="Arrow Left">←</button>
-                  <button type="button" class="btn-soft" id="btn-lyrics-next" title="Arrow Right">→</button>
+                  <button type="button" class="btn-soft btn-delete" id="btn-delete-song-quick" title="Delete this song">🗑 Delete</button>
+                  <button type="button" class="btn-soft" id="btn-song-prev" title="Previous song in setlist">⏮</button>
+                  <button type="button" class="btn-soft" id="btn-lyrics-prev" title="Previous slide (Arrow Left)">←</button>
+                  <button type="button" class="btn-soft" id="btn-lyrics-next" title="Next slide (Arrow Right)">→</button>
+                  <button type="button" class="btn-go btn-sm" id="btn-song-next" title="Jump to next song in setlist">Next Song ⏭</button>
                   <button type="button" class="btn-soft" id="btn-lyrics-clear" title="Clear text but keep motion (Shortcut: C)">
-                    Clear Text <kbd>C</kbd>
+                    Clear <kbd>C</kbd>
                   </button>
                 </div>
               </div>
@@ -284,10 +286,18 @@
                   <div class="mood-toggle">
                     <button type="button" class="mini-chip is-active" data-lyrics-mood="dual">Praise Glow</button>
                     <button type="button" class="mini-chip" data-lyrics-mood="soaking">Soaking Calm</button>
-                    <button type="button" class="mini-chip" data-lyrics-mood="custom" id="btn-lyrics-bg-custom" disabled title="Upload a video or image background first">Custom BG</button>
-                    <button type="button" class="mini-chip btn-upload-lbg" id="btn-upload-lyrics-bg" title="Upload a looping video (MP4/WEBM/MOV) or image (PNG/JPG) as Worship Lyrics background">⬆ Video / Image BG</button>
-                    <button type="button" class="mini-chip btn-delete" id="btn-delete-lyrics-bg" hidden title="Remove custom worship background">🗑</button>
-                    <input type="file" id="lyrics-bg-input" accept=".mp4,.webm,.mov,.m4v,video/*,image/png,image/jpeg,image/webp,image/gif" hidden />
+                    <button type="button" class="mini-chip" data-lyrics-mood="custom" id="btn-lyrics-bg-custom" disabled title="Upload one or more video/image backgrounds first">Custom BG</button>
+                    <button type="button" class="mini-chip btn-upload-lbg" id="btn-upload-lyrics-bg" title="Add one or more looping videos (MP4/WEBM/MOV) or images (PNG/JPG) to your Worship BG Library">+ Add Video / Image BG</button>
+                    <input type="file" id="lyrics-bg-input" accept=".mp4,.webm,.mov,.m4v,video/*,image/png,image/jpeg,image/webp,image/gif" multiple hidden />
+                  </div>
+                </div>
+
+                <div class="lyrics-opt-group">
+                  <span class="opt-label">TRANSITION</span>
+                  <div class="mood-toggle">
+                    <button type="button" class="mini-chip" data-lyrics-trans="instant" title="Crisp instant cut for upbeat praise songs">Instant</button>
+                    <button type="button" class="mini-chip is-active" data-lyrics-trans="smooth" title="Balanced smooth crossfade">Smooth</button>
+                    <button type="button" class="mini-chip" data-lyrics-trans="slow" title="Slow cinematic fade for soaking worship & altar call">Slow Fade</button>
                   </div>
                 </div>
 
@@ -302,16 +312,18 @@
               </div>
 
               <div class="lyrics-bg-strip" id="lyrics-bg-strip" hidden>
-                <img class="lbg-thumb" id="lyrics-bg-thumb" alt="" hidden />
-                <div class="lbg-meta">
-                  <span class="lbg-tag" id="lyrics-bg-kind">CUSTOM BG</span>
-                  <strong class="lbg-name" id="lyrics-bg-name">No custom background</strong>
+                <div class="lbg-strip-top">
+                  <div class="lbg-meta">
+                    <span class="lbg-tag" id="lyrics-bg-kind">WORSHIP BG LIBRARY</span>
+                    <strong class="lbg-name" id="lyrics-bg-name">Click any thumbnail to switch live</strong>
+                  </div>
+                  <label class="lbg-dim-wrap" title="Darken custom background so white lyrics stay sharp and easy to read">
+                    <span>DIM</span>
+                    <input type="range" id="lyrics-bg-dim" min="0" max="80" step="5" value="40" aria-label="Custom worship background darken level" />
+                    <strong id="lyrics-bg-dim-val">40%</strong>
+                  </label>
                 </div>
-                <label class="lbg-dim-wrap" title="Darken custom background so white lyrics stay sharp and easy to read">
-                  <span>DIM</span>
-                  <input type="range" id="lyrics-bg-dim" min="0" max="80" step="5" value="40" aria-label="Custom worship background darken level" />
-                  <strong id="lyrics-bg-dim-val">40%</strong>
-                </label>
+                <div class="lbg-gallery" id="lyrics-bg-gallery"></div>
               </div>
             </div>
 
@@ -839,7 +851,7 @@
         <div class="preview-frame" id="preview-frame" data-aspect="16:9">
           <iframe
             id="stage-preview"
-            src="stage.html?preview=1&v=24"
+            src="stage.html?preview=1&v=25"
             title="Live LED Wall Preview"
             allow="autoplay"
             tabindex="-1"
@@ -973,9 +985,9 @@
   <!-- Master Booth Audio Player (Guarantees 100% Unmuted Offline Video Audio with Zero Autoplay Blocks) -->
   <video id="booth-audio-master" playsinline preload="auto" hidden></video>
 
-  <script src="data.js?v=24"></script>
-  <script src="deckstore.js?v=24"></script>
-  <script src="mediastore.js?v=24"></script>
-  <script src="console.js?v=24"></script>
+  <script src="data.js?v=25"></script>
+  <script src="deckstore.js?v=25"></script>
+  <script src="mediastore.js?v=25"></script>
+  <script src="console.js?v=25"></script>
 </body>
 </html>

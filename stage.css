@@ -1273,7 +1273,24 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: opacity 0.3s ease, transform 0.3s var(--ease-cinematic);
+  transition: opacity 0.28s ease, transform 0.28s var(--ease-cinematic);
+}
+
+.scene--lyrics[data-trans='instant'] .lyrics-stage {
+  transition: opacity 0.06s ease, transform 0.06s ease;
+}
+
+.scene--lyrics[data-trans='smooth'] .lyrics-stage {
+  transition: opacity 0.28s ease, transform 0.28s var(--ease-cinematic);
+}
+
+.scene--lyrics[data-trans='slow'] .lyrics-stage {
+  transition: opacity 0.72s ease, transform 0.72s var(--ease-cinematic);
+}
+
+.lyrics-stage.is-swapping {
+  opacity: 0 !important;
+  transform: translateY(0.6vh) scale(0.99);
 }
 
 .lyrics-stage.is-cleared {

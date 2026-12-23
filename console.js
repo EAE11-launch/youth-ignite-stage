@@ -204,6 +204,9 @@
   let selectedSongId = songs[0] ? songs[0].id : null;
   let activeLyricSlideIdx = 0;
   const LYRICS_BG_ID = 'lyrics_custom_bg';
+  function isLyricsBgId(id) {
+    return typeof id === 'string' && (id === LYRICS_BG_ID || id.startsWith('lyrics_bg_'));
+  }
   let activeLyricsBgItem = null;
   let lyricsMood = lyricsPrefs.mood || 'dual';
   let isEditingNewSong = false;
@@ -553,20 +556,22 @@
     importSongsInput: document.getElementById('import-songs-input'),
     btnEditSong: document.getElementById('btn-edit-song'),
     btnDeleteSongQuick: document.getElementById('btn-delete-song-quick'),
+    btnSongPrev: document.getElementById('btn-song-prev'),
     btnLyricsPrev: document.getElementById('btn-lyrics-prev'),
     btnLyricsNext: document.getElementById('btn-lyrics-next'),
+    btnSongNext: document.getElementById('btn-song-next'),
     btnLyricsClear: document.getElementById('btn-lyrics-clear'),
     lyricsPosBtns: Array.from(document.querySelectorAll('[data-lyrics-pos]')),
     lyricsLinesBtns: Array.from(document.querySelectorAll('[data-lyrics-lines]')),
     lyricsMoodBtns: Array.from(document.querySelectorAll('[data-lyrics-mood]')),
+    lyricsTransBtns: Array.from(document.querySelectorAll('[data-lyrics-trans]')),
     btnLyricsBgCustom: document.getElementById('btn-lyrics-bg-custom'),
     btnUploadLyricsBg: document.getElementById('btn-upload-lyrics-bg'),
-    btnDeleteLyricsBg: document.getElementById('btn-delete-lyrics-bg'),
     lyricsBgInput: document.getElementById('lyrics-bg-input'),
     lyricsBgStrip: document.getElementById('lyrics-bg-strip'),
-    lyricsBgThumb: document.getElementById('lyrics-bg-thumb'),
     lyricsBgKind: document.getElementById('lyrics-bg-kind'),
     lyricsBgName: document.getElementById('lyrics-bg-name'),
+    lyricsBgGallery: document.getElementById('lyrics-bg-gallery'),
     lyricsBgDim: document.getElementById('lyrics-bg-dim'),
     lyricsBgDimVal: document.getElementById('lyrics-bg-dim-val'),
     btnFontDec: document.getElementById('btn-font-dec'),
@@ -1281,10 +1286,9 @@
       .replace(/'/g, '&#39;');
   }
 
-  function renderSongList() {
-    if (!els.songList) return;
+  function getFilteredSongs() {
     const q = songSearchQuery.trim().toLowerCase();
-    const filtered = songs.filter((s) => {
+    return songs.filter((s) => {
       const dayMatch = songFilter === 'all' || (s.day || '').includes(songFilter);
       if (!dayMatch) return false;
       if (!q) return true;
@@ -1294,6 +1298,40 @@
         (s.lyrics || '').toLowerCase().includes(q)
       );
     });
+  }
+
+  function getAdjacentSong(delta) {
+    const list = getFilteredSongs();
+    const pool = list.length ? list : songs;
+    if (pool.length <= 1) return null;
+    const curIdx = pool.findIndex((s) => s.id === selectedSongId);
+    const baseIdx = curIdx >= 0 ? curIdx : 0;
+    const nextIdx = (baseIdx + delta + pool.length) % pool.length;
+    return pool[nextIdx] || null;
+  }
+
+  function jumpRelativeSong(delta, goLive = true) {
+    const nextSong = getAdjacentSong(delta);
+    if (!nextSong) return;
+    selectedSongId = nextSong.id;
+    activeLyricSlideIdx = 0;
+    isEditingNewSong = false;
+    if (els.songEditor) els.songEditor.hidden = true;
+    renderSongList();
+    renderLyricCues();
+    const rowEl = els.songList ? els.songList.querySelector(`[data-song-id="${nextSong.id}"]`) : null;
+    if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const slides = parseLyricsToSlides(nextSong.lyrics);
+    if (goLive && slides.length > 0) {
+      sendLyricSlideLive(nextSong, 0);
+    } else if (goLive && state.mode === 'lyrics') {
+      clearLyricsTextOnly();
+    }
+  }
+
+  function renderSongList() {
+    if (!els.songList) return;
+    const filtered = getFilteredSongs();
 
     if (!filtered.length) {
       els.songList.innerHTML =
@@ -1339,6 +1377,11 @@
     const slide = slides[clamped];
 
     const useCustomBg = lyricsMood === 'custom' && Boolean(activeLyricsBgItem);
+    const activeBgId = activeLyricsBgItem ? activeLyricsBgItem.id : null;
+    const activeBgRev = activeLyricsBgItem ? activeLyricsBgItem.uploadedAt || 0 : 0;
+    const activeTrans = ['instant', 'smooth', 'slow'].includes(lyricsPrefs.transition)
+      ? lyricsPrefs.transition
+      : 'smooth';
     state.lyrics = {
       songId: song.id,
       songTitle: song.title,
@@ -1349,12 +1392,14 @@
       cleared: false,
       fontScale: lyricsPrefs.fontScale || 1,
       position: lyricsPrefs.position || 'upper',
+      transition: activeTrans,
       customBg: useCustomBg,
-      customBgRev: activeLyricsBgItem ? activeLyricsBgItem.uploadedAt || 0 : 0,
+      customBgId: activeBgId,
+      customBgRev: activeBgRev,
       bgDim: typeof lyricsPrefs.bgDim === 'number' ? lyricsPrefs.bgDim : 0.4,
     };
     if (useCustomBg && activeLyricsBgItem) {
-      broadcastMediaPayload(LYRICS_BG_ID, activeLyricsBgItem, activeLyricsBgItem.uploadedAt || 0, true);
+      broadcastMediaPayload(activeBgId, activeLyricsBgItem, activeBgRev, true);
     }
     setMode('lyrics', useCustomBg ? 'custom' : lyricsMood);
     renderLyricCues();
@@ -1362,11 +1407,18 @@
 
   function clearLyricsTextOnly() {
     const useCustomBg = lyricsMood === 'custom' && Boolean(activeLyricsBgItem);
+    const activeBgId = activeLyricsBgItem ? activeLyricsBgItem.id : null;
+    const activeBgRev = activeLyricsBgItem ? activeLyricsBgItem.uploadedAt || 0 : 0;
+    const activeTrans = ['instant', 'smooth', 'slow'].includes(lyricsPrefs.transition)
+      ? lyricsPrefs.transition
+      : 'smooth';
     state.lyrics = {
       ...(state.lyrics || {}),
       cleared: true,
+      transition: activeTrans,
       customBg: useCustomBg,
-      customBgRev: activeLyricsBgItem ? activeLyricsBgItem.uploadedAt || 0 : 0,
+      customBgId: activeBgId,
+      customBgRev: activeBgRev,
       bgDim: typeof lyricsPrefs.bgDim === 'number' ? lyricsPrefs.bgDim : 0.4,
     };
     setMode('lyrics', useCustomBg ? 'custom' : lyricsMood);
@@ -1482,8 +1534,17 @@
         els.lyricsUpnextBar.dataset.nextIdx = String(nextIdx);
         els.lyricsUpnextBar.hidden = false;
       } else {
-        els.lyricsUpnextText.textContent = 'END OF SONG · Click to clear text (C)';
-        els.lyricsUpnextBar.dataset.nextIdx = 'clear';
+        const nextSong = getAdjacentSong(1);
+        if (nextSong && nextSong.id !== song.id) {
+          const nextHasLyrics = parseLyricsToSlides(nextSong.lyrics).length > 0;
+          els.lyricsUpnextText.textContent = nextHasLyrics
+            ? `NEXT SONG → ${nextSong.title} (Click to start Slide #1)`
+            : `NEXT SONG → ${nextSong.title} (Open song to add lyrics)`;
+          els.lyricsUpnextBar.dataset.nextIdx = 'next-song';
+        } else {
+          els.lyricsUpnextText.textContent = 'END OF SONG · Click to clear text (C)';
+          els.lyricsUpnextBar.dataset.nextIdx = 'clear';
+        }
         els.lyricsUpnextBar.hidden = false;
       }
     }
@@ -1753,136 +1814,226 @@
     }
   }
 
+  function getSavedLyricsBgList() {
+    return Array.from(mediaSummaries.values())
+      .filter((m) => isLyricsBgId(m.id))
+      .sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+  }
+
   function updateLyricsBgUI() {
-    const summary = mediaSummaries.get(LYRICS_BG_ID) || activeLyricsBgItem;
-    const hasBg = Boolean(summary);
+    const list = getSavedLyricsBgList();
+    const hasBg = list.length > 0;
+    const activeId = activeLyricsBgItem ? activeLyricsBgItem.id : (list[0] ? list[0].id : null);
+
     if (els.btnLyricsBgCustom) {
       els.btnLyricsBgCustom.disabled = !hasBg;
       els.btnLyricsBgCustom.title = hasBg
-        ? `Use uploaded ${summary.kind === 'video' ? 'looping video' : 'image'}: ${summary.fileName || summary.name}`
-        : 'Upload a video or image background first';
-    }
-    if (els.btnDeleteLyricsBg) {
-      els.btnDeleteLyricsBg.hidden = !hasBg;
-    }
-    if (els.btnUploadLyricsBg) {
-      els.btnUploadLyricsBg.textContent = hasBg ? '⬆ Change Video / Image' : '⬆ Video / Image BG';
+        ? `Switch to your custom Worship BG library (${list.length} saved)`
+        : 'Upload one or more looping videos or images first';
     }
     if (els.lyricsBgStrip) {
       els.lyricsBgStrip.hidden = !hasBg;
     }
     if (hasBg) {
+      const activeSummary = list.find((m) => m.id === activeId) || list[0];
       if (els.lyricsBgKind) {
-        els.lyricsBgKind.textContent =
-          summary.kind === 'video' ? 'CUSTOM VIDEO LOOP (MUTED)' : 'CUSTOM IMAGE BACKDROP';
+        els.lyricsBgKind.textContent = `WORSHIP BG LIBRARY (${list.length} SAVED · AUTO-LOOP)`;
       }
-      if (els.lyricsBgName) {
-        const sizeLabel = summary.size && window.YI_MEDIA ? ` (${window.YI_MEDIA.formatBytes(summary.size)})` : '';
-        els.lyricsBgName.textContent = `${summary.fileName || summary.name || 'Custom Background'}${sizeLabel}`;
+      if (els.lyricsBgName && activeSummary) {
+        const sizeLabel =
+          activeSummary.size && window.YI_MEDIA ? ` (${window.YI_MEDIA.formatBytes(activeSummary.size)})` : '';
+        els.lyricsBgName.textContent = `Active: ${activeSummary.fileName || activeSummary.name}${sizeLabel}`;
       }
-      if (els.lyricsBgThumb) {
-        if (summary.thumbUrl) {
-          els.lyricsBgThumb.src = summary.thumbUrl;
-          els.lyricsBgThumb.hidden = false;
-        } else {
-          els.lyricsBgThumb.hidden = true;
-        }
+      if (els.lyricsBgGallery) {
+        els.lyricsBgGallery.innerHTML = list
+          .map((m) => {
+            const isSelected = lyricsMood === 'custom' && m.id === activeId;
+            const isVid = m.kind === 'video';
+            return `
+              <div class="lbg-card ${isSelected ? 'is-active' : ''}" data-select-lbg="${escapeText(m.id)}" role="button" tabindex="0" title="Click to switch worship background to ${escapeText(m.fileName || m.name)}">
+                <button type="button" class="lbg-card-del" data-del-lbg="${escapeText(m.id)}" title="Delete this worship background">&times;</button>
+                <div class="lbg-card-preview">
+                  ${m.thumbUrl ? `<img src="${m.thumbUrl}" alt="" />` : `<span>${isVid ? 'VIDEO' : 'IMAGE'}</span>`}
+                  <span class="lbg-card-badge ${isVid ? 'lbg-card-badge--video' : ''}">${isVid ? 'LOOP' : 'IMG'}</span>
+                </div>
+                <span class="lbg-card-name">${escapeText(m.name || m.fileName)}</span>
+              </div>
+            `;
+          })
+          .join('');
+
+        els.lyricsBgGallery.querySelectorAll('[data-select-lbg]').forEach((card) => {
+          card.addEventListener('click', (e) => {
+            if (e.target && e.target.closest('[data-del-lbg]')) return;
+            selectLyricsBgById(card.dataset.selectLbg, true);
+          });
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              selectLyricsBgById(card.dataset.selectLbg, true);
+            }
+          });
+        });
+
+        els.lyricsBgGallery.querySelectorAll('[data-del-lbg]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            handleLyricsBgDelete(btn.dataset.delLbg);
+          });
+        });
       }
     } else if (lyricsMood === 'custom') {
       lyricsMood = 'dual';
       lyricsPrefs.mood = 'dual';
+      lyricsPrefs.customBgId = null;
       saveLyricsPrefs();
     }
     els.lyricsMoodBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.lyricsMood === lyricsMood));
   }
 
+  async function selectLyricsBgById(bgId, activateCustom = true) {
+    if (!window.YI_MEDIA || !bgId) return;
+    try {
+      const item = await window.YI_MEDIA.getMediaItem(bgId);
+      if (!item) return;
+      activeLyricsBgItem = item;
+      lyricsPrefs.customBgId = item.id;
+      if (activateCustom) {
+        lyricsMood = 'custom';
+        lyricsPrefs.mood = 'custom';
+      }
+      saveLyricsPrefs();
+      updateLyricsBgUI();
+
+      const rev = item.uploadedAt || Date.now();
+      broadcastMediaPayload(item.id, item, rev, true);
+
+      if (state.lyrics) {
+        state.lyrics.customBg = lyricsMood === 'custom';
+        state.lyrics.customBgId = item.id;
+        state.lyrics.customBgRev = rev;
+        state.lyrics.bgDim = typeof lyricsPrefs.bgDim === 'number' ? lyricsPrefs.bgDim : 0.4;
+      }
+
+      if (activateCustom) {
+        if (state.mode === 'lyrics') {
+          state.accent = 'custom';
+          publishState();
+        } else {
+          const song = getSelectedSong();
+          if (song && parseLyricsToSlides(song.lyrics).length > 0) {
+            sendLyricSlideLive(song, activeLyricSlideIdx);
+          }
+        }
+      }
+    } catch {
+      // Ignore missing item
+    }
+  }
+
   async function loadLyricsBgItem() {
     if (!window.YI_MEDIA) return;
+    const list = getSavedLyricsBgList();
+    if (!list.length) {
+      activeLyricsBgItem = null;
+      updateLyricsBgUI();
+      return;
+    }
+    const preferredId =
+      lyricsPrefs.customBgId && list.some((m) => m.id === lyricsPrefs.customBgId)
+        ? lyricsPrefs.customBgId
+        : list[0].id;
     try {
-      activeLyricsBgItem = await window.YI_MEDIA.getMediaItem(LYRICS_BG_ID);
+      activeLyricsBgItem = await window.YI_MEDIA.getMediaItem(preferredId);
     } catch {
       activeLyricsBgItem = null;
     }
     updateLyricsBgUI();
     if (activeLyricsBgItem && lyricsMood === 'custom') {
-      broadcastMediaPayload(LYRICS_BG_ID, activeLyricsBgItem, activeLyricsBgItem.uploadedAt || 0, true);
+      const rev = activeLyricsBgItem.uploadedAt || 0;
+      broadcastMediaPayload(activeLyricsBgItem.id, activeLyricsBgItem, rev, true);
       if (state.lyrics) {
         state.lyrics.customBg = true;
-        state.lyrics.customBgRev = activeLyricsBgItem.uploadedAt || 0;
+        state.lyrics.customBgId = activeLyricsBgItem.id;
+        state.lyrics.customBgRev = rev;
         state.lyrics.bgDim = typeof lyricsPrefs.bgDim === 'number' ? lyricsPrefs.bgDim : 0.4;
       }
       if (state.mode === 'lyrics') publishState();
     }
   }
 
-  async function handleLyricsBgUpload(file) {
-    if (!file || !window.YI_MEDIA) return;
+  async function handleLyricsBgUpload(fileList) {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (!files.length || !window.YI_MEDIA) return;
     if (els.btnUploadLyricsBg) {
       els.btnUploadLyricsBg.disabled = true;
-      els.btnUploadLyricsBg.textContent = 'Saving...';
+      els.btnUploadLyricsBg.textContent = `Saving (${files.length})...`;
     }
+    let lastSavedId = null;
     try {
-      const saved = await window.YI_MEDIA.ingestMediaFile(file, {
-        id: LYRICS_BG_ID,
-        name: file.name.replace(/\.[^.]+$/, '') || 'Worship Lyrics Background',
-        isSlot: false,
-      });
-      activeLyricsBgItem = (await window.YI_MEDIA.getMediaItem(LYRICS_BG_ID)) || saved;
-      await refreshMediaLibrary();
-      lyricsMood = 'custom';
-      lyricsPrefs.mood = 'custom';
-      saveLyricsPrefs();
-      updateLyricsBgUI();
-
-      const rev = activeLyricsBgItem.uploadedAt || Date.now();
-      broadcastMediaPayload(LYRICS_BG_ID, activeLyricsBgItem, rev, true);
-
-      if (state.lyrics) {
-        state.lyrics.customBg = true;
-        state.lyrics.customBgRev = rev;
-        state.lyrics.bgDim = typeof lyricsPrefs.bgDim === 'number' ? lyricsPrefs.bgDim : 0.4;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const newId = `lyrics_bg_${Date.now()}_${i}`;
+        const saved = await window.YI_MEDIA.ingestMediaFile(file, {
+          id: newId,
+          name: file.name.replace(/\.[^.]+$/, '') || 'Worship Background',
+          isSlot: false,
+        });
+        lastSavedId = saved.id;
       }
-      if (state.mode === 'lyrics') {
-        state.accent = 'custom';
-        publishState();
-      } else {
-        const song = getSelectedSong();
-        if (song && parseLyricsToSlides(song.lyrics).length > 0) {
-          sendLyricSlideLive(song, activeLyricSlideIdx);
-        }
+      await refreshMediaLibrary();
+      if (lastSavedId) {
+        await selectLyricsBgById(lastSavedId, true);
       }
     } catch (err) {
       alert(err && err.message ? err.message : 'Could not upload worship background file.');
     } finally {
-      if (els.btnUploadLyricsBg) els.btnUploadLyricsBg.disabled = false;
+      if (els.btnUploadLyricsBg) {
+        els.btnUploadLyricsBg.disabled = false;
+        els.btnUploadLyricsBg.textContent = '+ Add Video / Image BG';
+      }
       updateLyricsBgUI();
     }
   }
 
-  async function handleLyricsBgDelete() {
-    if (!window.YI_MEDIA || !activeLyricsBgItem) return;
-    if (!window.confirm('Remove the uploaded custom Worship Lyrics background?')) return;
+  async function handleLyricsBgDelete(targetId) {
+    if (!window.YI_MEDIA || !targetId) return;
+    const summary = mediaSummaries.get(targetId);
+    const label = summary ? summary.fileName || summary.name : 'this background';
+    if (!window.confirm(`Remove "${label}" from your Worship Background Library?`)) return;
     try {
-      await window.YI_MEDIA.deleteMediaItem(LYRICS_BG_ID);
-      activeLyricsBgItem = null;
-      const packet = { type: 'MEDIA_DELETED', payload: { id: LYRICS_BG_ID } };
+      await window.YI_MEDIA.deleteMediaItem(targetId);
+      const packet = { type: 'MEDIA_DELETED', payload: { id: targetId } };
       if (els.previewIframe && els.previewIframe.contentWindow) {
         els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
       }
       if (channel) channel.postMessage(packet);
       if (stagePopup && !stagePopup.closed) stagePopup.postMessage(packet, targetOrigin);
 
-      lyricsMood = 'dual';
-      lyricsPrefs.mood = 'dual';
-      saveLyricsPrefs();
-      if (state.lyrics) {
-        state.lyrics.customBg = false;
-        state.lyrics.customBgRev = 0;
-      }
+      const wasActive = activeLyricsBgItem && activeLyricsBgItem.id === targetId;
       await refreshMediaLibrary();
-      if (state.mode === 'lyrics') {
-        state.accent = 'dual';
-        publishState();
+      const remaining = getSavedLyricsBgList();
+
+      if (wasActive) {
+        if (remaining.length > 0) {
+          await selectLyricsBgById(remaining[0].id, lyricsMood === 'custom');
+        } else {
+          activeLyricsBgItem = null;
+          lyricsMood = 'dual';
+          lyricsPrefs.mood = 'dual';
+          lyricsPrefs.customBgId = null;
+          saveLyricsPrefs();
+          if (state.lyrics) {
+            state.lyrics.customBg = false;
+            state.lyrics.customBgId = null;
+            state.lyrics.customBgRev = 0;
+          }
+          updateLyricsBgUI();
+          if (state.mode === 'lyrics') {
+            state.accent = 'dual';
+            publishState();
+          }
+        }
       }
     } catch {
       alert('Could not remove custom worship background.');
@@ -2089,7 +2240,7 @@
       .join('');
 
     const extras = Array.from(mediaSummaries.values())
-      .filter((m) => !slotIds.has(m.id) && m.id !== LYRICS_BG_ID)
+      .filter((m) => !slotIds.has(m.id) && !isLyricsBgId(m.id))
       .sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
 
     if (els.btnDeleteAllExtraMedia) {
@@ -2522,7 +2673,7 @@
           });
         }
         if (activeLyricsBgItem) {
-          broadcastMediaPayload(LYRICS_BG_ID, activeLyricsBgItem, activeLyricsBgItem.uploadedAt || 0, true);
+          broadcastMediaPayload(activeLyricsBgItem.id, activeLyricsBgItem, activeLyricsBgItem.uploadedAt || 0, true);
         }
         publishState();
       } else if (data.type === 'STAGE_HEARTBEAT' && data.isPreview === false) {
@@ -2827,7 +2978,9 @@
         const song = getSelectedSong();
         if (!song) return;
         const val = els.lyricsUpnextBar.dataset.nextIdx;
-        if (val === 'clear') {
+        if (val === 'next-song') {
+          jumpRelativeSong(1, true);
+        } else if (val === 'clear') {
           clearLyricsTextOnly();
         } else {
           sendLyricSlideLive(song, Number(val));
@@ -2915,6 +3068,10 @@
       els.btnDeleteSongQuick.addEventListener('click', deleteCurrentSong);
     }
 
+    if (els.btnSongPrev) {
+      els.btnSongPrev.addEventListener('click', () => jumpRelativeSong(-1, true));
+    }
+
     els.btnLyricsPrev.addEventListener('click', () => {
       const song = getSelectedSong();
       if (song) sendLyricSlideLive(song, activeLyricSlideIdx - 1);
@@ -2924,6 +3081,10 @@
       const song = getSelectedSong();
       if (song) sendLyricSlideLive(song, activeLyricSlideIdx + 1);
     });
+
+    if (els.btnSongNext) {
+      els.btnSongNext.addEventListener('click', () => jumpRelativeSong(1, true));
+    }
 
     els.btnLyricsClear.addEventListener('click', clearLyricsTextOnly);
 
@@ -2967,26 +3128,45 @@
       btn.addEventListener('click', () => {
         const nextMood = btn.dataset.lyricsMood;
         if (nextMood === 'custom' && !activeLyricsBgItem) {
-          if (els.lyricsBgInput) els.lyricsBgInput.click();
+          const list = getSavedLyricsBgList();
+          if (list.length) {
+            selectLyricsBgById(list[0].id, true);
+          } else if (els.lyricsBgInput) {
+            els.lyricsBgInput.click();
+          }
           return;
         }
         lyricsMood = nextMood;
         lyricsPrefs.mood = lyricsMood;
         saveLyricsPrefs();
-        els.lyricsMoodBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        updateLyricsBgUI();
         const useCustom = lyricsMood === 'custom' && Boolean(activeLyricsBgItem);
         if (state.lyrics) {
           state.lyrics.customBg = useCustom;
+          state.lyrics.customBgId = activeLyricsBgItem ? activeLyricsBgItem.id : null;
           state.lyrics.customBgRev = activeLyricsBgItem ? activeLyricsBgItem.uploadedAt || 0 : 0;
           state.lyrics.bgDim = typeof lyricsPrefs.bgDim === 'number' ? lyricsPrefs.bgDim : 0.4;
         }
         if (useCustom && activeLyricsBgItem) {
-          broadcastMediaPayload(LYRICS_BG_ID, activeLyricsBgItem, activeLyricsBgItem.uploadedAt || 0, true);
+          broadcastMediaPayload(activeLyricsBgItem.id, activeLyricsBgItem, activeLyricsBgItem.uploadedAt || 0, true);
         }
         if (state.mode === 'lyrics') {
           state.accent = useCustom ? 'custom' : lyricsMood;
           publishState();
         }
+      });
+    });
+
+    els.lyricsTransBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTrans = ['instant', 'smooth', 'slow'].includes(btn.dataset.lyricsTrans)
+          ? btn.dataset.lyricsTrans
+          : 'smooth';
+        lyricsPrefs.transition = nextTrans;
+        saveLyricsPrefs();
+        els.lyricsTransBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (state.lyrics) state.lyrics.transition = nextTrans;
+        publishState();
       });
     });
 
@@ -2996,13 +3176,8 @@
         els.lyricsBgInput.click();
       });
       els.lyricsBgInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (file) handleLyricsBgUpload(file);
+        if (e.target.files && e.target.files.length) handleLyricsBgUpload(e.target.files);
       });
-    }
-
-    if (els.btnDeleteLyricsBg) {
-      els.btnDeleteLyricsBg.addEventListener('click', () => handleLyricsBgDelete());
     }
 
     if (els.lyricsBgDim) {
@@ -3786,6 +3961,10 @@
     const uiScale = ['compact', 'normal', 'large'].includes(lyricsPrefs.uiScale) ? lyricsPrefs.uiScale : 'normal';
     document.documentElement.dataset.uiScale = uiScale;
     els.uiScaleBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.uiScale === uiScale));
+    const activeTrans = ['instant', 'smooth', 'slow'].includes(lyricsPrefs.transition)
+      ? lyricsPrefs.transition
+      : 'smooth';
+    els.lyricsTransBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.lyricsTrans === activeTrans));
     const dimPct = Math.round(
       Math.max(0, Math.min(0.8, typeof lyricsPrefs.bgDim === 'number' ? lyricsPrefs.bgDim : 0.4)) * 100
     );
@@ -3794,6 +3973,7 @@
     if (state.lyrics) {
       state.lyrics.position = lyricsPrefs.position;
       state.lyrics.fontScale = lyricsPrefs.fontScale || 1;
+      state.lyrics.transition = activeTrans;
       state.lyrics.bgDim = dimPct / 100;
     }
   }
