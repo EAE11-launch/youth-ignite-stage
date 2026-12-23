@@ -965,10 +965,9 @@
       const lineCount = (lyr.text || '').split('\n').length;
       els.lyricsText.classList.toggle('is-dense', lineCount >= 6 || (lyr.text || '').length > 155);
 
-      if (lyr.section && hasLyricText) {
-        els.lyricsSectionTag.textContent = lyr.section;
-        els.lyricsSectionTag.hidden = false;
-      } else {
+      // Keep Verse / Chorus / Bridge labels strictly in the booth controller (never shown on LED Wall)
+      if (els.lyricsSectionTag) {
+        els.lyricsSectionTag.textContent = '';
         els.lyricsSectionTag.hidden = true;
       }
 

@@ -1299,17 +1299,7 @@ body {
 }
 
 .lyrics-section-tag {
-  margin-bottom: 1.8vh;
-  padding: 0.45vh 1.3vw;
-  border-radius: 999px;
-  background: rgba(8, 13, 20, 0.66);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  font-family: var(--font-geo);
-  font-size: calc(0.92vw * var(--text-scale, 1));
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--cyan-bright);
+  display: none !important;
 }
 
 .lyrics-section-tag[hidden],

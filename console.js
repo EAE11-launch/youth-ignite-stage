@@ -270,14 +270,14 @@
   }
 
   const SECTION_HEADER_RE =
-    /^(?:\[([^\]]+)\]|((?:pre[-\s]?chorus|post[-\s]?chorus|verse|chorus|bridge|refrain|intro|outro|ending|tag|coda|hook|interlude|instrumental|declaration|opening\s+declaration)(?:\s*[#]?\d*[a-z]?)?)\s*:?)$/i;
+    /^(?:\[([^\]]+)\]|\(((?:pre[-\s]?chorus|post[-\s]?chorus|verse|chorus|bridge|refrain|intro|outro|ending|tag|coda|hook|vamp|turnaround|interlude|instrumental|declaration|opening\s+declaration)(?:\s*[#]?\d*[a-z]?)?)\)|((?:pre[-\s]?chorus|post[-\s]?chorus|verse|chorus|bridge|refrain|intro|outro|ending|tag|coda|hook|vamp|turnaround|interlude|instrumental|declaration|opening\s+declaration)(?:\s*[#]?\d*[a-z]?)?)\s*:?)$/i;
 
   function detectSectionHeader(line) {
     const trimmed = (line || '').trim();
     if (!trimmed || trimmed.length > 42) return null;
     const m = trimmed.match(SECTION_HEADER_RE);
     if (!m) return null;
-    return (m[1] || m[2] || '').trim();
+    return (m[1] || m[2] || m[3] || '').trim();
   }
 
   function parseLyricsToSlides(rawLyrics, maxLines = lyricsPrefs.linesPerScreen) {
