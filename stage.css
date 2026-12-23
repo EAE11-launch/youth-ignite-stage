@@ -1237,7 +1237,36 @@ body {
   );
 }
 
+.lyrics-custom-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #000000;
+}
+
+.lyrics-custom-bg[hidden],
+.lyrics-bg-el[hidden] {
+  display: none !important;
+}
+
+.lyrics-bg-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lyrics-bg-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 7, 12, var(--lyrics-bg-dim, 0.4));
+  transition: background-color 0.2s ease;
+}
+
 .lyrics-stage {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 84vw;
   text-align: center;
@@ -1295,6 +1324,7 @@ body {
   position: absolute;
   left: 3.6cqw;
   bottom: 3.4cqh;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 0.2cqh;
@@ -1606,10 +1636,11 @@ body {
   line-height: 1.25;
 }
 
-/* Pause expensive CSS atmosphere animations when opaque fullscreen Video/Deck/Blackout is active */
+/* Pause expensive CSS atmosphere animations when opaque fullscreen Video/Deck/Blackout/Custom Worship BG is active */
 .stage-body[data-mode='media'] .stage-bg,
 .stage-body[data-mode='deck'] .stage-bg,
-.stage-body[data-mode='blackout'] .stage-bg {
+.stage-body[data-mode='blackout'] .stage-bg,
+.stage-body[data-mode='lyrics'][data-custom-bg='1'] .stage-bg {
   visibility: hidden;
 }
 
