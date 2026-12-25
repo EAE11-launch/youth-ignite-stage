@@ -3,7 +3,7 @@
    Only caches same-origin assets and Google Fonts; network-first when online
    ========================================================================== */
 
-const CACHE_NAME = 'yi2026-stage-offline-v28';
+const CACHE_NAME = 'yi2026-stage-offline-v29';
 const ALLOWED_ORIGINS = new Set([
   self.location.origin,
   'https://fonts.googleapis.com',
