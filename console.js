@@ -136,8 +136,15 @@
       const raw = localStorage.getItem(CONTENT_KEY);
       if (!raw) return def;
       const p = JSON.parse(raw);
+      const mergedBranding = { ...def.branding, ...(p.branding || {}) };
+      if (
+        mergedBranding.qrUrl === 'https://eae11-launch.github.io/youth-ignite-2026/' ||
+        mergedBranding.qrUrl === 'https://eae11-launch.github.io/youth-ignite-2026'
+      ) {
+        mergedBranding.qrUrl = CFG.scheduleUrl;
+      }
       return {
-        branding: { ...def.branding, ...(p.branding || {}) },
+        branding: mergedBranding,
         slates: Array.isArray(p.slates) && p.slates.length ? p.slates : def.slates,
         questions: Array.isArray(p.questions) && p.questions.length ? p.questions : def.questions,
         messageSlots: Array.isArray(p.messageSlots) && p.messageSlots.length ? p.messageSlots : def.messageSlots,
