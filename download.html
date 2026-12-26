@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <meta name="theme-color" content="#05070A" />
+  <meta name="theme-color" content="#090A0C" />
   <meta name="referrer" content="no-referrer" />
   <meta
     http-equiv="Content-Security-Policy"
@@ -12,118 +12,54 @@
   />
   <meta
     name="description"
-    content="Official Offline Windows Software Download for the Youth Ignite 2026 Media Team: LED Wall Stage Controller."
+    content="Offline Windows software download for the Youth Ignite 2026 Media Team: LED Wall Stage Controller."
   />
-  <title>Download | Youth Ignite 2026 LED Wall Stage Controller (Media Team)</title>
+  <title>LED Wall Stage Controller | Youth Ignite 2026</title>
   <link rel="icon" href="app-logo.png" type="image/png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="download.css?v=3" />
+  <link rel="stylesheet" href="download.css?v=4" />
 </head>
 <body>
-  <div class="poster-bg" aria-hidden="true">
-    <div class="glow glow--orange-tl"></div>
-    <div class="glow glow--orange-bl"></div>
-    <div class="glow glow--cyan-tr"></div>
-    <div class="glow glow--cyan-br"></div>
-    <div class="slash"></div>
-    <div class="halftone halftone--tr"></div>
-    <div class="halftone halftone--bl"></div>
-    <canvas id="dl-particles" class="dl-particles"></canvas>
-  </div>
-
   <main class="page-shell">
+    <!-- Top Studio Bar -->
     <header class="top-nav">
-      <a href="./index.html" class="brand-wrap">
+      <a href="https://youth-ignite-media.vercel.app/hub" class="brand-wrap">
         <svg class="momentum-mark" viewBox="0 0 68 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="9" y="4" width="31" height="21" rx="5.5" transform="skewX(-22) translate(10, 0)" stroke="#FF6B1A" stroke-width="3.4" />
-          <rect x="25" y="16" width="31" height="21" rx="5.5" transform="skewX(-22) translate(15, 0)" stroke="#08C4E8" stroke-width="3.4" />
+          <rect x="9" y="4" width="31" height="21" rx="5.5" transform="skewX(-22) translate(10, 0)" stroke="#E86A2A" stroke-width="3.6" />
+          <rect x="25" y="16" width="31" height="21" rx="5.5" transform="skewX(-22) translate(15, 0)" stroke="#38BDF8" stroke-width="3.6" />
         </svg>
-        <span class="brand">
-          <span>YOUTH IGNITE</span>
-          <strong>MEDIA TEAM 2026</strong>
-        </span>
+        <span class="brand-text">Youth Ignite 2026</span>
       </a>
       <nav class="top-links" aria-label="Related Youth Ignite links">
-        <a class="nav-pill" href="./index.html">Web Controller</a>
-        <a class="nav-pill" href="https://youth-ignite-staff.vercel.app/" target="_blank" rel="noopener noreferrer">Staff Schedule</a>
-        <a class="nav-pill nav-pill--accent" href="https://youth-ignite-delegates.vercel.app/" target="_blank" rel="noopener noreferrer">Delegate Schedule</a>
+        <a class="mirror-nav" href="./index.html">Web Controller</a>
+        <a class="mirror-nav" href="https://youth-ignite-staff.vercel.app/" target="_blank" rel="noopener noreferrer">Staff Schedule</a>
+        <a class="mirror-nav" href="https://youth-ignite-delegates.vercel.app/" target="_blank" rel="noopener noreferrer">Delegates</a>
       </nav>
     </header>
 
-    <!-- Main Download Hero -->
+    <!-- Asymmetric Editorial Product Hero -->
     <section class="download-hero" aria-labelledby="app-heading">
-      <!-- Subtle Faceted Compass Star Watermark -->
-      <svg class="hero-compass-watermark" viewBox="0 0 420 290" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <linearGradient id="dlOrange" x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#FFBA7A" />
-            <stop offset="50%" stop-color="#FF6814" />
-            <stop offset="100%" stop-color="#5E1900" />
-          </linearGradient>
-          <linearGradient id="dlCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#6CE7FF" />
-            <stop offset="50%" stop-color="#079EC0" />
-            <stop offset="100%" stop-color="#042636" />
-          </linearGradient>
-        </defs>
-        <path d="M 65 202 A 145 145 0 0 1 355 202" stroke="url(#dlOrange)" stroke-width="1.6" opacity="0.6" />
-        <polygon points="210,24 210,196 190,176" fill="url(#dlOrange)" />
-        <polygon points="210,24 230,176 210,196" fill="url(#dlCyan)" opacity="0.55" />
-        <polygon points="58,196 190,176 210,196" fill="url(#dlOrange)" />
-        <polygon points="362,196 210,196 230,176" fill="url(#dlCyan)" />
-        <polygon points="210,264 210,196 228,209" fill="url(#dlCyan)" opacity="0.65" />
-      </svg>
-
-      <div class="logo-col">
-        <div class="logo-orbit" id="logo-orbit">
-          <img
-            src="app-logo.png"
-            alt="Youth Ignite 2026 LED Wall Stage Controller Official App Logo"
-            class="app-logo-img"
-            width="184"
-            height="184"
-          />
-        </div>
-        <span class="version-badge">
-          <span class="version-dot" aria-hidden="true"></span>
-          <span>v2.6 · Crash-Proof Edition</span>
-        </span>
-      </div>
-
       <div class="hero-content">
-        <div class="hero-kicker">
-          <span class="hero-kicker-dot" aria-hidden="true"></span>
-          <span>OFFICIAL MEDIA TEAM SOFTWARE</span>
-        </div>
-        <h1 id="app-heading" class="hero-title">YOUTH IGNITE 2026<br />LED WALL STAGE CONTROLLER</h1>
-        <p class="hero-subline">MOMENTUM IN MOTION: UNSTOPPABLE · MATTHEW 28:19–20</p>
-
-        <div class="media-team-note">
-          <strong>A Note for the Youth Ignite Media Team</strong>
-          <p>
-            I made this app for our <strong>Youth Ignite Media Team</strong> as one simple place where we can put
-            everything together (our speaker slides, worship lyrics, videos, countdowns, and stage visuals) so every
-            transition on the LED wall feels smooth and organized. It might look packed with buttons at first glance,
-            but don't be intimidated, it is actually <strong>way more user-friendly than it looks</strong> once you try
-            it, and it runs <strong>100% offline with zero internet needed</strong>. Thank you so much for serving
-            faithfully behind the scenes. Godbless! 🙌🏼
-          </p>
-        </div>
+        <p class="hero-meta">Windows Desktop App &middot; Version 2.6 &middot; 100% Offline</p>
+        <h1 id="app-heading" class="hero-title">LED Wall Stage Controller</h1>
+        <p class="hero-lead">
+          One offline booth console for speaker decks, worship lyrics, HD videos, countdowns, and live QR codes, built to run straight onto your extended LED wall with zero internet required.
+        </p>
 
         <div class="cta-row">
           <a
             href="./YouthIgnite2026-LEDWall.exe"
             download="YouthIgnite2026-LEDWall.exe"
-            class="btn-download"
+            class="mirror-cta mirror-cta--primary"
             id="btn-download-exe"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -131,116 +67,168 @@
             <span>Download Windows .EXE</span>
           </a>
 
-          <a href="./index.html" class="btn-secondary">
-            <span>Launch Browser Version</span>
+          <a href="./index.html" class="mirror-cta mirror-cta--secondary">
+            <span>Open Browser Version</span>
           </a>
         </div>
 
         <div class="dl-toast" id="dl-toast" hidden role="status">
-          Downloading <strong>YouthIgnite2026-LEDWall.exe (v2.6)</strong>! Place it in a dedicated folder so its <code>YouthIgnite2026-Data</code> folder stays organized beside it.
+          Downloading <strong>YouthIgnite2026-LEDWall.exe (v2.6)</strong>. Place it inside its own folder so its <code>YouthIgnite2026-Data</code> folder stays organized beside it.
         </div>
 
-        <div class="file-specs">
-          <span class="spec-pill">YouthIgnite2026-LEDWall.exe</span>
-          <span class="spec-pill">~927 KB (Embedded Fonts)</span>
-          <span class="spec-pill">Windows 10 / 11</span>
-          <span class="spec-pill">100% Offline · Zero Installer</span>
+        <dl class="spec-strip">
+          <div>
+            <dt>Package</dt>
+            <dd>YouthIgnite2026-LEDWall.exe</dd>
+          </div>
+          <div>
+            <dt>Size</dt>
+            <dd>941 KB (Fonts Bundled)</dd>
+          </div>
+          <div>
+            <dt>System</dt>
+            <dd>Windows 10 / 11</dd>
+          </div>
+          <div>
+            <dt>Setup</dt>
+            <dd>Portable, Zero Installer</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="logo-col">
+        <div class="logo-stage" id="logo-orbit">
+          <img
+            src="app-logo.png"
+            alt="Youth Ignite 2026 LED Wall Stage Controller Icon"
+            class="app-logo-img"
+            width="176"
+            height="176"
+          />
         </div>
+        <p class="logo-caption">Crash-Proof 3-Day Camp Build</p>
       </div>
     </section>
 
-    <!-- Built-In Capabilities -->
-    <section class="sec-block sec-block--orange reveal" aria-labelledby="features-heading">
+    <!-- Editorial Note -->
+    <section class="editorial-note">
+      <div class="note-label">Media Booth Note</div>
+      <p>
+        Built for the Youth Ignite Media Team so our speaker slides, worship lyrics, videos, countdowns, and stage visuals all live in one place. It may look detailed at first glance, yet it is straightforward once you open it, saves everything locally to disk, and runs completely offline without relying on venue Wi-Fi.
+      </p>
+    </section>
+
+    <!-- Hairline Architectural Capabilities List (Zero Emoji Boxes) -->
+    <section class="editorial-sec" aria-labelledby="features-heading">
       <div class="sec-head">
-        <h2 id="features-heading">BUILT-IN STAGE CAPABILITIES</h2>
-        <span>One place for smooth stage transitions</span>
+        <span class="sec-index">01</span>
+        <h2 id="features-heading">Built-In Capabilities</h2>
       </div>
-      <div class="features-grid">
-        <article class="feat-card">
-          <span class="feat-icon" aria-hidden="true">🖥</span>
-          <h3>Auto Dual-Screen &amp; 16:9 / 4:3</h3>
-          <p>Automatically detects your extended LED Wall monitor and opens fullscreen in either <strong>16:9</strong> or <strong>4:3</strong> safe frame.</p>
+      <div class="spec-list">
+        <article class="spec-row">
+          <span class="spec-num">01</span>
+          <div class="spec-body">
+            <h3>Auto Dual-Screen &amp; 16:9 / 4:3 Framing</h3>
+            <p>Detects your extended LED wall on Monitor 2 and opens borderless fullscreen in either 16:9 or 4:3 safe framing, with a one-click Close LED Wall button.</p>
+          </div>
         </article>
-        <article class="feat-card">
-          <span class="feat-icon" aria-hidden="true">🎵</span>
-          <h3>Worship Lyrics Presenter</h3>
-          <p>Paste a full song once to auto-split into <strong>2–4 line slides</strong> above singers, switch between <strong>multiple looping video/image backgrounds</strong>, jump straight to <strong>Next Song</strong>, and set <strong>Instant / Smooth / Slow Fade</strong> transitions.</p>
+        <article class="spec-row">
+          <span class="spec-num">02</span>
+          <div class="spec-body">
+            <h3>Worship Lyrics Presenter</h3>
+            <p>Paste a full song once to auto-split into readable 2 to 4 line slides, swap looping motion video or image backgrounds, jump straight to Next Song, and choose Instant, Smooth, or Slow Fade transitions.</p>
+          </div>
         </article>
-        <article class="feat-card">
-          <span class="feat-icon" aria-hidden="true">📑</span>
-          <h3>Message Slides (PDF &amp; PPT)</h3>
-          <p>Pre-named speaker slots for <strong>PDF</strong>, <strong>PowerPoint (.pptx/.ppt)</strong> (auto 1080p export when PowerPoint is installed), and <strong>PNG/JPG</strong> decks.</p>
+        <article class="spec-row">
+          <span class="spec-num">03</span>
+          <div class="spec-body">
+            <h3>Message Decks (PDF &amp; PowerPoint)</h3>
+            <p>Pre-labeled speaker slots for PDF, PowerPoint (.pptx and .ppt with native 1080p export when PowerPoint is installed), and PNG/JPG slide decks.</p>
+          </div>
         </article>
-        <article class="feat-card">
-          <span class="feat-icon" aria-hidden="true">🎬</span>
-          <h3>Videos &amp; Graphics (Up to 1 GB)</h3>
-          <p>Play HD videos up to <strong>1 GB</strong> each completely offline with smooth seeking, <strong>-10s/+10s</strong> skip, full audio, and 2-second <strong>Fade Out</strong>.</p>
+        <article class="spec-row">
+          <span class="spec-num">04</span>
+          <div class="spec-body">
+            <h3>Offline HD Video &amp; Graphics (Up to 1 GB)</h3>
+            <p>Streams HD MP4, MOV, and WEBM files straight from disk with instant seeking, -10s / +10s skip, booth audio routing, and 2-second Fade Out.</p>
+          </div>
         </article>
-        <article class="feat-card">
-          <span class="feat-icon" aria-hidden="true">⏱</span>
-          <h3>Countdowns, Scripture &amp; Q&amp;A</h3>
-          <p>Live break timers (+1/+5 min), 2-second <strong>Quick Scripture</strong> presenter for surprise verses, and 1-click <strong>Conversations</strong> Q&amp;A slides.</p>
+        <article class="spec-row">
+          <span class="spec-num">05</span>
+          <div class="spec-body">
+            <h3>Countdowns, Live QR &amp; Conversations Q&amp;A</h3>
+            <p>Live break timers (+1 / +5 min), spontaneous Quick Scripture presenter, offline custom QR code generator, and one-click Day 3 Q&amp;A slides.</p>
+          </div>
         </article>
-        <article class="feat-card">
-          <span class="feat-icon" aria-hidden="true">🔒</span>
-          <h3>Booth Safety &amp; Offline Saving</h3>
-          <p>Includes <strong>Live Lock</strong>, <strong>Freeze Screen</strong>, <strong>LED Brightness Dimmer</strong>, universal <strong>Text Resize &amp; Font Switcher</strong>, and <strong>Rolling Backups</strong> saved to disk.</p>
+        <article class="spec-row">
+          <span class="spec-num">06</span>
+          <div class="spec-body">
+            <h3>3-Day Booth Hardening &amp; Rolling Backups</h3>
+            <p>Includes Live Lock, Freeze Screen, LED Brightness Dimmer, global Text Resize and Days font preset, Windows keep-awake, and 12 automatic disk backups.</p>
+          </div>
         </article>
       </div>
     </section>
 
-    <!-- 3-Step Setup Guide + Interactive FAQ -->
-    <section class="sec-block sec-block--cyan reveal" aria-labelledby="setup-heading">
+    <!-- 3-Step Quick Start -->
+    <section class="editorial-sec" aria-labelledby="setup-heading">
       <div class="sec-head">
-        <h2 id="setup-heading">3-STEP MEDIA BOOTH QUICK START</h2>
-        <span>Ready in under 30 seconds</span>
+        <span class="sec-index">02</span>
+        <h2 id="setup-heading">Quick Start</h2>
       </div>
-      <div class="steps-grid">
-        <div class="step-card" id="step-card-1">
-          <div class="step-num">1</div>
-          <h3>Download &amp; Copy to Media Laptop</h3>
-          <p>Click <strong>Download Windows .EXE</strong> above and place <code>YouthIgnite2026-LEDWall.exe</code> inside its own folder on your laptop or USB drive.</p>
+      <div class="steps-row">
+        <div class="step-col" id="step-card-1">
+          <span class="step-num">Step 01</span>
+          <h3>Copy to Media Laptop</h3>
+          <p>Download <code>YouthIgnite2026-LEDWall.exe</code> and put it inside its own folder on your laptop or USB drive.</p>
         </div>
-        <div class="step-card">
-          <div class="step-num">2</div>
+        <div class="step-col">
+          <span class="step-num">Step 02</span>
           <h3>Double-Click to Launch</h3>
-          <p>The offline engine starts automatically and opens the <strong>Media Booth Control Console</strong> where you can load your speaker decks, lyrics, and videos into one place.</p>
+          <p>The offline local engine starts automatically and opens your Media Booth Control Console to pre-load decks, lyrics, and videos.</p>
         </div>
-        <div class="step-card">
-          <div class="step-num">3</div>
-          <h3>Send to LED Wall (Monitor 2)</h3>
-          <p>Connect your LED Wall in Windows <strong>Extend</strong> mode and click <strong>LAUNCH LED WALL SCREEN (MONITOR 2 FULLSCREEN)</strong>.</p>
+        <div class="step-col">
+          <span class="step-num">Step 03</span>
+          <h3>Send to Monitor 2</h3>
+          <p>Connect your LED wall in Windows Extend mode (<code>Win + P</code>) and click Open LED Wall Screen for clean fullscreen playback.</p>
         </div>
       </div>
+    </section>
 
+    <!-- Minimal FAQ -->
+    <section class="editorial-sec" aria-labelledby="faq-heading">
+      <div class="sec-head">
+        <span class="sec-index">03</span>
+        <h2 id="faq-heading">Common Questions</h2>
+      </div>
       <div class="faq-list">
         <details class="faq-item" open>
-          <summary>First-Launch Windows SmartScreen Note</summary>
+          <summary>First-launch Windows SmartScreen prompt</summary>
           <div class="faq-answer">
-            Because this is custom-built internal software for our Media Team, Windows Defender SmartScreen may ask to confirm on first open. Simply click <strong>More info</strong> → <strong>Run anyway</strong>.
+            Because this is custom-built internal software for our Media Team, Windows Defender SmartScreen may ask for confirmation on first open. Click <strong>More info</strong>, then <strong>Run anyway</strong>.
           </div>
         </details>
         <details class="faq-item">
-          <summary>Where are our uploaded lyrics, PDFs, and videos saved?</summary>
+          <summary>Where are uploaded lyrics, decks, and videos stored?</summary>
           <div class="faq-answer">
-            Everything saves permanently on your hard drive inside the <code>YouthIgnite2026-Data</code> folder automatically created right beside <code>YouthIgnite2026-LEDWall.exe</code>. Even when you exit and reopen completely offline, everything stays right where you left it.
+            Everything saves permanently on disk inside the <code>YouthIgnite2026-Data</code> folder automatically created beside <code>YouthIgnite2026-LEDWall.exe</code>. Closing or rebooting keeps every uploaded file intact.
           </div>
         </details>
         <details class="faq-item">
-          <summary>How do we transfer everything to a backup laptop?</summary>
+          <summary>How do we move everything to a backup laptop?</summary>
           <div class="faq-answer">
-            Just copy both <code>YouthIgnite2026-LEDWall.exe</code> and the <code>YouthIgnite2026-Data</code> folder together onto a USB drive and paste them on the backup laptop. All lyrics, decks, videos, and edits move over instantly!
+            Copy both <code>YouthIgnite2026-LEDWall.exe</code> and the <code>YouthIgnite2026-Data</code> folder together onto a USB drive and paste them on the backup laptop. Every lyric, deck, video, and setting transfers immediately.
           </div>
         </details>
       </div>
     </section>
 
     <footer class="footer">
-      <div><strong>YOUTH IGNITE MEDIA TEAM</strong> · Momentum in Motion: UNSTOPPABLE</div>
-      <div>100% Offline LED Wall Stage Controller · v2.6</div>
+      <span>Youth Ignite 2026 &middot; Media Team</span>
+      <span class="mono">Offline LED Wall Controller &middot; v2.6</span>
     </footer>
   </main>
 
-  <script src="download.js?v=3"></script>
+  <script src="download.js?v=4"></script>
 </body>
 </html>
