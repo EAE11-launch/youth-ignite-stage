@@ -305,8 +305,8 @@ window.YI_STAGE_CONFIG = {
     { date: '2026-12-28', start: '18:00', end: '19:00', time: '6:00 – 7:00 PM', title: 'Dinner', sub: 'Fellowship meal' },
     { date: '2026-12-28', start: '19:30', end: '21:30', time: '7:30 – 9:30 PM', title: 'Night 1: UNSTOPPABLE LOVE', sub: 'CS Roberto Parcasio · Picture Taking' },
 
-    { date: '2026-12-29', start: '05:00', end: '07:00', time: '5:00 – 7:00 AM', title: 'Individual Prayer Room Schedule', sub: 'POWER Team' },
-    { date: '2026-12-29', start: '07:00', end: '08:15', time: '7:00 – 8:15 AM', title: 'Breakfast', sub: 'Individual Prayer Room Schedule' },
+    { date: '2026-12-29', start: '05:00', end: '07:00', time: '5:00 – 7:00 AM', title: 'Individual Prayer Room Schedule', sub: 'POWER Team · Breakfast opens 6:00 AM for non-scheduled' },
+    { date: '2026-12-29', start: '06:00', end: '08:15', time: '6:00 – 8:15 AM', title: 'Breakfast (Starts 6:00 AM)', sub: 'Open at 6:00 AM for anyone not in Prayer Room (5:00–7:00 AM)' },
     { date: '2026-12-29', start: '08:15', end: '09:15', time: '8:15 – 9:15 AM', title: 'Morning Worship', sub: 'Story Behind a Hymn · Morning Prayer' },
     { date: '2026-12-29', start: '09:15', end: '12:15', time: '9:15 AM – 12:15 PM', title: 'EMPOWERMENT 2 (E2)', sub: 'Bishop Luther · Small Group Discussion' },
     { date: '2026-12-29', start: '12:15', end: '13:30', time: '12:15 – 1:30 PM', title: 'Lunch', sub: 'Prayer Room Individual Schedule' },
@@ -316,8 +316,8 @@ window.YI_STAGE_CONFIG = {
     { date: '2026-12-29', start: '18:15', end: '19:30', time: '6:15 – 7:30 PM', title: 'Dinner', sub: 'Prayer Room Individual Schedule' },
     { date: '2026-12-29', start: '19:30', end: '21:30', time: '7:30 – 9:30 PM', title: 'Night 2: UNSTOPPABLE POWER', sub: 'Pastor Girlie & Gian · Picture Taking' },
 
-    { date: '2026-12-30', start: '05:00', end: '06:30', time: '5:00 – 6:30 AM', title: 'Prayer Room Individual Schedule', sub: 'Morning Encounter' },
-    { date: '2026-12-30', start: '06:30', end: '08:00', time: '6:30 – 8:00 AM', title: 'Breakfast', sub: 'Prayer Room Individual Schedule' },
+    { date: '2026-12-30', start: '05:00', end: '06:30', time: '5:00 – 6:30 AM', title: 'Prayer Room Individual Schedule', sub: 'Morning Encounter · Breakfast opens 6:00 AM for non-scheduled' },
+    { date: '2026-12-30', start: '06:00', end: '08:00', time: '6:00 – 8:00 AM', title: 'Breakfast (Starts 6:00 AM)', sub: 'Open at 6:00 AM for anyone not in Prayer Room (5:00–6:30 AM)' },
     { date: '2026-12-30', start: '08:00', end: '09:30', time: '8:00 – 9:30 AM', title: 'CONVERSATIONS', sub: 'Bishop Luther · CS Robert · Pastor David · Pastor Cookie' },
     { date: '2026-12-30', start: '09:30', end: '11:00', time: '9:30 – 11:00 AM', title: 'WHY JESUS? & Ministering Time', sub: 'Pastor Cookie · Pastorney Charles Puno' },
     { date: '2026-12-30', start: '11:00', end: '12:30', time: '11:00 AM – 12:30 PM', title: 'Water Baptism', sub: 'Pastor David' },
