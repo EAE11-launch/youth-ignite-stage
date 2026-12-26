@@ -1,18 +1,20 @@
 /* ==========================================================================
    YOUTH IGNITE 2026 — STUDIO SOFTWARE DOWNLOAD PAGE
-   Obsidian Editorial + Apple-Grade Liquid Mirror Glass Buttons
+   Faithful Camp Colors (Deep Night + Ember Orange & Electric Cyan) + Liquid Mirror Glass
    ========================================================================== */
 
 :root {
-  --bg: #090a0c;
-  --surface: #101216;
-  --line: rgba(255, 255, 255, 0.085);
+  --bg: #06090f;
+  --surface: #0b1019;
+  --line: rgba(255, 255, 255, 0.09);
   --line-strong: rgba(255, 255, 255, 0.16);
-  --text: #f4f5f7;
-  --text-soft: #a1a7b3;
-  --text-dim: #6f7684;
-  --ember: #e86a2a;
-  --ice: #38bdf8;
+  --text: #f5f7fb;
+  --text-soft: #a5b2c7;
+  --text-dim: #738199;
+  --ember: #ff6b1a;
+  --ember-soft: #ffad70;
+  --cyan: #08c4e8;
+  --cyan-soft: #7cecff;
   --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -30,8 +32,11 @@ body {
   min-height: 100dvh;
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 75% 42% at 50% -12%, rgba(255, 255, 255, 0.055), transparent 72%),
-    linear-gradient(180deg, #0b0c10 0%, #090a0c 55%, #07080a 100%);
+    radial-gradient(ellipse 64% 46% at 8% -4%, rgba(255, 107, 26, 0.22), transparent 64%),
+    radial-gradient(ellipse 62% 46% at 94% 6%, rgba(8, 196, 232, 0.18), transparent 64%),
+    radial-gradient(ellipse 52% 42% at 90% 96%, rgba(8, 196, 232, 0.11), transparent 66%),
+    radial-gradient(ellipse 52% 42% at 10% 96%, rgba(255, 107, 26, 0.12), transparent 66%),
+    linear-gradient(180deg, #070b12 0%, #06090f 55%, #05070c 100%);
   background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-body);
@@ -41,16 +46,16 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline: 2px solid var(--cyan-soft);
   outline-offset: 3px;
 }
 
 code {
   font-family: var(--font-mono);
   font-size: 0.85em;
-  color: #e4e7ee;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--cyan-soft);
+  background: rgba(8, 196, 232, 0.1);
+  border: 1px solid rgba(8, 196, 232, 0.22);
   padding: 1px 6px;
   border-radius: 6px;
 }
@@ -61,10 +66,7 @@ code {
   padding: 32px 0 72px;
 }
 
-/* ==========================================================================
-   TOP BAR
-   ========================================================================== */
-
+/* Top Bar */
 .top-nav {
   display: flex;
   flex-wrap: wrap;
@@ -85,14 +87,14 @@ code {
 }
 
 .momentum-mark {
-  width: 30px;
-  height: 19px;
+  width: 32px;
+  height: 20px;
   flex-shrink: 0;
 }
 
 .brand-text {
   font-family: var(--font-display);
-  font-size: 0.94rem;
+  font-size: 0.96rem;
   font-weight: 600;
   letter-spacing: -0.015em;
 }
@@ -104,7 +106,7 @@ code {
 }
 
 /* ==========================================================================
-   LIQUID MIRROR GLASS BUTTONS
+   CAMP-TINTED LIQUID MIRROR GLASS BUTTONS
    ========================================================================== */
 
 .mirror-nav,
@@ -117,8 +119,8 @@ code {
   text-decoration: none;
   overflow: hidden;
   isolation: isolate;
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
   transition:
     transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.24s ease,
@@ -134,7 +136,7 @@ code {
   border-radius: inherit;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.22) 0%,
     rgba(255, 255, 255, 0.04) 46%,
     rgba(255, 255, 255, 0) 54%
   );
@@ -153,7 +155,7 @@ code {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.24) 50%,
+    rgba(255, 255, 255, 0.26) 50%,
     transparent 100%
   );
   transform: rotate(22deg) translateX(-140%);
@@ -178,98 +180,107 @@ code {
   border-radius: 999px;
   font-size: 0.82rem;
   font-weight: 500;
-  color: #d6dae3;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.025) 100%);
+  color: #dbe6f5;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(10, 16, 26, 0.54) 100%);
   box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.3),
+    0 6px 18px rgba(0, 0, 0, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 
 .mirror-nav:hover {
   color: #ffffff;
   transform: translateY(-1px);
-  border-color: rgba(255, 255, 255, 0.3);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+  border-color: rgba(124, 236, 255, 0.5);
+  background: linear-gradient(180deg, rgba(8, 196, 232, 0.22) 0%, rgba(10, 20, 32, 0.64) 100%);
   box-shadow:
-    0 10px 24px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.56);
+    0 10px 24px rgba(8, 196, 232, 0.18),
+    inset 0 1px 0 rgba(214, 250, 255, 0.65);
 }
 
-/* Primary Liquid Mirror Download Button */
 .mirror-cta {
-  padding: 15px 26px;
+  padding: 15px 28px;
   border-radius: 999px;
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 600;
   letter-spacing: -0.015em;
   cursor: pointer;
 }
 
+/* Primary Ember Liquid Mirror Glass CTA */
 .mirror-cta--primary {
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.36);
+  border: 1px solid rgba(255, 152, 86, 0.55);
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.25) 0%,
-    rgba(255, 255, 255, 0.1) 48%,
-    rgba(255, 255, 255, 0.15) 100%
+    rgba(255, 134, 58, 0.42) 0%,
+    rgba(255, 107, 26, 0.2) 50%,
+    rgba(204, 62, 10, 0.32) 100%
   );
   box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.54),
-    0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 1px 1px rgba(255, 255, 255, 0.78),
-    inset 0 -2px 6px rgba(0, 0, 0, 0.32);
+    0 18px 42px rgba(255, 107, 26, 0.24),
+    0 10px 24px rgba(0, 0, 0, 0.48),
+    inset 0 1px 1.2px rgba(255, 230, 208, 0.84),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.34);
 }
 
 .mirror-cta--primary:hover {
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.58);
+  border-color: rgba(255, 184, 134, 0.82);
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.32) 0%,
-    rgba(255, 255, 255, 0.14) 50%,
-    rgba(255, 255, 255, 0.2) 100%
+    rgba(255, 144, 72, 0.52) 0%,
+    rgba(255, 107, 26, 0.28) 50%,
+    rgba(220, 72, 14, 0.38) 100%
   );
   box-shadow:
-    0 24px 52px rgba(0, 0, 0, 0.64),
-    inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
-    inset 0 -2px 6px rgba(0, 0, 0, 0.32);
+    0 24px 52px rgba(255, 107, 26, 0.34),
+    inset 0 1px 1.5px rgba(255, 242, 230, 0.96),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.34);
 }
 
 .mirror-cta--primary:active {
   transform: translateY(0.5px) scale(0.985);
 }
 
+/* Secondary Ice-Cyan Liquid Mirror Glass CTA */
 .mirror-cta--secondary {
-  color: #dce0e8;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.025) 100%);
+  color: #e8f8ff;
+  border: 1px solid rgba(112, 232, 255, 0.34);
+  background: linear-gradient(
+    180deg,
+    rgba(16, 206, 242, 0.22) 0%,
+    rgba(8, 196, 232, 0.08) 52%,
+    rgba(6, 118, 152, 0.16) 100%
+  );
   box-shadow:
-    0 12px 30px rgba(0, 0, 0, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 12px 30px rgba(8, 196, 232, 0.12),
+    0 8px 20px rgba(0, 0, 0, 0.4),
+    inset 0 1px 1px rgba(208, 248, 255, 0.62),
     inset 0 -1px 0 rgba(0, 0, 0, 0.3);
 }
 
 .mirror-cta--secondary:hover {
   color: #ffffff;
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.34);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+  border-color: rgba(142, 240, 255, 0.66);
+  background: linear-gradient(
+    180deg,
+    rgba(24, 214, 248, 0.32) 0%,
+    rgba(8, 196, 232, 0.14) 52%,
+    rgba(8, 140, 178, 0.22) 100%
+  );
   box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    0 18px 40px rgba(8, 196, 232, 0.22),
+    inset 0 1px 1.5px rgba(228, 252, 255, 0.85);
 }
 
 .mirror-cta--secondary:active {
   transform: translateY(0.5px) scale(0.985);
 }
 
-/* ==========================================================================
-   PRODUCT HERO
-   ========================================================================== */
-
+/* Product Hero */
 .download-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 240px;
@@ -283,8 +294,8 @@ code {
   margin: 0 0 14px;
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  color: var(--text-soft);
-  letter-spacing: 0.01em;
+  color: var(--ember-soft);
+  letter-spacing: 0.02em;
 }
 
 .hero-title {
@@ -316,10 +327,10 @@ code {
   margin-bottom: 24px;
   padding: 13px 16px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 196, 232, 0.1);
+  border: 1px solid rgba(112, 232, 255, 0.32);
   font-size: 0.88rem;
-  color: #e4e7ee;
+  color: #e8f5ff;
 }
 
 .dl-toast[hidden] {
@@ -340,7 +351,7 @@ code {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-dim);
+  color: var(--cyan-soft);
   margin-bottom: 4px;
 }
 
@@ -348,7 +359,7 @@ code {
   margin: 0;
   font-size: 0.84rem;
   font-weight: 500;
-  color: #e6e8ee;
+  color: #eef3fa;
   word-break: break-word;
 }
 
@@ -368,8 +379,8 @@ code {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.025) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(145deg, rgba(255, 107, 26, 0.14) 0%, rgba(12, 18, 28, 0.78) 52%, rgba(8, 196, 232, 0.14) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
     0 28px 60px rgba(0, 0, 0, 0.56),
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
@@ -378,8 +389,8 @@ code {
 }
 
 .app-logo-img {
-  width: 164px;
-  height: 164px;
+  width: 168px;
+  height: 168px;
   border-radius: 28px;
   display: block;
   object-fit: cover;
@@ -389,14 +400,11 @@ code {
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-dim);
+  color: var(--cyan-soft);
   text-align: center;
 }
 
-/* ==========================================================================
-   EDITORIAL NOTE
-   ========================================================================== */
-
+/* Editorial Note */
 .editorial-note {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
@@ -408,21 +416,18 @@ code {
 .note-label {
   font-family: var(--font-mono);
   font-size: 0.76rem;
-  color: var(--text-dim);
+  color: var(--ember-soft);
   padding-top: 4px;
 }
 
 .editorial-note p {
   margin: 0;
   font-size: 0.98rem;
-  color: #cfd4de;
+  color: #d6e0ee;
   line-height: 1.72;
 }
 
-/* ==========================================================================
-   ARCHITECTURAL SECTIONS
-   ========================================================================== */
-
+/* Architectural Sections */
 .editorial-sec {
   padding: 46px 0;
   border-bottom: 1px solid var(--line);
@@ -437,8 +442,13 @@ code {
 
 .sec-index {
   font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--text-dim);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ember-soft);
+}
+
+.editorial-sec:nth-of-type(odd) .sec-index {
+  color: var(--cyan-soft);
 }
 
 .sec-head h2 {
@@ -450,7 +460,6 @@ code {
   color: #ffffff;
 }
 
-/* 2-Column Hairline Spec List */
 .spec-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -468,8 +477,13 @@ code {
 .spec-num {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  color: var(--text-dim);
+  font-weight: 600;
+  color: var(--ember-soft);
   padding-top: 3px;
+}
+
+.spec-row:nth-child(even) .spec-num {
+  color: var(--cyan-soft);
 }
 
 .spec-body h3 {
@@ -488,7 +502,6 @@ code {
   line-height: 1.6;
 }
 
-/* 3-Step Clean Columns */
 .steps-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -497,20 +510,33 @@ code {
 
 .step-col {
   padding-top: 18px;
-  border-top: 1px solid var(--line-strong);
+  border-top: 1px solid rgba(255, 138, 66, 0.34);
   transition: border-color 0.25s ease;
 }
 
+.step-col:nth-child(2) {
+  border-top-color: rgba(255, 255, 255, 0.22);
+}
+
+.step-col:nth-child(3) {
+  border-top-color: rgba(8, 196, 232, 0.38);
+}
+
 .step-col.is-highlighted {
-  border-top-color: #ffffff;
+  border-top-color: var(--ember);
 }
 
 .step-num {
   display: inline-block;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-dim);
+  font-weight: 600;
+  color: var(--ember-soft);
   margin-bottom: 10px;
+}
+
+.step-col:nth-child(3) .step-num {
+  color: var(--cyan-soft);
 }
 
 .step-col h3 {
@@ -529,7 +555,6 @@ code {
   line-height: 1.6;
 }
 
-/* Minimal FAQ */
 .faq-list {
   display: flex;
   flex-direction: column;
@@ -555,7 +580,7 @@ code {
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: #eef0f4;
+  color: #eef3fa;
 }
 
 .faq-item summary::-webkit-details-marker {
@@ -567,13 +592,13 @@ code {
   font-family: var(--font-mono);
   font-size: 1.1rem;
   font-weight: 400;
-  color: var(--text-dim);
+  color: var(--cyan-soft);
   transition: transform 0.2s ease, color 0.2s ease;
 }
 
 .faq-item[open] summary::after {
   content: '−';
-  color: #ffffff;
+  color: var(--ember-soft);
 }
 
 .faq-answer {
@@ -584,7 +609,6 @@ code {
   line-height: 1.65;
 }
 
-/* Footer */
 .footer {
   padding-top: 28px;
   display: flex;
@@ -598,7 +622,7 @@ code {
 .mono {
   font-family: var(--font-mono);
   font-size: 0.76rem;
-  color: var(--text-soft);
+  color: var(--cyan-soft);
 }
 
 @media (max-width: 860px) {
