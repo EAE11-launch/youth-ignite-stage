@@ -1096,9 +1096,26 @@
     }
   }
 
+  function closeExternalStageWindow() {
+    if (isPreview) return;
+    try {
+      sendStageSignal('STAGE_CLOSED');
+    } catch {}
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch {}
+    try {
+      window.close();
+    } catch {}
+  }
+
   if (syncChannel) {
     syncChannel.addEventListener('message', (e) => {
-      if (e.data && e.data.type === 'STAGE_STATE') {
+      if (e.data && e.data.type === 'CLOSE_STAGE') {
+        closeExternalStageWindow();
+      } else if (e.data && e.data.type === 'STAGE_STATE') {
         applyState(e.data.payload);
       } else if (e.data && e.data.type === 'DECK_PAYLOAD' && e.data.payload) {
         const d = e.data.payload;
@@ -1135,6 +1152,10 @@
   }
 
   window.addEventListener('storage', (e) => {
+    if (e.key === 'yi2026_close_stage_ts' && e.newValue) {
+      closeExternalStageWindow();
+      return;
+    }
     if (e.key === CFG.storageKey && e.newValue) {
       try {
         applyState(JSON.parse(e.newValue));
@@ -1146,7 +1167,9 @@
 
   window.addEventListener('message', (e) => {
     if (!isTrustedOrigin(e.origin)) return;
-    if (e.data && e.data.type === 'STAGE_STATE') {
+    if (e.data && e.data.type === 'CLOSE_STAGE') {
+      closeExternalStageWindow();
+    } else if (e.data && e.data.type === 'STAGE_STATE') {
       applyState(e.data.payload);
     } else if (e.data && e.data.type === 'DECK_PAYLOAD' && e.data.payload) {
       const d = e.data.payload;

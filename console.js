@@ -460,6 +460,7 @@
     ledCustomFontInput: document.getElementById('led-custom-font-input'),
     uiScaleBtns: Array.from(document.querySelectorAll('[data-ui-scale]')),
     btnLaunch: document.getElementById('btn-launch-stage'),
+    btnCloseStage: document.getElementById('btn-close-stage'),
     btnHero: document.getElementById('btn-hero'),
     btnToggleQr: document.getElementById('btn-toggle-qr'),
     btnBlackout: document.getElementById('btn-blackout'),
@@ -2689,6 +2690,30 @@
       }
       setTimeout(() => publishState(), 400);
     });
+
+    // Close external LED Wall screen immediately (Desktop .exe Win32 close + Web popup & BroadcastChannel close)
+    if (els.btnCloseStage) {
+      els.btnCloseStage.addEventListener('click', async () => {
+        try {
+          if (syncChannel) syncChannel.postMessage({ type: 'CLOSE_STAGE' });
+        } catch {}
+        try {
+          localStorage.setItem('yi2026_close_stage_ts', String(Date.now()));
+        } catch {}
+        try {
+          if (stagePopup && !stagePopup.closed) {
+            stagePopup.postMessage({ type: 'CLOSE_STAGE' }, targetOrigin);
+            stagePopup.close();
+          }
+          stagePopup = null;
+        } catch {}
+        if (window.YI_DESKTOP && (desktopInfo.desktop || (await window.YI_DESKTOP.isDesktopMode()))) {
+          await window.YI_DESKTOP.closeStage();
+        }
+        lastExternalStagePing = 0;
+        publishState();
+      });
+    }
 
     // Ensure preview iframe receives fresh state once loaded
     els.previewIframe.addEventListener('load', () => {

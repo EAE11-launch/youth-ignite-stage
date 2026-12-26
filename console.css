@@ -227,6 +227,19 @@ kbd {
   box-shadow: 0 10px 28px rgba(255, 107, 26, 0.45);
 }
 
+.m-btn--close-stage {
+  border-color: rgba(255, 86, 86, 0.48);
+  background: rgba(255, 59, 59, 0.14);
+  color: #ffc8c8;
+}
+
+.m-btn--close-stage:hover {
+  border-color: rgba(255, 86, 86, 0.85);
+  background: rgba(255, 59, 59, 0.28);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(255, 59, 59, 0.26);
+}
+
 /* ==========================================================================
    MAIN 2-COLUMN INDEPENDENT SPLIT-PANE WORKSPACE
    Column 1 (Left): Pinned 01–08 Deck Tabs + Independently Scrollable Cue Deck

@@ -98,6 +98,18 @@
     }
   }
 
+  async function closeStage() {
+    if (!(await isDesktopMode())) return false;
+    try {
+      const res = await fetch('/api/close-stage', { method: 'POST' });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Boolean(data && data.ok);
+    } catch {
+      return false;
+    }
+  }
+
   global.YI_DESKTOP = {
     checkDesktopMode,
     isDesktopMode,
@@ -106,6 +118,7 @@
     listBackups,
     restoreBackup,
     launchStage,
+    closeStage,
   };
 
   function openDB() {
