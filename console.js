@@ -24,10 +24,18 @@
   }
 
   function sanitizeHttpUrl(url, fallback = CFG.scheduleUrl) {
-    const raw = String(url || '').trim();
+    let raw = String(url || '').trim();
+    if (!raw) return fallback;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw) && !/^(?:javascript|data|vbscript):/i.test(raw)) {
+      if (/^[^\s/]+\.[^\s/]{2,}/.test(raw)) {
+        raw = 'https://' + raw;
+      }
+    }
     try {
       const parsed = new URL(raw);
-      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+      if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.hostname.includes('.')) {
+        return parsed.href;
+      }
     } catch {}
     return fallback;
   }

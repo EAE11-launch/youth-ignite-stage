@@ -1,7 +1,7 @@
 /* ==========================================================================
    MINIMAL ISO/IEC 18004 QR CODE SVG GENERATOR (Byte Mode, Error Level M)
    100% Offline, Zero Dependencies — Renders crisp scannable SVG QR codes
-   Supports Versions 1 to 6 (up to 106 UTF-8 bytes, ideal for event URLs)
+   Supports Versions 1 to 10 (up to 213 UTF-8 bytes for short & long URLs)
    ========================================================================== */
 
 'use strict';
@@ -53,17 +53,30 @@
     return rem;
   }
 
-  // Version specs for Error Correction Level M:
-  // [version, size, totalDataCodewords, ecPerBlock, numBlocks, alignmentCenters]
+  // Version specs for Error Correction Level M (ISO/IEC 18004 Table 9):
+  // g1/d1 = Group 1 blocks & data bytes/block, g2/d2 = Group 2 blocks & data bytes/block
   const VERSIONS_M = [
     null,
-    { v: 1, size: 21, dataBytes: 16, ecPerBlock: 10, blocks: 1, align: [] },
-    { v: 2, size: 25, dataBytes: 28, ecPerBlock: 16, blocks: 1, align: [6, 18] },
-    { v: 3, size: 29, dataBytes: 44, ecPerBlock: 26, blocks: 1, align: [6, 22] },
-    { v: 4, size: 33, dataBytes: 64, ecPerBlock: 18, blocks: 2, align: [6, 26] },
-    { v: 5, size: 37, dataBytes: 86, ecPerBlock: 24, blocks: 2, align: [6, 30] },
-    { v: 6, size: 41, dataBytes: 108, ecPerBlock: 16, blocks: 4, align: [6, 34] },
+    { v: 1,  size: 21, dataBytes: 16,  ecPerBlock: 10, g1: 1, d1: 16, g2: 0, d2: 0,  align: [] },
+    { v: 2,  size: 25, dataBytes: 28,  ecPerBlock: 16, g1: 1, d1: 28, g2: 0, d2: 0,  align: [6, 18] },
+    { v: 3,  size: 29, dataBytes: 44,  ecPerBlock: 26, g1: 1, d1: 44, g2: 0, d2: 0,  align: [6, 22] },
+    { v: 4,  size: 33, dataBytes: 64,  ecPerBlock: 18, g1: 2, d1: 32, g2: 0, d2: 0,  align: [6, 26] },
+    { v: 5,  size: 37, dataBytes: 86,  ecPerBlock: 24, g1: 2, d1: 43, g2: 0, d2: 0,  align: [6, 30] },
+    { v: 6,  size: 41, dataBytes: 108, ecPerBlock: 16, g1: 4, d1: 27, g2: 0, d2: 0,  align: [6, 34] },
+    { v: 7,  size: 45, dataBytes: 124, ecPerBlock: 18, g1: 4, d1: 31, g2: 0, d2: 0,  align: [6, 22, 38] },
+    { v: 8,  size: 49, dataBytes: 154, ecPerBlock: 22, g1: 2, d1: 38, g2: 2, d2: 39, align: [6, 24, 42] },
+    { v: 9,  size: 53, dataBytes: 182, ecPerBlock: 22, g1: 3, d1: 36, g2: 2, d2: 37, align: [6, 26, 46] },
+    { v: 10, size: 57, dataBytes: 216, ecPerBlock: 26, g1: 4, d1: 43, g2: 1, d2: 44, align: [6, 28, 50] },
   ];
+
+  // Compute exact 18-bit BCH(18,6) version info for versions >= 7
+  function versionInfoBits(v) {
+    let d = v << 12;
+    for (let i = 5; i >= 0; i--) {
+      if (d & (1 << (i + 12))) d ^= 0x1f25 << i;
+    }
+    return (v << 12) | d;
+  }
 
   // Precomputed 15-bit format strings for EC Level M (00) + Masks 0..7
   const FORMAT_M = [
@@ -74,8 +87,9 @@
     const bytes = new TextEncoder().encode(text);
     let spec = null;
     for (let v = 1; v < VERSIONS_M.length; v++) {
-      // Byte mode overhead: 4-bit mode + 8-bit length = 12 bits (2 bytes)
-      if (bytes.length + 2 <= VERSIONS_M[v].dataBytes) {
+      // Byte mode overhead: 4-bit mode + (8-bit for V1-9, 16-bit for V10+)
+      const headerBytes = v >= 10 ? 3 : 2;
+      if (bytes.length + headerBytes <= VERSIONS_M[v].dataBytes) {
         spec = VERSIONS_M[v];
         break;
       }
@@ -88,7 +102,7 @@
     };
 
     pushBits(0b0100, 4); // Byte mode
-    pushBits(bytes.length, 8);
+    pushBits(bytes.length, spec.v >= 10 ? 16 : 8);
     for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
 
     const capacityBits = spec.dataBytes * 8;
@@ -109,23 +123,33 @@
       data[idx++] = pads[p++ & 1];
     }
 
-    // Split into equal blocks (all V1..V6 Level M have equal block sizes)
-    const blockSize = spec.dataBytes / spec.blocks;
+    // Split into Group 1 and Group 2 RS blocks
     const dataBlocks = [];
     const ecBlocks = [];
-    for (let b = 0; b < spec.blocks; b++) {
-      const slice = data.subarray(b * blockSize, (b + 1) * blockSize);
+    let off = 0;
+    for (let b = 0; b < spec.g1; b++) {
+      const slice = data.subarray(off, off + spec.d1);
+      off += spec.d1;
+      dataBlocks.push(slice);
+      ecBlocks.push(rsComputeRemainder(slice, spec.ecPerBlock));
+    }
+    for (let b = 0; b < spec.g2; b++) {
+      const slice = data.subarray(off, off + spec.d2);
+      off += spec.d2;
       dataBlocks.push(slice);
       ecBlocks.push(rsComputeRemainder(slice, spec.ecPerBlock));
     }
 
-    // Interleave data codewords, then EC codewords
+    // Interleave data codewords across variable-length blocks, then EC codewords
     const finalBytes = [];
-    for (let i = 0; i < blockSize; i++) {
-      for (let b = 0; b < spec.blocks; b++) finalBytes.push(dataBlocks[b][i]);
+    const maxDataLen = Math.max(spec.d1, spec.d2);
+    for (let i = 0; i < maxDataLen; i++) {
+      for (let b = 0; b < dataBlocks.length; b++) {
+        if (i < dataBlocks[b].length) finalBytes.push(dataBlocks[b][i]);
+      }
     }
     for (let i = 0; i < spec.ecPerBlock; i++) {
-      for (let b = 0; b < spec.blocks; b++) finalBytes.push(ecBlocks[b][i]);
+      for (let b = 0; b < ecBlocks.length; b++) finalBytes.push(ecBlocks[b][i]);
     }
 
     return { spec, codewords: finalBytes };
@@ -200,6 +224,18 @@
       isFunc[i][8] = 1;
     }
     setFunc(n - 8, 8, true);
+
+    // Version information blocks for Version 7+ (ISO/IEC 18004 Section 7.10)
+    if (spec.v >= 7) {
+      const vBits = versionInfoBits(spec.v);
+      for (let i = 0; i < 18; i++) {
+        const dark = ((vBits >>> i) & 1) === 1;
+        const r = Math.floor(i / 3);
+        const c = n - 11 + (i % 3);
+        setFunc(r, c, dark);
+        setFunc(c, r, dark);
+      }
+    }
 
     // Place data bits in zig-zag columns
     let bitIdx = 0;
