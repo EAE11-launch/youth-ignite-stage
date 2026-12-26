@@ -9,7 +9,7 @@
 window.YI_STAGE_CONFIG = {
   channelName: 'youth-ignite-2026-stage-sync',
   storageKey: 'yi2026_stage_state_v1',
-  scheduleUrl: 'https://eae11-launch.github.io/youth-ignite-delegates/',
+  scheduleUrl: 'https://youth-ignite-delegates.vercel.app/',
   eventMeta: {
     brand: 'YOUTH IGNITE 2026',
     themeOverline: 'M M N T M N M N T N',

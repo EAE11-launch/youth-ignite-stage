@@ -3,7 +3,7 @@
    Only caches same-origin assets and Google Fonts; network-first when online
    ========================================================================== */
 
-const CACHE_NAME = 'yi2026-stage-offline-v30';
+const CACHE_NAME = 'yi2026-stage-offline-v31';
 const ALLOWED_ORIGINS = new Set([
   self.location.origin,
   'https://fonts.googleapis.com',
@@ -14,14 +14,14 @@ const CORE_ASSETS = [
   './',
   './index.html',
   './stage.html',
-  './console.css?v=30',
-  './console.js?v=30',
-  './stage.css?v=30',
-  './stage.js?v=30',
-  './data.js?v=30',
-  './qrcode.js?v=30',
-  './deckstore.js?v=30',
-  './mediastore.js?v=30',
+  './console.css?v=31',
+  './console.js?v=31',
+  './stage.css?v=31',
+  './stage.js?v=31',
+  './data.js?v=31',
+  './qrcode.js?v=31',
+  './deckstore.js?v=31',
+  './mediastore.js?v=31',
 ];
 
 self.addEventListener('install', (event) => {

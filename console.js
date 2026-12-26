@@ -130,6 +130,17 @@
     };
   }
 
+  function migrateLegacyBranding(branding) {
+    const merged = { ...branding };
+    if (
+      typeof merged.qrUrl === 'string' &&
+      /^https?:\/\/eae11-launch\.github\.io\/youth-ignite-(?:2026|delegates)\/?$/i.test(merged.qrUrl.trim())
+    ) {
+      merged.qrUrl = CFG.scheduleUrl;
+    }
+    return merged;
+  }
+
   function loadEditableContent() {
     const def = createDefaultContent();
     try {
@@ -137,7 +148,7 @@
       if (!raw) return def;
       const p = JSON.parse(raw);
       return {
-        branding: { ...def.branding, ...(p.branding || {}) },
+        branding: migrateLegacyBranding({ ...def.branding, ...(p.branding || {}) }),
         slates: Array.isArray(p.slates) && p.slates.length ? p.slates : def.slates,
         questions: Array.isArray(p.questions) && p.questions.length ? p.questions : def.questions,
         messageSlots: Array.isArray(p.messageSlots) && p.messageSlots.length ? p.messageSlots : def.messageSlots,
@@ -2560,7 +2571,7 @@
             if (diskContent && typeof diskContent === 'object') {
               const def = createDefaultContent();
               content = {
-                branding: { ...def.branding, ...(diskContent.branding || {}) },
+                branding: migrateLegacyBranding({ ...def.branding, ...(diskContent.branding || {}) }),
                 slates: Array.isArray(diskContent.slates) && diskContent.slates.length ? diskContent.slates : def.slates,
                 questions: Array.isArray(diskContent.questions) && diskContent.questions.length ? diskContent.questions : def.questions,
                 messageSlots: Array.isArray(diskContent.messageSlots) && diskContent.messageSlots.length ? diskContent.messageSlots : def.messageSlots,
@@ -4078,7 +4089,7 @@
         if (diskContent && typeof diskContent === 'object') {
           const def = createDefaultContent();
           content = {
-            branding: { ...def.branding, ...(diskContent.branding || {}) },
+            branding: migrateLegacyBranding({ ...def.branding, ...(diskContent.branding || {}) }),
             slates: Array.isArray(diskContent.slates) && diskContent.slates.length ? diskContent.slates : def.slates,
             questions: Array.isArray(diskContent.questions) && diskContent.questions.length ? diskContent.questions : def.questions,
             messageSlots: Array.isArray(diskContent.messageSlots) && diskContent.messageSlots.length ? diskContent.messageSlots : def.messageSlots,
