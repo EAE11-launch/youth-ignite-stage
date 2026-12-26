@@ -46,6 +46,12 @@
       geo: "'Montserrat', 'Segoe UI', system-ui, sans-serif",
       body: "'Inter', 'Segoe UI', system-ui, sans-serif",
     },
+    days: {
+      display: "'Days', 'Days One', 'Barlow Condensed', 'Segoe UI', sans-serif",
+      title: "'Days', 'Days One', 'Barlow Condensed', 'Segoe UI', sans-serif",
+      geo: "'Days', 'Days One', 'Montserrat', 'Segoe UI', sans-serif",
+      body: "'Days', 'Days One', 'Inter', 'Segoe UI', sans-serif",
+    },
     montserrat: {
       display: "'Montserrat', 'Segoe UI', system-ui, sans-serif",
       title: "'Montserrat', 'Segoe UI', system-ui, sans-serif",
@@ -1344,9 +1350,17 @@
     els.fsHint.addEventListener('click', toggleFullscreen);
     document.addEventListener('dblclick', toggleFullscreen);
 
-    document.addEventListener('fullscreenchange', () => {
-      els.fsHint.classList.toggle('is-hidden', Boolean(document.fullscreenElement));
-    });
+    const isAutoFs = params.get('autofs') === '1';
+    const syncFsHintVisibility = () => {
+      const isNativeFs =
+        Boolean(document.fullscreenElement) ||
+        (window.innerHeight >= window.screen.height - 4 && window.innerWidth >= window.screen.width - 4);
+      els.fsHint.classList.toggle('is-hidden', isAutoFs || isNativeFs);
+    };
+
+    syncFsHintVisibility();
+    document.addEventListener('fullscreenchange', syncFsHintVisibility);
+    window.addEventListener('resize', syncFsHintVisibility);
 
     setTimeout(() => {
       els.fsHint.classList.add('is-hidden');

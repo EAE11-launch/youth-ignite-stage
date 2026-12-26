@@ -136,15 +136,8 @@
       const raw = localStorage.getItem(CONTENT_KEY);
       if (!raw) return def;
       const p = JSON.parse(raw);
-      const mergedBranding = { ...def.branding, ...(p.branding || {}) };
-      if (
-        mergedBranding.qrUrl === 'https://eae11-launch.github.io/youth-ignite-2026/' ||
-        mergedBranding.qrUrl === 'https://eae11-launch.github.io/youth-ignite-2026'
-      ) {
-        mergedBranding.qrUrl = CFG.scheduleUrl;
-      }
       return {
-        branding: mergedBranding,
+        branding: { ...def.branding, ...(p.branding || {}) },
         slates: Array.isArray(p.slates) && p.slates.length ? p.slates : def.slates,
         questions: Array.isArray(p.questions) && p.questions.length ? p.questions : def.questions,
         messageSlots: Array.isArray(p.messageSlots) && p.messageSlots.length ? p.messageSlots : def.messageSlots,
@@ -2675,8 +2668,16 @@
      ======================================================================== */
 
   function bindEvents() {
-    // Launch clean external LED Wall window
-    els.btnLaunch.addEventListener('click', () => {
+    // Launch clean external LED Wall window (auto borderless fullscreen in offline desktop app)
+    els.btnLaunch.addEventListener('click', async () => {
+      if (window.YI_DESKTOP && (desktopInfo.desktop || (await window.YI_DESKTOP.isDesktopMode()))) {
+        const launched = await window.YI_DESKTOP.launchStage();
+        if (launched) {
+          setTimeout(() => publishState(), 400);
+          setTimeout(() => publishState(), 1200);
+          return;
+        }
+      }
       if (stagePopup && !stagePopup.closed) {
         stagePopup.focus();
       } else {
@@ -3377,7 +3378,7 @@
     }
 
     const applyStageFontChoice = (nextFamily, nextCustom, saveNow = true) => {
-      const allowed = ['poster', 'montserrat', 'inter', 'impact', 'bahnschrift', 'georgia', 'trebuchet', 'custom'];
+      const allowed = ['poster', 'days', 'montserrat', 'inter', 'impact', 'bahnschrift', 'georgia', 'trebuchet', 'custom'];
       const family = allowed.includes(nextFamily) ? nextFamily : 'poster';
       state.fontFamily = family;
       if (typeof nextCustom === 'string') {
