@@ -205,8 +205,38 @@
     }
   }
 
-  window.addEventListener('pagehide', flushAllPendingDesktopKv);
-  window.addEventListener('beforeunload', flushAllPendingDesktopKv);
+  let stateSaveTimer = null;
+  function saveStateLocalDebounced(immediate = false) {
+    const commit = () => {
+      stateSaveTimer = null;
+      try {
+        localStorage.setItem(CFG.storageKey, JSON.stringify(state));
+      } catch {
+        // Ignore storage quota issues
+      }
+    };
+    if (immediate) {
+      clearTimeout(stateSaveTimer);
+      commit();
+      return;
+    }
+    if (stateSaveTimer) clearTimeout(stateSaveTimer);
+    stateSaveTimer = setTimeout(commit, 180);
+  }
+
+  window.addEventListener('pagehide', () => {
+    saveStateLocalDebounced(true);
+    flushAllPendingDesktopKv();
+  });
+  window.addEventListener('beforeunload', (e) => {
+    saveStateLocalDebounced(true);
+    flushAllPendingDesktopKv();
+    // Guard against accidental Ctrl+W / X click while external LED Wall is actively live
+    if (hasLiveExternalStage()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
 
   function saveEditableContent(immediate = false) {
     try {
@@ -665,20 +695,22 @@
     }
     state.updatedAt = Date.now();
     const packet = { type: 'STAGE_STATE', payload: state };
-    if (els.previewIframe && els.previewIframe.contentWindow) {
-      els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
-    }
+    try {
+      if (els.previewIframe && els.previewIframe.contentWindow) {
+        els.previewIframe.contentWindow.postMessage(packet, targetOrigin);
+      }
+    } catch {}
     if (!isFrozen) {
-      try {
-        localStorage.setItem(CFG.storageKey, JSON.stringify(state));
-      } catch {
-        // Ignore storage quota issues
-      }
+      saveStateLocalDebounced(false);
       persistDesktopKv('stage_state', state, false);
-      if (channel) channel.postMessage(packet);
-      if (stagePopup && !stagePopup.closed) {
-        stagePopup.postMessage(packet, targetOrigin);
-      }
+      try {
+        if (channel) channel.postMessage(packet);
+      } catch {}
+      try {
+        if (stagePopup && !stagePopup.closed) {
+          stagePopup.postMessage(packet, targetOrigin);
+        }
+      } catch {}
     }
     syncConsoleUI();
   }

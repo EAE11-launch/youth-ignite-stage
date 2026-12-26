@@ -18,8 +18,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Youth Ignite 2026 LED Wall Stage Controller")]
 [assembly: AssemblyCompany("Youth Ignite Media Team")]
 [assembly: AssemblyCopyright("Youth Ignite 2026 - Momentum in Motion: UNSTOPPABLE")]
-[assembly: AssemblyVersion("2.5.0.0")]
-[assembly: AssemblyFileVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyFileVersion("2.6.0.0")]
 
 namespace YouthIgniteStageApp
 {
@@ -232,7 +232,7 @@ namespace YouthIgniteStageApp
 
         private static void AtomicReplaceFile(string tmpPath, string targetPath)
         {
-            for (int attempt = 0; attempt < 6; attempt++)
+            for (int attempt = 0; attempt < 10; attempt++)
             {
                 try
                 {
@@ -253,8 +253,8 @@ namespace YouthIgniteStageApp
                 }
                 catch
                 {
-                    if (attempt == 5) throw;
-                    Thread.Sleep(80);
+                    if (attempt == 9) throw;
+                    Thread.Sleep(60 + attempt * 40);
                 }
             }
         }
@@ -912,22 +912,23 @@ namespace YouthIgniteStageApp
 
         private HttpRequestData ReadHttpRequest(NetworkStream stream)
         {
-            var headerMs = new MemoryStream();
-            byte[] buf = new byte[8192];
+            byte[] allSoFar;
             int headerEnd = -1;
+            byte[] buf = new byte[8192];
 
-            while (headerMs.Length < 32768)
+            using (var headerMs = new MemoryStream(4096))
             {
-                int read = stream.Read(buf, 0, buf.Length);
-                if (read <= 0) break;
-                headerMs.Write(buf, 0, read);
-                byte[] cur = headerMs.ToArray();
-                headerEnd = FindHeaderEnd(cur);
-                if (headerEnd >= 0) break;
+                while (headerMs.Length < 32768)
+                {
+                    int read = stream.Read(buf, 0, buf.Length);
+                    if (read <= 0) break;
+                    headerMs.Write(buf, 0, read);
+                    headerEnd = FindHeaderEnd(headerMs.GetBuffer(), (int)headerMs.Length);
+                    if (headerEnd >= 0) break;
+                }
+                if (headerEnd < 0) return null;
+                allSoFar = headerMs.ToArray();
             }
-
-            byte[] allSoFar = headerMs.ToArray();
-            if (headerEnd < 0) return null;
 
             string headerText = Encoding.ASCII.GetString(allSoFar, 0, headerEnd);
             string[] lines = headerText.Split(new[] { "\r\n" }, StringSplitOptions.None);
@@ -1018,19 +1019,21 @@ namespace YouthIgniteStageApp
                 }
                 else
                 {
-                    var bodyMs = new MemoryStream((int)contentLength);
-                    if (extraBytes > 0)
+                    using (var bodyMs = new MemoryStream((int)contentLength))
                     {
-                        bodyMs.Write(allSoFar, bodyStart, (int)Math.Min(extraBytes, contentLength));
+                        if (extraBytes > 0)
+                        {
+                            bodyMs.Write(allSoFar, bodyStart, (int)Math.Min(extraBytes, contentLength));
+                        }
+                        while (bodyMs.Length < contentLength)
+                        {
+                            int toRead = (int)Math.Min(buf.Length, contentLength - bodyMs.Length);
+                            int read = stream.Read(buf, 0, toRead);
+                            if (read <= 0) break;
+                            bodyMs.Write(buf, 0, read);
+                        }
+                        body = bodyMs.ToArray();
                     }
-                    while (bodyMs.Length < contentLength)
-                    {
-                        int toRead = (int)Math.Min(buf.Length, contentLength - bodyMs.Length);
-                        int read = stream.Read(buf, 0, toRead);
-                        if (read <= 0) break;
-                        bodyMs.Write(buf, 0, read);
-                    }
-                    body = bodyMs.ToArray();
                 }
             }
 
@@ -1046,9 +1049,9 @@ namespace YouthIgniteStageApp
             };
         }
 
-        private static int FindHeaderEnd(byte[] data)
+        private static int FindHeaderEnd(byte[] data, int length)
         {
-            for (int i = 0; i <= data.Length - 4; i++)
+            for (int i = 0; i <= length - 4; i++)
             {
                 if (data[i] == 13 && data[i + 1] == 10 && data[i + 2] == 13 && data[i + 3] == 10)
                 {
@@ -1247,6 +1250,13 @@ namespace YouthIgniteStageApp
         [DllImport("user32.dll")]
         private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        private static extern uint SetThreadExecutionState(uint esFlags);
+
+        private const uint ES_CONTINUOUS = 0x80000000;
+        private const uint ES_SYSTEM_REQUIRED = 0x00000001;
+        private const uint ES_DISPLAY_REQUIRED = 0x00000002;
+
         [StructLayout(LayoutKind.Sequential)]
         private struct RECT
         {
@@ -1318,6 +1328,9 @@ namespace YouthIgniteStageApp
             Directory.CreateDirectory(_profileDir);
             _browserExe = FindChromiumBrowser();
 
+            // Keep Windows awake & prevent Monitor 2 LED Wall from sleeping/dimming across 3-day camp
+            try { SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED); } catch { }
+
             BuildUI();
             this.Shown += OnFirstShown;
             this.FormClosing += OnClosing;
@@ -1359,7 +1372,7 @@ namespace YouthIgniteStageApp
 
             Controls.Add(new Label
             {
-                Text = "YOUTH IGNITE 2026  •  OFFLINE EDITION v2.5",
+                Text = "YOUTH IGNITE 2026  •  OFFLINE EDITION v2.6 (STABLE)",
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(112, 232, 255),
                 Location = new Point(26, 22),
@@ -1487,6 +1500,22 @@ namespace YouthIgniteStageApp
 
         private void OnClosing(object sender, FormClosingEventArgs e)
         {
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                var confirm = MessageBox.Show(
+                    "Stop Youth Ignite 2026 LED Wall Software?\n\nThis will stop the local offline server and close the LED Wall screen.",
+                    "Confirm Exit — Youth Ignite 2026",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question,
+                    MessageBoxDefaultButton.Button2
+                );
+                if (confirm != DialogResult.Yes)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+            }
+            try { SetThreadExecutionState(ES_CONTINUOUS); } catch { }
             CloseStageScreen();
             _server.Dispose();
         }

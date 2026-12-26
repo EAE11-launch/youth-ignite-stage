@@ -182,6 +182,11 @@
       const done = (duration, thumbUrl) => {
         if (settled) return;
         settled = true;
+        try {
+          vid.pause();
+          vid.removeAttribute('src');
+          vid.load();
+        } catch {}
         URL.revokeObjectURL(url);
         resolve({ duration: Number.isFinite(duration) ? duration : 0, thumbUrl });
       };

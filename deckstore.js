@@ -49,16 +49,25 @@
 
   async function kvSet(key, value) {
     if (!(await isDesktopMode())) return false;
-    try {
-      const res = await fetch('/api/kv/' + encodeURIComponent(key), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-        body: JSON.stringify(value),
-      });
-      return res.ok;
-    } catch {
-      return false;
+    const bodyStr = JSON.stringify(value);
+    const url = '/api/kv/' + encodeURIComponent(key);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          body: bodyStr,
+          keepalive: bodyStr.length < 60000,
+        });
+        if (res.ok) return true;
+      } catch {
+        // Retry briefly if local disk/antivirus momentarily locks file
+      }
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+      }
     }
+    return false;
   }
 
   async function listBackups() {

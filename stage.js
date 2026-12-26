@@ -208,8 +208,10 @@
   }
   let activeMediaUrl = null;
   let activeMediaKey = null;
+  let mediaReleaseTimer = null;
   let activeLyricsBgUrl = null;
   let activeLyricsBgKey = null;
+  let lyricsBgReleaseTimer = null;
   let lastLyricSwapKey = '';
   let lyricSwapTimer = null;
   let activePdfUrl = null;
@@ -654,8 +656,26 @@
       if (els.lyricsBgVideo && !els.lyricsBgVideo.paused) {
         els.lyricsBgVideo.pause();
       }
+      // Free hardware video decoder memory if unused for 15s (prevents GPU exhaustion over 3-day camp)
+      clearTimeout(lyricsBgReleaseTimer);
+      lyricsBgReleaseTimer = setTimeout(() => {
+        const stillUnused = !(state.mode === 'lyrics' && (Boolean((state.lyrics || {}).customBg) || state.accent === 'custom'));
+        if (stillUnused && els.lyricsBgVideo && activeLyricsBgKey) {
+          try {
+            els.lyricsBgVideo.pause();
+            els.lyricsBgVideo.removeAttribute('src');
+            els.lyricsBgVideo.load();
+          } catch {}
+          if (activeLyricsBgUrl && activeLyricsBgUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(activeLyricsBgUrl);
+          }
+          activeLyricsBgUrl = null;
+          activeLyricsBgKey = null;
+        }
+      }, 15000);
       return;
     }
+    clearTimeout(lyricsBgReleaseTimer);
 
     const bgId = lyr.customBgId || LYRICS_BG_ID;
     const rev = lyr.customBgRev || 0;
@@ -779,6 +799,8 @@
         els.stageVideo.load();
       } else {
         els.stageVideo.pause();
+        els.stageVideo.removeAttribute('src');
+        els.stageVideo.load();
         els.stageVideo.hidden = true;
         els.stageMediaImg.src = activeMediaUrl;
         els.stageMediaImg.hidden = false;
@@ -842,6 +864,11 @@
   els.stageVideo.addEventListener('seeked', () => {
     if (lastMediaSync && lastMediaSync.forceSeek) {
       applyPendingSyncToVideo();
+    }
+  });
+  els.stageVideo.addEventListener('stalled', () => {
+    if (state.mode === 'media' && lastMediaSync && !lastMediaSync.paused && els.stageVideo.paused) {
+      els.stageVideo.play().catch(() => {});
     }
   });
 
@@ -1019,12 +1046,35 @@
     // Update Custom Worship Lyrics Video/Image Background
     renderLyricsCustomBg();
 
-    // Update Video / Image Media Stage (pause video cleanly if leaving media mode)
+    // Update Video / Image Media Stage (pause video cleanly and release GPU decoder when idle)
     if (state.mode === 'media') {
+      clearTimeout(mediaReleaseTimer);
       renderMediaStage(false);
-    } else if (prevMode === 'media' && !els.stageVideo.paused) {
-      els.stageVideo.pause();
+    } else {
+      if (prevMode === 'media' && !els.stageVideo.paused) {
+        els.stageVideo.pause();
+      }
+      if (activeMediaKey) {
+        clearTimeout(mediaReleaseTimer);
+        mediaReleaseTimer = setTimeout(() => {
+          if (state.mode !== 'media' && activeMediaKey) {
+            try {
+              els.stageVideo.pause();
+              els.stageVideo.removeAttribute('src');
+              els.stageVideo.load();
+            } catch {}
+            if (activeMediaUrl && activeMediaUrl.startsWith('blob:')) {
+              URL.revokeObjectURL(activeMediaUrl);
+            }
+            activeMediaUrl = null;
+            activeMediaKey = null;
+          }
+        }, 15000);
+      }
     }
+
+    // Wake particle engine immediately if switching to a motion scene
+    if (particleEngineReady) ensureParticleLoopState();
 
     // Overlays
     els.qrCorner.classList.toggle('is-visible', Boolean(state.showQR));
@@ -1214,11 +1264,33 @@
     } catch {}
   }
 
+  function cleanupStageResources() {
+    clearTimeout(mediaReleaseTimer);
+    clearTimeout(lyricsBgReleaseTimer);
+    if (activeMediaUrl && activeMediaUrl.startsWith('blob:')) {
+      try { URL.revokeObjectURL(activeMediaUrl); } catch {}
+    }
+    if (activeLyricsBgUrl && activeLyricsBgUrl.startsWith('blob:')) {
+      try { URL.revokeObjectURL(activeLyricsBgUrl); } catch {}
+    }
+    if (activePdfUrl && activePdfUrl.startsWith('blob:')) {
+      try { URL.revokeObjectURL(activePdfUrl); } catch {}
+    }
+  }
+
   sendStageSignal('STAGE_READY');
   if (!isPreview) {
     setInterval(() => sendStageSignal('STAGE_HEARTBEAT'), 3000);
-    window.addEventListener('pagehide', () => sendStageSignal('STAGE_CLOSED'));
-    window.addEventListener('beforeunload', () => sendStageSignal('STAGE_CLOSED'));
+    window.addEventListener('pagehide', () => {
+      cleanupStageResources();
+      sendStageSignal('STAGE_CLOSED');
+    });
+    window.addEventListener('beforeunload', () => {
+      cleanupStageResources();
+      sendStageSignal('STAGE_CLOSED');
+    });
+  } else {
+    window.addEventListener('pagehide', cleanupStageResources);
   }
 
   // Hydrate last saved stage state from local offline .exe disk storage if available
@@ -1243,32 +1315,58 @@
   }
 
   /* ========================================================================
-     60FPS CINEMATIC DUOTONE PARTICLE ENGINE (FIRE ORANGE + ELECTRIC CYAN)
+     ZERO-ALLOCATION 60FPS CINEMATIC DUOTONE PARTICLE ENGINE
+     Pre-rendered glow sprites + smart rAF pause/resume for 3-day camp stability
      ======================================================================== */
 
   const stageCanvas = document.getElementById('stage-canvas');
   const canvas = document.getElementById('particle-canvas');
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: true });
   const particles = [];
-  const PARTICLE_COUNT = isPreview ? 36 : 72;
+  const PARTICLE_COUNT = isPreview ? 28 : 64;
+  var particleEngineReady = false;
+  let stageW = 1280;
+  let stageH = 720;
+  let particleRafId = 0;
+  let lastParticleDrawTs = 0;
+
+  function makeGlowSprite(rgbStr) {
+    const s = document.createElement('canvas');
+    s.width = 32;
+    s.height = 32;
+    const sc = s.getContext('2d');
+    const g = sc.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, `rgba(${rgbStr}, 1)`);
+    g.addColorStop(0.45, `rgba(${rgbStr}, 0.36)`);
+    g.addColorStop(1, `rgba(${rgbStr}, 0)`);
+    sc.fillStyle = g;
+    sc.fillRect(0, 0, 32, 32);
+    return s;
+  }
+
+  const spriteOrange = makeGlowSprite('255, 118, 36');
+  const spriteCyan = makeGlowSprite('16, 206, 240');
 
   function getStageSize() {
     return {
-      w: (stageCanvas && stageCanvas.clientWidth) || window.innerWidth,
-      h: (stageCanvas && stageCanvas.clientHeight) || window.innerHeight,
+      w: (stageCanvas && stageCanvas.clientWidth) || window.innerWidth || 1280,
+      h: (stageCanvas && stageCanvas.clientHeight) || window.innerHeight || 720,
     };
   }
 
   function resizeCanvas() {
     const { w, h } = getStageSize();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
+    stageW = w;
+    stageH = h;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.max(1, Math.floor(w * dpr));
+    canvas.height = Math.max(1, Math.floor(h * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   function spawnParticle(initial = false) {
-    const { w, h } = getStageSize();
+    const w = stageW;
+    const h = stageH;
     const isOrange = Math.random() < 0.52;
     return {
       x: isOrange ? Math.random() * (w * 0.56) : w * 0.44 + Math.random() * (w * 0.56),
@@ -1278,30 +1376,61 @@
       vx: (Math.random() - 0.5) * 0.22,
       alpha: 0.16 + Math.random() * 0.52,
       phase: Math.random() * Math.PI * 2,
-      color: isOrange ? '255, 118, 36' : '16, 206, 240',
+      sprite: isOrange ? spriteOrange : spriteCyan,
     };
   }
 
   function initParticles() {
+    particleEngineReady = true;
     resizeCanvas();
     particles.length = 0;
     for (let i = 0; i < PARTICLE_COUNT; i++) {
       particles.push(spawnParticle(true));
     }
+    ensureParticleLoopState();
   }
 
-  function animateParticles(ts) {
-    // Pause Canvas 2D particle drawing when fullscreen video, slides, blackout, or custom worship BG covers the LED wall
+  function shouldRunParticles() {
+    if (document.hidden) return false;
     const coveredByCustomWorshipBg = state.mode === 'lyrics' && document.body.dataset.customBg === '1';
-    if (
+    return (
       state.mode !== 'blackout' &&
       state.mode !== 'media' &&
       state.mode !== 'deck' &&
       !coveredByCustomWorshipBg
-    ) {
-      const { w, h } = getStageSize();
+    );
+  }
+
+  function ensureParticleLoopState() {
+    if (shouldRunParticles()) {
+      if (!particleRafId) {
+        lastParticleDrawTs = 0;
+        particleRafId = requestAnimationFrame(animateParticles);
+      }
+    } else if (particleRafId) {
+      cancelAnimationFrame(particleRafId);
+      particleRafId = 0;
+      ctx.clearRect(0, 0, stageW, stageH);
+    }
+  }
+
+  function animateParticles(ts) {
+    if (!shouldRunParticles()) {
+      particleRafId = 0;
+      ctx.clearRect(0, 0, stageW, stageH);
+      return;
+    }
+
+    // Throttle small console preview iframe to 30fps to save CPU while keeping external LED wall silky 60fps
+    const minDelta = isPreview ? 32 : 14;
+    if (!lastParticleDrawTs || ts - lastParticleDrawTs >= minDelta) {
+      const dtScale = lastParticleDrawTs ? Math.min(2.5, (ts - lastParticleDrawTs) / 16.67) : 1;
+      lastParticleDrawTs = ts;
+      const w = stageW;
+      const h = stageH;
       ctx.clearRect(0, 0, w, h);
-      const speedMul = state.accent === 'soaking' ? 0.48 : 1;
+      const speedMul = (state.accent === 'soaking' ? 0.48 : 1) * dtScale;
+
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         p.y += p.vy * speedMul;
@@ -1313,41 +1442,57 @@
         }
 
         const twinkle = 0.65 + 0.35 * Math.sin(ts * 0.002 + p.phase);
-        const a = p.alpha * twinkle;
-
-        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.4);
-        grad.addColorStop(0, `rgba(${p.color}, ${a})`);
-        grad.addColorStop(0.5, `rgba(${p.color}, ${a * 0.35})`);
-        grad.addColorStop(1, `rgba(${p.color}, 0)`);
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 3.4, 0, Math.PI * 2);
-        ctx.fill();
+        const radius = p.r * 3.4;
+        ctx.globalAlpha = p.alpha * twinkle;
+        ctx.drawImage(p.sprite, p.x - radius, p.y - radius, radius * 2, radius * 2);
       }
+      ctx.globalAlpha = 1;
     }
 
-    requestAnimationFrame(animateParticles);
+    particleRafId = requestAnimationFrame(animateParticles);
   }
 
-  window.addEventListener('resize', resizeCanvas);
+  let resizeSyncTimer = null;
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    if (!isPreview) {
+      clearTimeout(resizeSyncTimer);
+      resizeSyncTimer = setTimeout(() => sendStageSignal('STAGE_READY'), 350);
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    ensureParticleLoopState();
+    if (!document.hidden && !isPreview) {
+      sendStageSignal('STAGE_READY');
+    }
+  });
 
   /* ========================================================================
      FULLSCREEN & AUTO-HIDE CURSOR (LED WALL POLISH)
      ======================================================================== */
 
   if (!isPreview) {
-    // Keep external LED Wall screen awake continuously across a week-long camp
+    // Keep external LED Wall screen awake continuously across a 3-day camp
+    let wakeLockSentinel = null;
     const requestStageWakeLock = async () => {
       try {
-        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
-          await navigator.wakeLock.request('screen');
+        if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLockSentinel) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+          });
         }
-      } catch {}
+      } catch {
+        wakeLockSentinel = null;
+      }
     };
     requestStageWakeLock();
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') requestStageWakeLock();
+    });
+    window.addEventListener('pagehide', () => {
+      try { if (wakeLockSentinel) wakeLockSentinel.release(); } catch {}
+      wakeLockSentinel = null;
     });
 
     let cursorTimer = null;
@@ -1417,7 +1562,6 @@
      ======================================================================== */
 
   initParticles();
-  requestAnimationFrame(animateParticles);
   updateClock();
   renderScheduleRadar();
   applyState(state);
