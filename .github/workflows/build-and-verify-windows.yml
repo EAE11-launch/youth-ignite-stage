@@ -96,7 +96,7 @@ jobs:
           for ($i = 0; $i -lt 30; $i++) {
             Start-Sleep -Milliseconds 500
             try {
-              $ping = Invoke-WebRequest -Uri "http://127.0.0.1:42826/api/ping" -UseBasicParsing -TimeoutSec 3
+              $ping = Invoke-WebRequest -Uri "http://127.0.0.1:42826/api/health" -UseBasicParsing -TimeoutSec 3
               if ($ping.StatusCode -eq 200) { $ready = $true; break }
             } catch {}
           }
@@ -220,12 +220,14 @@ jobs:
               const saveRes = JSON.parse((await send('Runtime.evaluate', {
                 awaitPromise: true,
                 expression: `(async () => {
-                  const songBtn = document.getElementById('btn-add-song');
-                  if (!songBtn) throw new Error('btn-add-song not found');
+                  document.getElementById('dtab-lyrics').click();
+                  await new Promise(r => setTimeout(r, 200));
+                  const songBtn = document.getElementById('btn-new-song');
+                  if (!songBtn) throw new Error('btn-new-song not found');
                   songBtn.click();
                   await new Promise(r => setTimeout(r, 200));
-                  const titleIn = document.getElementById('song-title-input');
-                  const lyricsIn = document.getElementById('song-lyrics-input');
+                  const titleIn = document.getElementById('ed-song-title');
+                  const lyricsIn = document.getElementById('ed-song-lyrics');
                   titleIn.value = 'WINDOWS VERIFIED WORSHIP SONG';
                   titleIn.dispatchEvent(new Event('input', { bubbles: true }));
                   lyricsIn.value = 'Verse 1\\nUnstoppable grace — don’t stop singing!\\n\\nChorus\\nAll glory to Jesus forever!';
@@ -268,7 +270,7 @@ jobs:
                 expression: `JSON.stringify({
                   bodyBg: getComputedStyle(document.body).backgroundColor,
                   bodyTextHasSong: document.body.innerText.includes('WINDOWS VERIFIED WORSHIP SONG'),
-                  songbookRaw: localStorage.getItem('yi2026_songbook_v2') || ''
+                  songbookRaw: localStorage.getItem('yi2026_songbook_v1') || ''
                 })`
               })).result.value);
               console.log('PHASE2_COLD_RESTART:', JSON.stringify({
@@ -309,11 +311,11 @@ jobs:
           for ($i = 0; $i -lt 30; $i++) {
             Start-Sleep -Milliseconds 500
             try {
-              $ping2 = Invoke-WebRequest -Uri "http://127.0.0.1:42826/api/ping" -UseBasicParsing -TimeoutSec 3
+              $ping2 = Invoke-WebRequest -Uri "http://127.0.0.1:42826/api/health" -UseBasicParsing -TimeoutSec 3
               if ($ping2.StatusCode -eq 200) { $ready2 = $true; break }
             } catch {}
           }
-          if (-not $ready2) { throw "Second launch did not respond to /api/ping" }
+          if (-not $ready2) { throw "Second launch did not respond to /api/health" }
 
           $eprof2 = "$env:TEMP\edge-cdp-2"
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $eprof2
