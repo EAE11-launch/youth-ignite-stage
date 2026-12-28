@@ -47,27 +47,125 @@
     }
   }
 
-  async function kvSet(key, value) {
+  function utf8ByteLength(str) {
+    try {
+      return new Blob([str]).size;
+    } catch {
+      return str.length * 3;
+    }
+  }
+
+  async function kvSet(key, value, opts = {}) {
     if (!(await isDesktopMode())) return false;
     const bodyStr = JSON.stringify(value);
     const url = '/api/kv/' + encodeURIComponent(key);
-    for (let attempt = 0; attempt < 3; attempt++) {
+    const useKeepalive = Boolean(opts && opts.keepalive) && utf8ByteLength(bodyStr) < 58000;
+    const maxAttempts = useKeepalive ? 1 : 3;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json; charset=utf-8' },
           body: bodyStr,
-          keepalive: bodyStr.length < 60000,
+          keepalive: useKeepalive,
         });
         if (res.ok) return true;
       } catch {
         // Retry briefly if local disk/antivirus momentarily locks file
       }
-      if (attempt < 2) {
+      if (attempt < maxAttempts - 1) {
         await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
       }
     }
     return false;
+  }
+
+  async function saveAll(bundle) {
+    if (!(await isDesktopMode())) return { ok: false, reason: 'not-desktop' };
+    const bodyStr = JSON.stringify(bundle);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch('/api/save-all', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          body: bodyStr,
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({ ok: true }));
+          if (data && data.ok) return data;
+        }
+      } catch {
+        // Retry briefly if antivirus/disk momentarily locks target file
+      }
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 180 * (attempt + 1)));
+      }
+    }
+    // Fallback: save individual keys if /api/save-all wasn't available
+    try {
+      const results = await Promise.all([
+        bundle.songbook ? kvSet('songbook', bundle.songbook) : Promise.resolve(true),
+        bundle.content ? kvSet('content', bundle.content) : Promise.resolve(true),
+        bundle.lyrics_prefs ? kvSet('lyrics_prefs', bundle.lyrics_prefs) : Promise.resolve(true),
+        bundle.stage_state ? kvSet('stage_state', bundle.stage_state) : Promise.resolve(true),
+        bundle.save_meta ? kvSet('save_meta', bundle.save_meta) : Promise.resolve(true),
+      ]);
+      if (results.every(Boolean)) {
+        return { ok: true, savedAt: Date.now(), fallback: true };
+      }
+    } catch {}
+    return { ok: false, reason: 'disk-write-failed' };
+  }
+
+  function sendBeaconSaveAll(bundle) {
+    try {
+      if (location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') return false;
+      const bodyStr = JSON.stringify(bundle);
+      if (navigator.sendBeacon && utf8ByteLength(bodyStr) < 60000) {
+        const blob = new Blob([bodyStr], { type: 'application/json; charset=utf-8' });
+        return navigator.sendBeacon('/api/save-all', blob);
+      }
+    } catch {}
+    return false;
+  }
+
+  async function requestExit(saveConfirmed = true) {
+    if (!(await isDesktopMode())) return false;
+    try {
+      const res = await fetch('/api/exit-app', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ saveConfirmed: Boolean(saveConfirmed) }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function pollConsoleCommand() {
+    if (!(await isDesktopMode())) return null;
+    try {
+      const res = await fetch('/api/console-cmd', { cache: 'no-store' });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
+
+  async function ackConsoleCommand(id, ok = true) {
+    if (!(await isDesktopMode())) return false;
+    try {
+      const res = await fetch('/api/console-cmd-ack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ id: String(id || ''), ok: Boolean(ok) }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
   }
 
   async function listBackups() {
@@ -124,6 +222,11 @@
     isDesktopMode,
     kvGet,
     kvSet,
+    saveAll,
+    sendBeaconSaveAll,
+    requestExit,
+    pollConsoleCommand,
+    ackConsoleCommand,
     listBackups,
     restoreBackup,
     launchStage,
