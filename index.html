@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Days+One&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="console.css?v=33" />
+  <link rel="stylesheet" href="console.css?v=34" />
 </head>
 <body>
   <!-- Subtle Poster Ambient Glow -->
@@ -73,6 +73,14 @@
       <button type="button" class="m-btn m-btn--blackout" id="btn-blackout" aria-pressed="false" title="Shortcut: B">
         <span>Blackout</span>
         <kbd>B</kbd>
+      </button>
+      <button type="button" class="m-btn m-btn--save" id="btn-save-all" title="Save all worship lyrics, texts, and settings now (Shortcut: Ctrl+S)">
+        <span class="save-dot" id="save-status-dot" aria-hidden="true"></span>
+        <span id="save-all-label">Save</span>
+        <kbd>Ctrl+S</kbd>
+      </button>
+      <button type="button" class="m-btn m-btn--exit" id="btn-save-exit" title="Save everything and exit the app safely">
+        <span>Save &amp; Exit</span>
       </button>
       <button type="button" class="m-btn m-btn--launch" id="btn-launch-stage">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -981,11 +989,13 @@
           <div class="sc-item"><kbd>B</kbd><span>Fade to Blackout / Restore previous screen</span></div>
           <div class="sc-item"><kbd>Q</kbd><span>Show / Hide Corner Delegate Schedule QR Code</span></div>
           <div class="sc-item"><kbd>1</kbd> – <kbd>6</kbd><span>Jump directly to Day 3 Conversations Q1–Q6</span></div>
+          <div class="sc-item"><kbd>Ctrl+S</kbd><span>Save all worship lyrics, texts, and settings immediately</span></div>
           <div class="sc-item"><kbd>F11</kbd><span>Toggle Fullscreen on the external LED Wall monitor</span></div>
         </div>
         <div class="booth-tips-card">
           <h3>Tips for First-Time Booth Partners</h3>
           <ul>
+            <li>Click <strong>Save</strong> (<kbd>Ctrl+S</kbd>) anytime, or use <strong>Save &amp; Exit</strong> when finishing so every song lyric, text edit, and preference is saved safely.</li>
             <li>Turn on <strong>🔒 Live Lock</strong> during live sessions so Delete and Edit buttons stay safely hidden.</li>
             <li>Use <strong>❄ Freeze</strong> whenever you need to upload a last-minute PDF or fix a lyric typo mid-service.</li>
             <li>Lower <strong>☀ LED Brightness</strong> to 40%–60% during Altar Call or Soaking Worship when room lights dim.</li>
@@ -996,12 +1006,61 @@
     </div>
   </div>
 
+  <!-- MODAL 3: SAVE EVERYTHING & EXIT DIALOG (Native <dialog>) -->
+  <dialog class="booth-dialog" id="modal-save-exit" aria-labelledby="save-exit-title">
+    <div class="booth-dialog-inner">
+      <div class="bm-head">
+        <div>
+          <span class="sec-box-label">SAVE &amp; EXIT LED WALL CONTROLLER</span>
+          <h1 id="save-exit-title">Save Everything Before Exiting?</h1>
+        </div>
+        <button type="button" class="btn-soft btn-sm" id="btn-save-exit-close" aria-label="Close Save and Exit dialog">Close</button>
+      </div>
+      <div class="bm-body">
+        <p class="save-exit-lead" id="save-exit-lead">
+          Confirm to write all worship lyrics, edited stage texts, session slates, Q&amp;A questions, and layout settings safely before closing.
+        </p>
+
+        <div class="save-exit-draft-alert" id="save-exit-draft-alert" hidden>
+          <strong>Open Editor Detected:</strong> You have uncommitted lyrics or text open in an editor — clicking <em>Save Everything &amp; Exit</em> will save those edits automatically too.
+        </div>
+
+        <div class="save-summary-grid" id="save-exit-summary"></div>
+
+        <label class="save-backup-opt">
+          <input type="checkbox" id="chk-exit-download-backup" />
+          <span>
+            <strong>Also download a backup file (.json)</strong>
+            <small>Recommended if you want a portable copy of all lyrics &amp; stage texts to move between laptops.</small>
+          </span>
+        </label>
+
+        <div class="save-exit-status" id="save-exit-status" role="status" aria-live="polite" hidden></div>
+
+        <div class="save-exit-actions">
+          <button type="button" class="btn-go save-exit-primary" id="btn-confirm-save-exit" autofocus>
+            Save Everything &amp; Exit
+          </button>
+          <button type="button" class="btn-soft" id="btn-confirm-save-only">
+            Save Only (Stay Open)
+          </button>
+          <button type="button" class="btn-soft btn-danger-soft" id="btn-confirm-exit-nosave">
+            Exit Without Saving
+          </button>
+          <button type="button" class="btn-soft" id="btn-confirm-cancel-exit">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Master Booth Audio Player (Guarantees 100% Unmuted Offline Video Audio with Zero Autoplay Blocks) -->
   <video id="booth-audio-master" playsinline preload="auto" hidden></video>
 
-  <script src="data.js?v=33"></script>
-  <script src="deckstore.js?v=33"></script>
-  <script src="mediastore.js?v=33"></script>
-  <script src="console.js?v=33"></script>
+  <script src="data.js?v=34"></script>
+  <script src="deckstore.js?v=34"></script>
+  <script src="mediastore.js?v=34"></script>
+  <script src="console.js?v=34"></script>
 </body>
 </html>

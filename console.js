@@ -101,6 +101,7 @@
   const SONGBOOK_KEY = 'yi2026_songbook_v1';
   const LYRICS_PREFS_KEY = 'yi2026_lyrics_prefs_v1';
   const CONTENT_KEY = 'yi2026_editable_content_v1';
+  const SAVE_META_KEY = 'yi2026_save_meta_v1';
 
   const DEFAULT_BRANDING = {
     brandLine1: 'YOUTH',
@@ -175,40 +176,115 @@
 
   const pendingKvTimers = new Map();
   const pendingKvPayloads = new Map();
+  const preHydrationQueue = new Map();
   let desktopHydrated = false;
+  let userModifiedSongs = false;
+  let userModifiedContent = false;
+  let userModifiedPrefs = false;
+  let hasUnsavedChanges = false;
+  let lastSavedAt = 0;
+  let lastSaveError = '';
+  let isSavingAll = false;
+  let isExitingIntentionally = false;
+  let saveStatusUiHook = null;
+
+  function countSongsWithLyrics(list) {
+    if (!Array.isArray(list)) return 0;
+    return list.filter((s) => s && typeof s.lyrics === 'string' && s.lyrics.trim().length > 0).length;
+  }
+
+  function loadLocalSaveMeta() {
+    try {
+      const raw = localStorage.getItem(SAVE_META_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {}
+    return { savedAt: 0, songsWithLyrics: 0 };
+  }
+
+  function buildCurrentSaveMeta() {
+    return {
+      savedAt: Date.now(),
+      songsWithLyrics: countSongsWithLyrics(songs),
+      songCount: Array.isArray(songs) ? songs.length : 0,
+    };
+  }
+
+  function writeLocalSaveMeta(meta) {
+    try {
+      localStorage.setItem(SAVE_META_KEY, JSON.stringify(meta));
+    } catch {}
+  }
+
+  function markUnsaved(reason = '') {
+    hasUnsavedChanges = true;
+    if (reason) lastSaveError = '';
+    if (typeof saveStatusUiHook === 'function') saveStatusUiHook();
+  }
+
+  function markSavedNow(ts = Date.now()) {
+    hasUnsavedChanges = false;
+    lastSaveError = '';
+    lastSavedAt = ts;
+    if (typeof saveStatusUiHook === 'function') saveStatusUiHook();
+  }
 
   function persistDesktopKv(key, data, immediate = false) {
-    if (!window.YI_DESKTOP) return;
-    if (!desktopHydrated) return; // Prevent overwriting saved disk files before startup load finishes
+    if (!window.YI_DESKTOP) return Promise.resolve(true);
+    if (!desktopHydrated) {
+      // Queue edits made before startup hydration completes instead of dropping them
+      preHydrationQueue.set(key, data);
+      return Promise.resolve(false);
+    }
     pendingKvPayloads.set(key, data);
     if (pendingKvTimers.has(key)) {
       clearTimeout(pendingKvTimers.get(key));
       pendingKvTimers.delete(key);
     }
-    const flush = () => {
+    const flush = async () => {
       pendingKvTimers.delete(key);
       const payload = pendingKvPayloads.get(key);
       pendingKvPayloads.delete(key);
-      if (payload !== undefined) {
-        window.YI_DESKTOP.kvSet(key, payload);
+      if (payload === undefined) return true;
+      const ok = await window.YI_DESKTOP.kvSet(key, payload);
+      if (!ok && desktopInfo.desktop) {
+        hasUnsavedChanges = true;
+        lastSaveError = 'Disk auto-save could not confirm — click Save or Save & Exit.';
+        if (typeof saveStatusUiHook === 'function') saveStatusUiHook();
+      } else if (ok && desktopInfo.desktop && key !== 'stage_state') {
+        lastSaveError = '';
+        if (pendingKvTimers.size === 0 && pendingKvPayloads.size === 0) {
+          lastSavedAt = Date.now();
+          hasUnsavedChanges = false;
+        }
+        if (typeof saveStatusUiHook === 'function') saveStatusUiHook();
       }
+      return ok;
     };
     if (immediate) {
-      flush();
-    } else {
-      pendingKvTimers.set(key, setTimeout(flush, 140));
+      return flush();
     }
+    pendingKvTimers.set(key, setTimeout(() => { flush(); }, 140));
+    return Promise.resolve(true);
   }
 
-  function flushAllPendingDesktopKv() {
+  function flushAllPendingDesktopKv(useKeepalive = false) {
     if (!window.YI_DESKTOP || !desktopHydrated) return;
-    for (const [key, timer] of pendingKvTimers.entries()) {
-      clearTimeout(timer);
-      pendingKvTimers.delete(key);
+    const keysToFlush = new Set([
+      ...pendingKvTimers.keys(),
+      ...pendingKvPayloads.keys(),
+    ]);
+    for (const key of keysToFlush) {
+      if (pendingKvTimers.has(key)) {
+        clearTimeout(pendingKvTimers.get(key));
+        pendingKvTimers.delete(key);
+      }
       const payload = pendingKvPayloads.get(key);
       pendingKvPayloads.delete(key);
       if (payload !== undefined) {
-        window.YI_DESKTOP.kvSet(key, payload);
+        window.YI_DESKTOP.kvSet(key, payload, { keepalive: useKeepalive });
       }
     }
   }
@@ -232,27 +308,59 @@
     stateSaveTimer = setTimeout(commit, 180);
   }
 
-  window.addEventListener('pagehide', () => {
+  function syncEmergencyLocalAndBeacon() {
     saveStateLocalDebounced(true);
-    flushAllPendingDesktopKv();
+    try { localStorage.setItem(SONGBOOK_KEY, JSON.stringify(songs)); } catch {}
+    try { localStorage.setItem(CONTENT_KEY, JSON.stringify(content)); } catch {}
+    try { localStorage.setItem(LYRICS_PREFS_KEY, JSON.stringify(lyricsPrefs)); } catch {}
+    const meta = buildCurrentSaveMeta();
+    writeLocalSaveMeta(meta);
+    if (window.YI_DESKTOP && desktopInfo.desktop && desktopHydrated) {
+      const sent = window.YI_DESKTOP.sendBeaconSaveAll({
+        songbook: songs,
+        content,
+        lyrics_prefs: lyricsPrefs,
+        stage_state: state,
+        save_meta: meta,
+      });
+      if (!sent) {
+        flushAllPendingDesktopKv(true);
+      }
+    }
+  }
+
+  let checkOpenUnsavedEditorHook = () => false;
+
+  window.addEventListener('pagehide', () => {
+    if (!isExitingIntentionally) {
+      syncEmergencyLocalAndBeacon();
+    }
   });
   window.addEventListener('beforeunload', (e) => {
-    saveStateLocalDebounced(true);
-    flushAllPendingDesktopKv();
-    // Guard against accidental Ctrl+W / X click while external LED Wall is actively live
-    if (hasLiveExternalStage()) {
+    if (isExitingIntentionally) return;
+    syncEmergencyLocalAndBeacon();
+    // Guard against losing unsaved lyrics/edits or accidentally closing while LED Wall is live
+    if (hasUnsavedChanges || checkOpenUnsavedEditorHook() || hasLiveExternalStage()) {
       e.preventDefault();
       e.returnValue = '';
     }
   });
 
   function saveEditableContent(immediate = false) {
+    userModifiedContent = true;
+    markUnsaved();
     try {
       localStorage.setItem(CONTENT_KEY, JSON.stringify(content));
     } catch {
       // Ignore storage quota error
     }
-    persistDesktopKv('content', content, immediate);
+    const meta = buildCurrentSaveMeta();
+    writeLocalSaveMeta(meta);
+    if (!desktopInfo.desktop) {
+      markSavedNow(meta.savedAt);
+    }
+    persistDesktopKv('save_meta', meta, immediate);
+    return persistDesktopKv('content', content, immediate);
   }
 
   let songs = loadSongbook();
@@ -268,32 +376,44 @@
   let lyricsMood = lyricsPrefs.mood || 'dual';
   let isEditingNewSong = false;
 
+  function normalizeLyricsPrefs(p) {
+    const src = p && typeof p === 'object' ? p : {};
+    return {
+      position: src.position || 'upper',
+      linesPerScreen: typeof src.linesPerScreen === 'number' ? src.linesPerScreen : 2,
+      mood: src.mood || 'dual',
+      fontScale: typeof src.fontScale === 'number' ? Math.max(0.6, Math.min(1.6, src.fontScale)) : 1,
+      uiScale: ['compact', 'normal', 'large'].includes(src.uiScale) ? src.uiScale : 'normal',
+      transition: ['instant', 'smooth', 'slow'].includes(src.transition) ? src.transition : 'smooth',
+      bgDim: typeof src.bgDim === 'number' ? Math.max(0, Math.min(0.8, src.bgDim)) : 0.4,
+      customBgId: typeof src.customBgId === 'string' && src.customBgId ? src.customBgId : null,
+    };
+  }
+
   function loadLyricsPrefs() {
     try {
       const raw = localStorage.getItem(LYRICS_PREFS_KEY);
       if (raw) {
-        const p = JSON.parse(raw);
-        return {
-          position: p.position || 'upper',
-          linesPerScreen: typeof p.linesPerScreen === 'number' ? p.linesPerScreen : 2,
-          mood: p.mood || 'dual',
-          fontScale: typeof p.fontScale === 'number' ? Math.max(0.6, Math.min(1.6, p.fontScale)) : 1,
-          uiScale: ['compact', 'normal', 'large'].includes(p.uiScale) ? p.uiScale : 'normal',
-        };
+        return normalizeLyricsPrefs(JSON.parse(raw));
       }
     } catch {
       // Ignore
     }
-    return { position: 'upper', linesPerScreen: 2, mood: 'dual', fontScale: 1, uiScale: 'normal' };
+    return normalizeLyricsPrefs(null);
   }
 
   function saveLyricsPrefs() {
+    userModifiedPrefs = true;
+    markUnsaved();
     try {
       localStorage.setItem(LYRICS_PREFS_KEY, JSON.stringify(lyricsPrefs));
     } catch {
       // Ignore
     }
-    persistDesktopKv('lyrics_prefs', lyricsPrefs, true);
+    if (!desktopInfo.desktop) {
+      markSavedNow(Date.now());
+    }
+    return persistDesktopKv('lyrics_prefs', lyricsPrefs, true);
   }
 
   function loadSongbook() {
@@ -310,12 +430,20 @@
   }
 
   function saveSongbook() {
+    userModifiedSongs = true;
+    markUnsaved();
     try {
       localStorage.setItem(SONGBOOK_KEY, JSON.stringify(songs));
     } catch {
       // Ignore storage error
     }
-    persistDesktopKv('songbook', songs, true);
+    const meta = buildCurrentSaveMeta();
+    writeLocalSaveMeta(meta);
+    if (!desktopInfo.desktop) {
+      markSavedNow(meta.savedAt);
+    }
+    persistDesktopKv('save_meta', meta, true);
+    return persistDesktopKv('songbook', songs, true);
   }
 
   const SECTION_HEADER_RE =
@@ -689,8 +817,462 @@
     modalReadiness: document.getElementById('modal-readiness'),
     readinessBody: document.getElementById('readiness-body'),
     modalHelp: document.getElementById('modal-help'),
+    btnSaveAll: document.getElementById('btn-save-all'),
+    saveAllLabel: document.getElementById('save-all-label'),
+    btnSaveExit: document.getElementById('btn-save-exit'),
+    modalSaveExit: document.getElementById('modal-save-exit'),
+    btnSaveExitClose: document.getElementById('btn-save-exit-close'),
+    saveExitLead: document.getElementById('save-exit-lead'),
+    saveExitDraftAlert: document.getElementById('save-exit-draft-alert'),
+    saveExitSummary: document.getElementById('save-exit-summary'),
+    chkExitDownloadBackup: document.getElementById('chk-exit-download-backup'),
+    saveExitStatus: document.getElementById('save-exit-status'),
+    btnConfirmSaveExit: document.getElementById('btn-confirm-save-exit'),
+    btnConfirmSaveOnly: document.getElementById('btn-confirm-save-only'),
+    btnConfirmExitNoSave: document.getElementById('btn-confirm-exit-nosave'),
+    btnConfirmCancelExit: document.getElementById('btn-confirm-cancel-exit'),
     boothAudio: document.getElementById('booth-audio-master'),
   };
+
+  /* ========================================================================
+     SAVE ALL & SAVE-ON-EXIT ENGINE (WORSHIP LYRICS, TEXTS, PREFS & STATE)
+     ======================================================================== */
+
+  function formatShortTime(ts) {
+    if (!ts) return '';
+    try {
+      return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  }
+
+  function hasOpenUnsavedEditor() {
+    if (els.songEditor && !els.songEditor.hidden) {
+      if (isEditingNewSong) {
+        return Boolean(
+          (els.edSongTitle && els.edSongTitle.value.trim()) ||
+          (els.edSongLyrics && els.edSongLyrics.value.trim())
+        );
+      }
+      const cur = getSelectedSong();
+      if (cur) {
+        return (
+          (els.edSongTitle && els.edSongTitle.value.trim() !== (cur.title || '').trim()) ||
+          (els.edSongArtist && els.edSongArtist.value.trim() !== (cur.artist || '').trim()) ||
+          (els.edSongDay && els.edSongDay.value !== (cur.day || 'Day 1')) ||
+          (els.edSongLyrics && els.edSongLyrics.value !== (cur.lyrics || ''))
+        );
+      }
+    }
+    if (els.slateEditor && !els.slateEditor.hidden) return true;
+    if (els.slotEditor && !els.slotEditor.hidden) return true;
+    if (els.questionEditor && !els.questionEditor.hidden) return true;
+    return false;
+  }
+
+  checkOpenUnsavedEditorHook = hasOpenUnsavedEditor;
+
+  function updateSaveStatusUI() {
+    if (!els.btnSaveAll || !els.saveAllLabel) return;
+    const dirty = hasUnsavedChanges || hasOpenUnsavedEditor();
+    els.btnSaveAll.classList.toggle('is-error', Boolean(lastSaveError));
+    els.btnSaveAll.classList.toggle('is-dirty', !lastSaveError && dirty);
+    els.btnSaveAll.classList.toggle('is-saved', !lastSaveError && !dirty && lastSavedAt > 0);
+
+    if (isSavingAll) {
+      els.saveAllLabel.textContent = 'Saving...';
+      els.btnSaveAll.title = 'Saving all worship lyrics, texts, and settings...';
+    } else if (lastSaveError) {
+      els.saveAllLabel.textContent = 'Save Needed';
+      els.btnSaveAll.title = lastSaveError;
+    } else if (dirty) {
+      els.saveAllLabel.textContent = 'Unsaved';
+      els.btnSaveAll.title = 'You have unsaved changes — click Save (Ctrl+S) or Save & Exit';
+    } else if (lastSavedAt > 0) {
+      const t = formatShortTime(lastSavedAt);
+      els.saveAllLabel.textContent = t ? `Saved ${t}` : 'Saved';
+      els.btnSaveAll.title = desktopInfo.desktop
+        ? `All lyrics, texts, and settings saved to ${desktopInfo.dataDir || 'YouthIgnite2026-Data'} (Ctrl+S to save again)`
+        : 'All lyrics, texts, and settings saved to browser storage (Ctrl+S to save again)';
+    } else {
+      els.saveAllLabel.textContent = 'Save';
+      els.btnSaveAll.title = 'Save all worship lyrics, texts, and settings now (Shortcut: Ctrl+S)';
+    }
+  }
+
+  saveStatusUiHook = updateSaveStatusUI;
+
+  function commitOpenEditors() {
+    let committedAny = false;
+
+    // 1. Commit open Worship Song / Lyrics editor
+    if (els.songEditor && !els.songEditor.hidden) {
+      const title = els.edSongTitle ? els.edSongTitle.value.trim() : '';
+      const artist = els.edSongArtist ? els.edSongArtist.value.trim() : '';
+      const day = els.edSongDay ? els.edSongDay.value : 'Custom';
+      const lyrics = els.edSongLyrics ? els.edSongLyrics.value : '';
+      if (isEditingNewSong) {
+        if (title || lyrics.trim()) {
+          const newSong = {
+            id: 'song-custom-' + Date.now(),
+            day,
+            title: title || 'Untitled Song',
+            artist,
+            lyrics,
+          };
+          songs.unshift(newSong);
+          selectedSongId = newSong.id;
+          userModifiedSongs = true;
+          committedAny = true;
+        }
+      } else {
+        const cur = getSelectedSong();
+        if (cur) {
+          if (title) cur.title = title;
+          cur.artist = artist;
+          cur.day = day;
+          cur.lyrics = lyrics;
+          userModifiedSongs = true;
+          committedAny = true;
+        }
+      }
+      isEditingNewSong = false;
+      els.songEditor.hidden = true;
+      renderSongList();
+      renderLyricCues();
+    }
+
+    // 2. Commit open Session Slate editor
+    if (els.slateEditor && !els.slateEditor.hidden) {
+      const title = els.edSlateTitle ? els.edSlateTitle.value.trim() : '';
+      if (title) {
+        const item = {
+          id: editingSlateId || 'slate-custom-' + Date.now(),
+          day: (els.edSlateDay && els.edSlateDay.value.trim()) || 'Custom',
+          time: (els.edSlateTime && els.edSlateTime.value.trim()) || '',
+          kicker: (els.edSlateKicker && els.edSlateKicker.value.trim()) || 'LIVE SESSION',
+          title,
+          speaker: (els.edSlateSpeaker && els.edSlateSpeaker.value.trim()) || '',
+          note: (els.edSlateNote && els.edSlateNote.value.trim()) || '',
+          accent: (els.edSlateAccent && els.edSlateAccent.value) || 'dual',
+        };
+        if (editingSlateId) {
+          const idx = content.slates.findIndex((s) => s.id === editingSlateId);
+          if (idx >= 0) content.slates[idx] = item;
+        } else {
+          content.slates.push(item);
+        }
+        userModifiedContent = true;
+        committedAny = true;
+      }
+      els.slateEditor.hidden = true;
+      renderSlates();
+    }
+
+    // 3. Commit open Message Slot editor
+    if (els.slotEditor && !els.slotEditor.hidden && editingSlotId) {
+      const slot = content.messageSlots.find((s) => s.id === editingSlotId);
+      if (slot) {
+        if (els.edSlotDay && els.edSlotDay.value.trim()) slot.day = els.edSlotDay.value.trim();
+        if (els.edSlotSession && els.edSlotSession.value.trim()) slot.session = els.edSlotSession.value.trim();
+        if (els.edSlotSpeaker) slot.speaker = els.edSlotSpeaker.value.trim();
+        userModifiedContent = true;
+        committedAny = true;
+      }
+      els.slotEditor.hidden = true;
+      renderMessageSlots();
+    }
+
+    // 4. Commit open Conversations Question editor
+    if (els.questionEditor && !els.questionEditor.hidden) {
+      const text = els.edQText ? els.edQText.value.trim() : '';
+      if (text) {
+        const tag = (els.edQTag && els.edQTag.value.trim()) || 'CONVERSATION QUESTION';
+        if (editingQuestionIdx === null) {
+          content.questions.push({ num: content.questions.length + 1, tag, text });
+        } else if (content.questions[editingQuestionIdx]) {
+          content.questions[editingQuestionIdx].tag = tag;
+          content.questions[editingQuestionIdx].text = text;
+        }
+        content.questions.forEach((q, idx) => { q.num = idx + 1; });
+        userModifiedContent = true;
+        committedAny = true;
+      }
+      els.questionEditor.hidden = true;
+      renderQuestions();
+    }
+
+    if (committedAny) {
+      updateReadinessUI();
+      publishState();
+    }
+    return committedAny;
+  }
+
+  function downloadFullBackupJson() {
+    const payload = {
+      version: '2.7',
+      exportedAt: new Date().toISOString(),
+      content,
+      songs,
+      lyricsPrefs,
+      stageState: state,
+    };
+    const stamp = new Date().toISOString().slice(0, 10);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `YouthIgnite2026-FullBackup-${stamp}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  async function saveEverythingToStorage(opts = {}) {
+    const { downloadBackup = false } = opts;
+    if (isSavingAll) return { ok: false, busy: true };
+    isSavingAll = true;
+    lastSaveError = '';
+    updateSaveStatusUI();
+
+    try {
+      commitOpenEditors();
+
+      // Cancel any pending debounced KV timers so nothing stale races with our atomic save
+      for (const timer of pendingKvTimers.values()) clearTimeout(timer);
+      pendingKvTimers.clear();
+      pendingKvPayloads.clear();
+      preHydrationQueue.clear();
+      if (stateSaveTimer) {
+        clearTimeout(stateSaveTimer);
+        stateSaveTimer = null;
+      }
+
+      const meta = buildCurrentSaveMeta();
+      state.branding = content.branding;
+      state.updatedAt = meta.savedAt;
+
+      // 1. Write everything to browser localStorage synchronously
+      let localOk = true;
+      try {
+        localStorage.setItem(SONGBOOK_KEY, JSON.stringify(songs));
+        localStorage.setItem(CONTENT_KEY, JSON.stringify(content));
+        localStorage.setItem(LYRICS_PREFS_KEY, JSON.stringify(lyricsPrefs));
+        localStorage.setItem(CFG.storageKey, JSON.stringify(state));
+        writeLocalSaveMeta(meta);
+      } catch {
+        localOk = false;
+      }
+
+      // 2. Write everything atomically to Desktop .EXE disk folder when running offline .exe
+      let diskOk = true;
+      let isDesktop = Boolean(desktopInfo.desktop);
+      if (window.YI_DESKTOP && !isDesktop) {
+        try {
+          const info = await window.YI_DESKTOP.checkDesktopMode();
+          if (info && info.desktop) {
+            desktopInfo = info;
+            isDesktop = true;
+          }
+        } catch {}
+      }
+
+      if (isDesktop && window.YI_DESKTOP) {
+        const res = await window.YI_DESKTOP.saveAll({
+          songbook: songs,
+          content,
+          lyrics_prefs: lyricsPrefs,
+          stage_state: state,
+          save_meta: meta,
+        });
+        diskOk = Boolean(res && res.ok);
+      }
+
+      if (downloadBackup) {
+        downloadFullBackupJson();
+      }
+
+      if (isDesktop && !diskOk) {
+        lastSaveError = 'Could not confirm disk save — try Save & Exit with backup download enabled.';
+        hasUnsavedChanges = true;
+        return { ok: false, desktop: true, localOk, diskOk: false, savedAt: meta.savedAt };
+      }
+
+      if (!isDesktop && !localOk && !downloadBackup) {
+        lastSaveError = 'Browser storage is full — enable backup file download to save safely.';
+        hasUnsavedChanges = true;
+        return { ok: false, desktop: false, localOk: false, diskOk: false, savedAt: meta.savedAt };
+      }
+
+      markSavedNow(meta.savedAt);
+      if (isDesktop) {
+        setTimeout(renderBackupsList, 250);
+      }
+      return { ok: true, desktop: isDesktop, localOk, diskOk, savedAt: meta.savedAt };
+    } finally {
+      isSavingAll = false;
+      updateSaveStatusUI();
+    }
+  }
+
+  function showSaveExitStatus(msg, kind = 'info') {
+    if (!els.saveExitStatus) return;
+    els.saveExitStatus.textContent = msg;
+    els.saveExitStatus.classList.toggle('is-ok', kind === 'ok');
+    els.saveExitStatus.classList.toggle('is-error', kind === 'error');
+    els.saveExitStatus.hidden = !msg;
+  }
+
+  function setSaveExitButtonsDisabled(disabled) {
+    [
+      els.btnConfirmSaveExit,
+      els.btnConfirmSaveOnly,
+      els.btnConfirmExitNoSave,
+      els.btnConfirmCancelExit,
+      els.btnSaveExitClose,
+    ].forEach((btn) => {
+      if (btn) btn.disabled = Boolean(disabled);
+    });
+  }
+
+  function openSaveExitModal() {
+    if (!els.modalSaveExit) return;
+
+    const totalSongs = songs.length;
+    const lyricsCount = countSongsWithLyrics(songs);
+    const deckCount = deckSummaries.size;
+    const mediaCount = mediaSummaries.size;
+    const hasDraft = hasOpenUnsavedEditor();
+
+    if (els.saveExitDraftAlert) {
+      els.saveExitDraftAlert.hidden = !hasDraft;
+    }
+
+    if (els.saveExitSummary) {
+      const destText = desktopInfo.desktop
+        ? desktopInfo.dataDir || 'YouthIgnite2026-Data (beside .exe)'
+        : 'Browser Local Storage (check box below for a portable .json file)';
+      const songDraftNote =
+        els.songEditor && !els.songEditor.hidden && els.edSongLyrics && els.edSongLyrics.value.trim()
+          ? ' (+ open draft)'
+          : '';
+      els.saveExitSummary.innerHTML = `
+        <div class="save-summary-item">
+          <span class="save-summary-label">Worship Lyrics</span>
+          <span class="save-summary-val">${lyricsCount} of ${totalSongs} songs have lyrics${songDraftNote}</span>
+        </div>
+        <div class="save-summary-item">
+          <span class="save-summary-label">Stage Texts &amp; Slates</span>
+          <span class="save-summary-val">${content.slates.length} slates · ${content.questions.length} Q&amp;A · Branding</span>
+        </div>
+        <div class="save-summary-item">
+          <span class="save-summary-label">Decks &amp; Media</span>
+          <span class="save-summary-val">${deckCount} slide deck${deckCount === 1 ? '' : 's'} · ${mediaCount} video/image${mediaCount === 1 ? '' : 's'}</span>
+        </div>
+        <div class="save-summary-item">
+          <span class="save-summary-label">Last Saved</span>
+          <span class="save-summary-val">${lastSavedAt ? formatShortTime(lastSavedAt) : 'Not saved yet this session'}</span>
+        </div>
+        <div class="save-summary-item is-wide">
+          <span class="save-summary-label">Save Destination</span>
+          <span class="save-summary-val">${escapeText(destText)}</span>
+        </div>
+      `;
+    }
+
+    if (els.chkExitDownloadBackup) {
+      els.chkExitDownloadBackup.checked = !desktopInfo.desktop;
+    }
+
+    showSaveExitStatus('', 'info');
+    setSaveExitButtonsDisabled(false);
+
+    if (typeof els.modalSaveExit.showModal === 'function') {
+      if (!els.modalSaveExit.open) els.modalSaveExit.showModal();
+    } else {
+      els.modalSaveExit.setAttribute('open', '');
+    }
+  }
+
+  function closeSaveExitModal() {
+    if (!els.modalSaveExit) return;
+    if (typeof els.modalSaveExit.close === 'function' && els.modalSaveExit.open) {
+      els.modalSaveExit.close();
+    } else {
+      els.modalSaveExit.removeAttribute('open');
+    }
+  }
+
+  async function performExitAfterSave(saveFirst) {
+    setSaveExitButtonsDisabled(true);
+    try {
+      if (saveFirst) {
+        showSaveExitStatus('Saving all worship lyrics, stage texts, and settings...', 'info');
+        const downloadBackup = Boolean(els.chkExitDownloadBackup && els.chkExitDownloadBackup.checked);
+        const res = await saveEverythingToStorage({ downloadBackup });
+        if (!res.ok) {
+          showSaveExitStatus(
+            'Could not confirm disk save. Enable "Also download a backup file (.json)" and try again so nothing is lost.',
+            'error'
+          );
+          setSaveExitButtonsDisabled(false);
+          return;
+        }
+        showSaveExitStatus('✓ Everything saved safely! Closing LED Wall Controller...', 'ok');
+        await new Promise((r) => setTimeout(r, 420));
+      } else {
+        showSaveExitStatus('Closing without saving pending changes...', 'info');
+      }
+
+      isExitingIntentionally = true;
+
+      if (stagePopup && !stagePopup.closed) {
+        try { stagePopup.close(); } catch {}
+      }
+
+      if (desktopInfo.desktop && window.YI_DESKTOP) {
+        await window.YI_DESKTOP.requestExit(saveFirst);
+        setTimeout(() => {
+          try { window.close(); } catch {}
+        }, 250);
+      } else {
+        try { window.close(); } catch {}
+        setTimeout(() => {
+          showSaveExitStatus(
+            saveFirst
+              ? '✓ Everything is saved! You can safely close this browser tab now.'
+              : 'Exited without saving. You can close this browser tab now.',
+            'ok'
+          );
+          setSaveExitButtonsDisabled(false);
+        }, 350);
+      }
+    } catch {
+      showSaveExitStatus('Unexpected error while saving. Please export a backup JSON before closing.', 'error');
+      setSaveExitButtonsDisabled(false);
+    }
+  }
+
+  let desktopCmdPollerStarted = false;
+  function startDesktopCommandPoller() {
+    if (desktopCmdPollerStarted || !window.YI_DESKTOP || !desktopInfo.desktop) return;
+    desktopCmdPollerStarted = true;
+    let handlingCmdId = '';
+    setInterval(async () => {
+      if (isExitingIntentionally) return;
+      const cmd = await window.YI_DESKTOP.pollConsoleCommand();
+      if (!cmd || !cmd.id || cmd.id === handlingCmdId) return;
+      if (cmd.action === 'save_and_exit') {
+        handlingCmdId = cmd.id;
+        const res = await saveEverythingToStorage({ downloadBackup: false });
+        if (res.ok) {
+          isExitingIntentionally = true;
+        }
+        await window.YI_DESKTOP.ackConsoleCommand(cmd.id, Boolean(res.ok));
+      }
+    }, 650);
+  }
 
   /* ========================================================================
      BROADCAST STATE TO STAGE DISPLAY & LIVE PREVIEW
@@ -3115,14 +3697,29 @@
       });
     });
 
-    els.btnNewSong.addEventListener('click', () => openSongEditor(true));
-    els.btnEditSong.addEventListener('click', () => openSongEditor(false));
-    els.edSongLyrics.addEventListener('input', updateEditorSplitPreview);
+    els.btnNewSong.addEventListener('click', () => {
+      openSongEditor(true);
+      updateSaveStatusUI();
+    });
+    els.btnEditSong.addEventListener('click', () => {
+      openSongEditor(false);
+      updateSaveStatusUI();
+    });
+    els.edSongLyrics.addEventListener('input', () => {
+      updateEditorSplitPreview();
+      updateSaveStatusUI();
+    });
+    [els.edSongTitle, els.edSongArtist, els.edSongDay].forEach((field) => {
+      if (!field) return;
+      field.addEventListener('input', updateSaveStatusUI);
+      field.addEventListener('change', updateSaveStatusUI);
+    });
     els.btnCancelSong.addEventListener('click', () => {
       els.songEditor.hidden = true;
+      updateSaveStatusUI();
     });
 
-    els.btnSaveSong.addEventListener('click', () => {
+    els.btnSaveSong.addEventListener('click', async () => {
       const title = els.edSongTitle.value.trim();
       if (!title) {
         els.edSongTitle.focus();
@@ -3151,11 +3748,13 @@
           cur.lyrics = lyrics;
         }
       }
-      saveSongbook();
+      isEditingNewSong = false;
       els.songEditor.hidden = true;
       renderSongList();
       renderLyricCues();
       updateReadinessUI();
+      await saveSongbook();
+      updateSaveStatusUI();
       setTimeout(renderBackupsList, 400);
       // Immediately send the first auto-split slide live if the song has lyrics
       const saved = getSelectedSong();
@@ -3786,7 +4385,7 @@
             questions: cleanQuestions.length ? cleanQuestions : def.questions,
             quickNotices: cleanNotices,
           };
-          saveEditableContent();
+          saveEditableContent(true);
         }
         if (Array.isArray(parsed && parsed.songs) && parsed.songs.length) {
           songs = parsed.songs.slice(0, 200).map((s, idx) => ({
@@ -3796,7 +4395,14 @@
             artist: safeStr(s && s.artist, 140),
             lyrics: safeStr(s && s.lyrics, 20000),
           }));
+          selectedSongId = songs[0].id;
           saveSongbook();
+        }
+        if (parsed && parsed.lyricsPrefs && typeof parsed.lyricsPrefs === 'object') {
+          lyricsPrefs = normalizeLyricsPrefs(parsed.lyricsPrefs);
+          lyricsMood = lyricsPrefs.mood || 'dual';
+          saveLyricsPrefs();
+          applyPrefsToControls();
         }
         syncBrandInputsFromContent();
         renderSlates();
@@ -3805,7 +4411,9 @@
         renderMessageSlots();
         renderSongList();
         renderLyricCues();
+        updateReadinessUI();
         publishState();
+        await saveEverythingToStorage({ downloadBackup: false });
       } catch {
         // Ignore invalid backup file
       }
@@ -3982,8 +4590,62 @@
       }
     });
 
-    // Keyboard Shortcuts (ignored while typing inside inputs)
+    // Save All & Save-on-Exit Controls
+    if (els.btnSaveAll) {
+      els.btnSaveAll.addEventListener('click', () => {
+        saveEverythingToStorage({ downloadBackup: false });
+      });
+    }
+    if (els.btnSaveExit) {
+      els.btnSaveExit.addEventListener('click', openSaveExitModal);
+    }
+    if (els.btnSaveExitClose) {
+      els.btnSaveExitClose.addEventListener('click', closeSaveExitModal);
+    }
+    if (els.btnConfirmCancelExit) {
+      els.btnConfirmCancelExit.addEventListener('click', closeSaveExitModal);
+    }
+    if (els.btnConfirmSaveExit) {
+      els.btnConfirmSaveExit.addEventListener('click', () => performExitAfterSave(true));
+    }
+    if (els.btnConfirmSaveOnly) {
+      els.btnConfirmSaveOnly.addEventListener('click', async () => {
+        setSaveExitButtonsDisabled(true);
+        showSaveExitStatus('Saving all worship lyrics, stage texts, and settings...', 'info');
+        const downloadBackup = Boolean(els.chkExitDownloadBackup && els.chkExitDownloadBackup.checked);
+        const res = await saveEverythingToStorage({ downloadBackup });
+        if (res.ok) {
+          showSaveExitStatus('✓ Everything saved safely!', 'ok');
+          setTimeout(() => {
+            setSaveExitButtonsDisabled(false);
+            closeSaveExitModal();
+          }, 550);
+        } else {
+          showSaveExitStatus(
+            'Could not confirm disk save. Enable "Also download a backup file (.json)" and try again.',
+            'error'
+          );
+          setSaveExitButtonsDisabled(false);
+        }
+      });
+    }
+    if (els.btnConfirmExitNoSave) {
+      els.btnConfirmExitNoSave.addEventListener('click', () => performExitAfterSave(false));
+    }
+    if (els.modalSaveExit) {
+      els.modalSaveExit.addEventListener('close', () => {
+        els.modalSaveExit.returnValue = '';
+      });
+    }
+
+    // Keyboard Shortcuts (Ctrl+S works everywhere, including while typing lyrics)
     window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveEverythingToStorage({ downloadBackup: false });
+        return;
+      }
+
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -4113,20 +4775,35 @@
       const info = await window.YI_DESKTOP.checkDesktopMode();
       desktopInfo = info || { desktop: false, dataDir: '' };
       if (info.desktop) {
-        const [diskSongs, diskContent, diskPrefs, diskState] = await Promise.all([
+        const [diskSongs, diskContent, diskPrefs, diskState, diskMeta] = await Promise.all([
           window.YI_DESKTOP.kvGet('songbook'),
           window.YI_DESKTOP.kvGet('content'),
           window.YI_DESKTOP.kvGet('lyrics_prefs'),
           window.YI_DESKTOP.kvGet('stage_state'),
+          window.YI_DESKTOP.kvGet('save_meta'),
         ]);
 
-        if (Array.isArray(diskSongs) && diskSongs.length) {
+        const localMeta = loadLocalSaveMeta();
+        const localLyricsCount = countSongsWithLyrics(songs);
+        const diskLyricsCount = countSongsWithLyrics(diskSongs);
+        const diskSavedAt = diskMeta && typeof diskMeta.savedAt === 'number' ? diskMeta.savedAt : 0;
+        const localSavedAt = localMeta && typeof localMeta.savedAt === 'number' ? localMeta.savedAt : 0;
+
+        // Protect newer local lyrics from being wiped by a stale/empty disk songbook
+        const localIsNewerAndRicher =
+          localLyricsCount > diskLyricsCount &&
+          (localSavedAt > diskSavedAt || (!diskSavedAt && diskLyricsCount <= 1));
+
+        let shouldSyncRecoveredSongsToDisk = false;
+        if (!userModifiedSongs && Array.isArray(diskSongs) && diskSongs.length && !localIsNewerAndRicher) {
           songs = diskSongs;
           selectedSongId = songs[0].id;
           try { localStorage.setItem(SONGBOOK_KEY, JSON.stringify(songs)); } catch {}
+        } else if (localIsNewerAndRicher) {
+          shouldSyncRecoveredSongsToDisk = true;
         }
 
-        if (diskContent && typeof diskContent === 'object') {
+        if (!userModifiedContent && diskContent && typeof diskContent === 'object') {
           const def = createDefaultContent();
           content = {
             branding: migrateLegacyBranding({ ...def.branding, ...(diskContent.branding || {}) }),
@@ -4139,14 +4816,8 @@
           try { localStorage.setItem(CONTENT_KEY, JSON.stringify(content)); } catch {}
         }
 
-        if (diskPrefs && typeof diskPrefs === 'object') {
-          lyricsPrefs = {
-            position: diskPrefs.position || 'upper',
-            linesPerScreen: typeof diskPrefs.linesPerScreen === 'number' ? diskPrefs.linesPerScreen : 2,
-            mood: diskPrefs.mood || 'dual',
-            fontScale: typeof diskPrefs.fontScale === 'number' ? Math.max(0.6, Math.min(1.6, diskPrefs.fontScale)) : 1,
-            uiScale: ['compact', 'normal', 'large'].includes(diskPrefs.uiScale) ? diskPrefs.uiScale : 'normal',
-          };
+        if (!userModifiedPrefs && diskPrefs && typeof diskPrefs === 'object') {
+          lyricsPrefs = normalizeLyricsPrefs(diskPrefs);
           lyricsMood = lyricsPrefs.mood || 'dual';
           try { localStorage.setItem(LYRICS_PREFS_KEY, JSON.stringify(lyricsPrefs)); } catch {}
         }
@@ -4165,10 +4836,25 @@
           try { localStorage.setItem(CFG.storageKey, JSON.stringify(state)); } catch {}
         }
 
+        if (diskSavedAt > 0 && !userModifiedSongs && !userModifiedContent) {
+          lastSavedAt = Math.max(lastSavedAt, diskSavedAt);
+        }
+
         desktopHydrated = true;
 
-        // First-run seed: if disk had no songbook yet, write current songbook/content/prefs to disk right away
-        if (!Array.isArray(diskSongs)) persistDesktopKv('songbook', songs, true);
+        // Flush any edits made during startup before hydration completed
+        if (preHydrationQueue.size > 0) {
+          for (const [k, v] of preHydrationQueue.entries()) {
+            persistDesktopKv(k, v, true);
+          }
+          preHydrationQueue.clear();
+        }
+
+        // First-run seed or recovery sync: write current songbook/content/prefs to disk right away
+        if (!Array.isArray(diskSongs) || shouldSyncRecoveredSongsToDisk) {
+          persistDesktopKv('songbook', songs, true);
+          persistDesktopKv('save_meta', buildCurrentSaveMeta(), true);
+        }
         if (!diskContent) persistDesktopKv('content', content, true);
         if (!diskPrefs) persistDesktopKv('lyrics_prefs', lyricsPrefs, true);
 
@@ -4180,8 +4866,11 @@
         renderQuestions();
         renderPresets();
         renderQuickScriptureUI();
+        startDesktopCommandPoller();
       } else {
         desktopHydrated = true;
+        const localMeta = loadLocalSaveMeta();
+        if (localMeta.savedAt) lastSavedAt = localMeta.savedAt;
       }
     } else {
       desktopHydrated = true;
@@ -4204,6 +4893,7 @@
 
     updateReadinessUI();
     renderBackupsList();
+    updateSaveStatusUI();
     publishState();
     setInterval(updateConsoleTimerReadout, 250);
   }

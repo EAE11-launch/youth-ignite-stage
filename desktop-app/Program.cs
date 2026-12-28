@@ -18,8 +18,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Youth Ignite 2026 LED Wall Stage Controller")]
 [assembly: AssemblyCompany("Youth Ignite Media Team")]
 [assembly: AssemblyCopyright("Youth Ignite 2026 - Momentum in Motion: UNSTOPPABLE")]
-[assembly: AssemblyVersion("2.6.0.0")]
-[assembly: AssemblyFileVersion("2.6.0.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
+[assembly: AssemblyFileVersion("2.7.0.0")]
 
 namespace YouthIgniteStageApp
 {
@@ -79,13 +79,20 @@ namespace YouthIgniteStageApp
         private readonly Dictionary<string, DateTime> _lastBackupUtc = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         private readonly Thread _thread;
         private readonly object _diskLock = new object();
+        private readonly object _cmdLock = new object();
+        private readonly ManualResetEventSlim _cmdAckEvent = new ManualResetEventSlim(false);
+        private string _pendingCmdId = "";
+        private string _pendingCmdAction = "";
         private volatile bool _running;
 
         public int Port { get; private set; }
         public string BaseUrl { get { return "http://127.0.0.1:" + Port; } }
         public string DataRoot { get; private set; }
+        public DateTime? LastSavedLocalTime { get; private set; }
         public Action OnLaunchStageRequested { get; set; }
         public Action OnCloseStageRequested { get; set; }
+        public Action<bool> OnExitAppRequested { get; set; }
+        public Action<DateTime> OnDataSaved { get; set; }
         public string KvDir { get { return Path.Combine(DataRoot, "kv"); } }
         public string BackupsDir { get { return Path.Combine(DataRoot, "backups"); } }
         public string DecksDir { get { return Path.Combine(DataRoot, "decks"); } }
@@ -286,7 +293,8 @@ namespace YouthIgniteStageApp
                 return false;
             }
             if (string.IsNullOrEmpty(req.Origin)) return true;
-            return string.Equals(req.Origin, BaseUrl, StringComparison.OrdinalIgnoreCase);
+            return string.Equals(req.Origin, BaseUrl, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(req.Origin, "http://localhost:" + Port, StringComparison.OrdinalIgnoreCase);
         }
 
         private void HandleClient(TcpClient client)
@@ -435,6 +443,12 @@ namespace YouthIgniteStageApp
                         }
                         AtomicReplaceFile(tmp, filePath);
                     }
+                    if (string.Equals(key, "songbook", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(key, "content", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(key, "lyrics_prefs", StringComparison.OrdinalIgnoreCase))
+                    {
+                        NotifyDataSaved();
+                    }
                     WriteJson(stream, "200 OK", "{\"ok\":true}");
                     return;
                 }
@@ -549,27 +563,7 @@ namespace YouthIgniteStageApp
                 {
                     if (!File.Exists(backupPath))
                     {
-                        // 7. Close External LED Wall Screen Immediately
-            if (path == "/api/close-stage" && method == "POST")
-            {
-                Action handler = OnCloseStageRequested;
-                if (handler != null)
-                {
-                    ThreadPool.QueueUserWorkItem(_ =>
-                    {
-                        try { handler(); }
-                        catch (Exception ex) { Program.LogSafeError("CloseStage", ex); }
-                    });
-                    WriteJson(stream, "200 OK", "{\"ok\":true}");
-                }
-                else
-                {
-                    WriteJson(stream, "503 Service Unavailable", "{\"ok\":false}");
-                }
-                return;
-            }
-
-            WriteJson(stream, "404 Not Found", "{\"ok\":false,\"reason\":\"not-found\"}");
+                        WriteJson(stream, "404 Not Found", "{\"ok\":false,\"reason\":\"not-found\"}");
                         return;
                     }
                     byte[] restoreBytes = File.ReadAllBytes(backupPath);
@@ -582,6 +576,104 @@ namespace YouthIgniteStageApp
                     AtomicReplaceFile(tmp, targetPath);
                 }
                 WriteJson(stream, "200 OK", "{\"ok\":true,\"key\":\"" + targetKey + "\"}");
+                return;
+            }
+
+            // 4c. Atomic Save-All Endpoint (/api/save-all) — persists songbook, content, prefs, state & meta together
+            if (path == "/api/save-all" && (method == "POST" || method == "PUT"))
+            {
+                try
+                {
+                    byte[] rawBytes = (req.TempBodyFile != null && File.Exists(req.TempBodyFile))
+                        ? File.ReadAllBytes(req.TempBodyFile)
+                        : (req.Body ?? new byte[0]);
+                    string jsonText = Encoding.UTF8.GetString(rawBytes);
+                    Dictionary<string, string> props = ExtractTopLevelJsonProperties(jsonText);
+                    string[] allowedKeys = { "songbook", "content", "lyrics_prefs", "stage_state", "save_meta" };
+                    int savedKeys = 0;
+
+                    lock (_diskLock)
+                    {
+                        foreach (string k in allowedKeys)
+                        {
+                            string rawVal;
+                            if (!props.TryGetValue(k, out rawVal) || string.IsNullOrEmpty(rawVal)) continue;
+                            string filePath = Path.Combine(KvDir, k + ".json");
+                            if ((k == "songbook" || k == "content") && File.Exists(filePath))
+                            {
+                                CreateRollingBackup(k, filePath, true);
+                            }
+                            string tmp = filePath + ".tmp";
+                            File.WriteAllBytes(tmp, Encoding.UTF8.GetBytes(rawVal));
+                            AtomicReplaceFile(tmp, filePath);
+                            savedKeys++;
+                        }
+                    }
+
+                    if (savedKeys > 0)
+                    {
+                        NotifyDataSaved();
+                    }
+                    string savedAtStr = DateTime.Now.ToString("HH:mm:ss");
+                    WriteJson(
+                        stream,
+                        "200 OK",
+                        "{\"ok\":true,\"savedKeys\":" + savedKeys + ",\"savedAt\":\"" + JsonEscape(savedAtStr) + "\",\"dataDir\":\"" + JsonEscape(DataRoot) + "\"}"
+                    );
+                }
+                catch (Exception ex)
+                {
+                    Program.LogSafeError("SaveAll", ex);
+                    WriteJson(stream, "500 Internal Server Error", "{\"ok\":false,\"reason\":\"save-failed\"}");
+                }
+                return;
+            }
+
+            // 4d. Launcher <-> Console Save-on-Exit Coordination
+            if (path == "/api/console-cmd" && method == "GET")
+            {
+                string id;
+                string action;
+                lock (_cmdLock)
+                {
+                    id = _pendingCmdId;
+                    action = _pendingCmdAction;
+                }
+                WriteJson(stream, "200 OK", "{\"id\":\"" + JsonEscape(id) + "\",\"action\":\"" + JsonEscape(action) + "\"}");
+                return;
+            }
+
+            if (path == "/api/console-cmd-ack" && method == "POST")
+            {
+                lock (_cmdLock)
+                {
+                    _pendingCmdId = "";
+                    _pendingCmdAction = "";
+                    _cmdAckEvent.Set();
+                }
+                WriteJson(stream, "200 OK", "{\"ok\":true}");
+                return;
+            }
+
+            if (path == "/api/exit-app" && method == "POST")
+            {
+                Action<bool> handler = OnExitAppRequested;
+                if (handler != null)
+                {
+                    string bodyText = Encoding.UTF8.GetString(req.Body ?? new byte[0]);
+                    bool saveConfirmed = bodyText.IndexOf("false", StringComparison.OrdinalIgnoreCase) < 0;
+                    WriteJson(stream, "200 OK", "{\"ok\":true}");
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        Thread.Sleep(120);
+                        try { handler(saveConfirmed); }
+                        catch (Exception ex) { Program.LogSafeError("ExitApp", ex); }
+                    });
+                }
+                else
+                {
+                    WriteJson(stream, "503 Service Unavailable", "{\"ok\":false}");
+                }
                 return;
             }
 
@@ -634,6 +726,165 @@ namespace YouthIgniteStageApp
             }
 
             WriteJson(stream, "404 Not Found", "{\"ok\":false,\"reason\":\"not-found\"}");
+        }
+
+        private void NotifyDataSaved()
+        {
+            DateTime now = DateTime.Now;
+            LastSavedLocalTime = now;
+            Action<DateTime> cb = OnDataSaved;
+            if (cb != null)
+            {
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    try { cb(now); } catch { }
+                });
+            }
+        }
+
+        public bool RequestConsoleSaveAndWait(int timeoutMs)
+        {
+            string cmdId = Guid.NewGuid().ToString("N");
+            lock (_cmdLock)
+            {
+                _pendingCmdId = cmdId;
+                _pendingCmdAction = "save_and_exit";
+                _cmdAckEvent.Reset();
+            }
+            bool acked = _cmdAckEvent.Wait(timeoutMs);
+            lock (_cmdLock)
+            {
+                if (_pendingCmdId == cmdId)
+                {
+                    _pendingCmdId = "";
+                    _pendingCmdAction = "";
+                }
+            }
+            return acked;
+        }
+
+        public void CreateManualSnapshotBackup()
+        {
+            lock (_diskLock)
+            {
+                string[] keys = { "songbook", "content" };
+                foreach (string k in keys)
+                {
+                    string filePath = Path.Combine(KvDir, k + ".json");
+                    if (File.Exists(filePath))
+                    {
+                        CreateRollingBackup(k, filePath, true);
+                    }
+                }
+            }
+            NotifyDataSaved();
+        }
+
+        private static Dictionary<string, string> ExtractTopLevelJsonProperties(string json)
+        {
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(json)) return result;
+
+            int i = 0;
+            int n = json.Length;
+            while (i < n && char.IsWhiteSpace(json[i])) i++;
+            if (i >= n || json[i] != '{') return result;
+            i++;
+
+            while (i < n)
+            {
+                while (i < n && (char.IsWhiteSpace(json[i]) || json[i] == ',')) i++;
+                if (i >= n || json[i] == '}') break;
+                if (json[i] != '"') break;
+
+                string key = ReadJsonString(json, ref i);
+                while (i < n && char.IsWhiteSpace(json[i])) i++;
+                if (i >= n || json[i] != ':') break;
+                i++;
+                while (i < n && char.IsWhiteSpace(json[i])) i++;
+                if (i >= n) break;
+
+                int valStart = i;
+                SkipJsonValue(json, ref i);
+                if (i > valStart && !string.IsNullOrEmpty(key))
+                {
+                    result[key] = json.Substring(valStart, i - valStart).Trim();
+                }
+            }
+            return result;
+        }
+
+        private static string ReadJsonString(string s, ref int i)
+        {
+            var sb = new StringBuilder();
+            if (i >= s.Length || s[i] != '"') return "";
+            i++;
+            while (i < s.Length)
+            {
+                char c = s[i++];
+                if (c == '"') break;
+                if (c == '\\' && i < s.Length)
+                {
+                    char esc = s[i++];
+                    if (esc == '"' || esc == '\\' || esc == '/') sb.Append(esc);
+                    else if (esc == 'n') sb.Append('\n');
+                    else if (esc == 'r') sb.Append('\r');
+                    else if (esc == 't') sb.Append('\t');
+                    else sb.Append(esc);
+                }
+                else
+                {
+                    sb.Append(c);
+                }
+            }
+            return sb.ToString();
+        }
+
+        private static void SkipJsonValue(string s, ref int i)
+        {
+            int n = s.Length;
+            if (i >= n) return;
+            char c = s[i];
+            if (c == '"')
+            {
+                i++;
+                while (i < n)
+                {
+                    char ch = s[i++];
+                    if (ch == '\\') { if (i < n) i++; }
+                    else if (ch == '"') break;
+                }
+                return;
+            }
+            if (c == '{' || c == '[')
+            {
+                int depth = 0;
+                bool inStr = false;
+                while (i < n)
+                {
+                    char ch = s[i++];
+                    if (inStr)
+                    {
+                        if (ch == '\\') { if (i < n) i++; }
+                        else if (ch == '"') inStr = false;
+                    }
+                    else
+                    {
+                        if (ch == '"') inStr = true;
+                        else if (ch == '{' || ch == '[') depth++;
+                        else if (ch == '}' || ch == ']')
+                        {
+                            depth--;
+                            if (depth <= 0) break;
+                        }
+                    }
+                }
+                return;
+            }
+            while (i < n && s[i] != ',' && s[i] != '}' && s[i] != ']' && !char.IsWhiteSpace(s[i]))
+            {
+                i++;
+            }
         }
 
         private string BuildDirectoryMetaArrayJson(string dir)
@@ -1319,11 +1570,16 @@ namespace YouthIgniteStageApp
         private const ushort VK_F11 = 0x7A;
         private const uint WM_CLOSE = 0x0010;
 
+        private Label _statusLabel;
+        private volatile bool _skipExitPrompt;
+
         public LauncherForm()
         {
             _server = new EmbeddedHttpServer();
             _server.OnLaunchStageRequested = OpenStageScreen;
             _server.OnCloseStageRequested = CloseStageScreen;
+            _server.OnExitAppRequested = HandleConsoleExitRequested;
+            _server.OnDataSaved = HandleServerDataSaved;
             _profileDir = Path.Combine(_server.DataRoot, "browser-profile");
             Directory.CreateDirectory(_profileDir);
             _browserExe = FindChromiumBrowser();
@@ -1336,13 +1592,44 @@ namespace YouthIgniteStageApp
             this.FormClosing += OnClosing;
         }
 
+        private void HandleServerDataSaved(DateTime savedAt)
+        {
+            try
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                BeginInvoke((Action)(() =>
+                {
+                    if (_statusLabel != null && !IsDisposed)
+                    {
+                        _statusLabel.Text = "●  Offline Engine Ready (" + _server.BaseUrl + ")  •  Saved " + savedAt.ToString("h:mm:ss tt");
+                        _statusLabel.ForeColor = Color.FromArgb(118, 240, 174);
+                    }
+                }));
+            }
+            catch { }
+        }
+
+        private void HandleConsoleExitRequested(bool saveConfirmed)
+        {
+            try
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                BeginInvoke((Action)(() =>
+                {
+                    _skipExitPrompt = true;
+                    Close();
+                }));
+            }
+            catch { }
+        }
+
         private void BuildUI()
         {
             Text = "Youth Ignite 2026 - LED Wall Offline Software";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(510, 410);
+            ClientSize = new Size(510, 418);
             BackColor = Color.FromArgb(7, 10, 15);
             ForeColor = Color.White;
 
@@ -1372,7 +1659,7 @@ namespace YouthIgniteStageApp
 
             Controls.Add(new Label
             {
-                Text = "YOUTH IGNITE 2026  •  OFFLINE EDITION v2.6 (STABLE)",
+                Text = "YOUTH IGNITE 2026  •  OFFLINE EDITION v2.7 (STABLE)",
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(112, 232, 255),
                 Location = new Point(26, 22),
@@ -1388,14 +1675,15 @@ namespace YouthIgniteStageApp
                 AutoSize = true
             });
 
-            Controls.Add(new Label
+            _statusLabel = new Label
             {
                 Text = "●  Offline Engine Ready (" + _server.BaseUrl + ")  •  Disk Save Active",
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(255, 160, 96),
                 Location = new Point(26, 78),
                 AutoSize = true
-            });
+            };
+            Controls.Add(_statusLabel);
 
             int screenCount = Screen.AllScreens.Length;
             Controls.Add(new Label
@@ -1457,7 +1745,7 @@ namespace YouthIgniteStageApp
 
             Controls.Add(new Label
             {
-                Text = "All lyrics, PDFs, slides, videos, and edits are saved permanently on disk.",
+                Text = "Use Save & Exit below (or inside the Console) to save all lyrics, texts & settings.",
                 Font = new Font("Segoe UI", 8f, FontStyle.Regular),
                 ForeColor = Color.FromArgb(132, 146, 166),
                 Location = new Point(26, 324),
@@ -1465,13 +1753,15 @@ namespace YouthIgniteStageApp
             });
 
             var btnExit = CreateStyledButton(
-                "STOP & EXIT SOFTWARE",
-                new Point(26, 352),
-                new Size(458, 36),
-                Color.FromArgb(28, 33, 44),
-                Color.FromArgb(230, 236, 244)
+                "SAVE & EXIT SOFTWARE",
+                new Point(26, 354),
+                new Size(458, 40),
+                Color.FromArgb(36, 26, 24),
+                Color.FromArgb(255, 214, 186)
             );
-            btnExit.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            btnExit.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            btnExit.FlatAppearance.BorderSize = 1;
+            btnExit.FlatAppearance.BorderColor = Color.FromArgb(255, 107, 26);
             btnExit.Click += (s, e) => Close();
             Controls.Add(btnExit);
         }
@@ -1498,25 +1788,140 @@ namespace YouthIgniteStageApp
             OpenControlConsole();
         }
 
+        private DialogResult ShowSaveExitDialog()
+        {
+            using (var dlg = new Form())
+            {
+                dlg.Text = "Save & Exit — Youth Ignite 2026";
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.ClientSize = new Size(476, 252);
+                dlg.BackColor = Color.FromArgb(10, 14, 22);
+                dlg.ForeColor = Color.White;
+
+                var accent = new Panel { Dock = DockStyle.Top, Height = 4 };
+                accent.Paint += (s, ev) =>
+                {
+                    using (var brush = new LinearGradientBrush(
+                        accent.ClientRectangle,
+                        Color.FromArgb(255, 107, 26),
+                        Color.FromArgb(8, 196, 232),
+                        0f))
+                    {
+                        ev.Graphics.FillRectangle(brush, accent.ClientRectangle);
+                    }
+                };
+                dlg.Controls.Add(accent);
+
+                dlg.Controls.Add(new Label
+                {
+                    Text = "SAVE EVERYTHING BEFORE EXITING?",
+                    Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                    ForeColor = Color.White,
+                    Location = new Point(24, 22),
+                    AutoSize = true
+                });
+
+                string lastSavedInfo = _server.LastSavedLocalTime.HasValue
+                    ? "Last saved: " + _server.LastSavedLocalTime.Value.ToString("h:mm:ss tt")
+                    : "Click 'Save Everything & Exit' to flush all worship lyrics, stage texts, and open edits to disk.";
+
+                dlg.Controls.Add(new Label
+                {
+                    Text = "All worship lyrics, session slates, Q&A questions, and settings will be written permanently to:\n" + _server.DataRoot + "\n\n" + lastSavedInfo,
+                    Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
+                    ForeColor = Color.FromArgb(192, 206, 224),
+                    Location = new Point(24, 54),
+                    Size = new Size(428, 76)
+                });
+
+                var btnSaveExit = CreateStyledButton(
+                    "SAVE EVERYTHING & EXIT",
+                    new Point(24, 142),
+                    new Size(428, 42),
+                    Color.FromArgb(255, 107, 26),
+                    Color.White
+                );
+                btnSaveExit.DialogResult = DialogResult.Yes;
+                dlg.Controls.Add(btnSaveExit);
+
+                var btnExitNoSave = CreateStyledButton(
+                    "EXIT WITHOUT SAVING",
+                    new Point(24, 194),
+                    new Size(224, 36),
+                    Color.FromArgb(34, 24, 28),
+                    Color.FromArgb(255, 192, 192)
+                );
+                btnExitNoSave.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+                btnExitNoSave.FlatAppearance.BorderSize = 1;
+                btnExitNoSave.FlatAppearance.BorderColor = Color.FromArgb(140, 56, 60);
+                btnExitNoSave.DialogResult = DialogResult.No;
+                dlg.Controls.Add(btnExitNoSave);
+
+                var btnCancel = CreateStyledButton(
+                    "CANCEL",
+                    new Point(258, 194),
+                    new Size(194, 36),
+                    Color.FromArgb(22, 28, 40),
+                    Color.FromArgb(215, 226, 240)
+                );
+                btnCancel.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+                btnCancel.FlatAppearance.BorderSize = 1;
+                btnCancel.FlatAppearance.BorderColor = Color.FromArgb(58, 72, 92);
+                btnCancel.DialogResult = DialogResult.Cancel;
+                dlg.Controls.Add(btnCancel);
+
+                dlg.AcceptButton = btnSaveExit;
+                dlg.CancelButton = btnCancel;
+                return dlg.ShowDialog(this);
+            }
+        }
+
         private void OnClosing(object sender, FormClosingEventArgs e)
         {
-            if (e.CloseReason == CloseReason.UserClosing)
+            if (e.CloseReason == CloseReason.UserClosing && !_skipExitPrompt)
             {
-                var confirm = MessageBox.Show(
-                    "Stop Youth Ignite 2026 LED Wall Software?\n\nThis will stop the local offline server and close the LED Wall screen.",
-                    "Confirm Exit — Youth Ignite 2026",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question,
-                    MessageBoxDefaultButton.Button2
-                );
-                if (confirm != DialogResult.Yes)
+                DialogResult choice = ShowSaveExitDialog();
+                if (choice == DialogResult.Cancel)
                 {
                     e.Cancel = true;
                     return;
                 }
+                if (choice == DialogResult.Yes)
+                {
+                    try
+                    {
+                        Cursor = Cursors.WaitCursor;
+                        if (_statusLabel != null)
+                        {
+                            _statusLabel.Text = "●  Saving all worship lyrics, texts & settings to disk...";
+                            _statusLabel.ForeColor = Color.FromArgb(112, 232, 255);
+                            _statusLabel.Refresh();
+                        }
+                        Application.DoEvents();
+                        // Ask the open Control Console window to commit any open editors and save all state
+                        bool consoleAcked = _server.RequestConsoleSaveAndWait(3500);
+                        if (!consoleAcked)
+                        {
+                            // Even if Console window was already closed, ensure a fresh backup snapshot of current disk files
+                            _server.CreateManualSnapshotBackup();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Program.LogSafeError("SaveOnExit", ex);
+                    }
+                    finally
+                    {
+                        Cursor = Cursors.Default;
+                    }
+                }
             }
             try { SetThreadExecutionState(ES_CONTINUOUS); } catch { }
             CloseStageScreen();
+            CloseConsoleWindows();
             _server.Dispose();
         }
 
@@ -1583,6 +1988,16 @@ namespace YouthIgniteStageApp
 
         private void CloseStageScreen()
         {
+            CloseWindowsByTitle("LED Wall Stage Display", "CloseStageScreen");
+        }
+
+        private void CloseConsoleWindows()
+        {
+            CloseWindowsByTitle("LED Wall Controller", "CloseConsoleWindows");
+        }
+
+        private void CloseWindowsByTitle(string titleFragment, string logSource)
+        {
             try
             {
                 var targets = new List<IntPtr>();
@@ -1593,7 +2008,7 @@ namespace YouthIgniteStageApp
                     if (len <= 0) return true;
                     var sb = new StringBuilder(len + 1);
                     GetWindowText(hWnd, sb, sb.Capacity);
-                    if (sb.ToString().IndexOf("LED Wall Stage Display", StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (sb.ToString().IndexOf(titleFragment, StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         targets.Add(hWnd);
                     }
@@ -1607,7 +2022,7 @@ namespace YouthIgniteStageApp
             }
             catch (Exception ex)
             {
-                Program.LogSafeError("CloseStageScreen", ex);
+                Program.LogSafeError(logSource, ex);
             }
         }
 
