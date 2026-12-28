@@ -305,74 +305,63 @@ namespace YouthIgniteStageApp
                 try
                 {
                     client.NoDelay = true;
-                    client.SendBufferSize = 524288;
-                    client.ReceiveBufferSize = 262144;
                     client.ReceiveTimeout = 30000;
                     client.SendTimeout = 60000;
-                    try { client.LingerState = new LingerOption(true, 2); } catch { }
                     using (NetworkStream stream = client.GetStream())
                     {
-                        try
+                        req = ReadHttpRequest(stream);
+                        if (req == null || string.IsNullOrEmpty(req.Method)) return;
+                        if (req.PayloadTooLarge)
                         {
-                            req = ReadHttpRequest(stream);
-                            if (req == null || string.IsNullOrEmpty(req.Method)) return;
-                            if (req.PayloadTooLarge)
-                            {
-                                WriteJson(stream, "413 Payload Too Large", "{\"ok\":false,\"reason\":\"payload-too-large\"}");
-                                return;
-                            }
-
-                            string rawPath = req.Path;
-                            string query = "";
-                            int qIdx = rawPath.IndexOf('?');
-                            if (qIdx >= 0)
-                            {
-                                query = rawPath.Substring(qIdx + 1);
-                                rawPath = rawPath.Substring(0, qIdx);
-                            }
-
-                            // API Routes (Real Disk Persistence + PowerPoint Conversion)
-                            if (rawPath.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
-                            {
-                                if (!IsSameOriginAllowed(req))
-                                {
-                                    WriteJson(stream, "403 Forbidden", "{\"ok\":false,\"reason\":\"forbidden-origin\"}");
-                                    return;
-                                }
-                                HandleApiRoute(stream, req, rawPath, query);
-                                return;
-                            }
-
-                            bool isHead = string.Equals(req.Method, "HEAD", StringComparison.OrdinalIgnoreCase);
-                            if (!isHead && !string.Equals(req.Method, "GET", StringComparison.OrdinalIgnoreCase))
-                            {
-                                WriteResponse(stream, "405 Method Not Allowed", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Method Not Allowed"));
-                                return;
-                            }
-
-                            string clean = rawPath.TrimStart('/');
-                            try { clean = Uri.UnescapeDataString(clean); } catch { }
-                            if (string.IsNullOrEmpty(clean)) clean = "index.html";
-
-                            byte[] body;
-                            if (_assets.TryGetValue(clean, out body))
-                            {
-                                string ext = Path.GetExtension(clean);
-                                string contentType;
-                                if (!_mimeTypes.TryGetValue(ext, out contentType))
-                                {
-                                    contentType = "application/octet-stream";
-                                }
-                                WriteResponse(stream, "200 OK", contentType, body, isHead);
-                            }
-                            else
-                            {
-                                WriteResponse(stream, "404 Not Found", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Not Found"), isHead);
-                            }
+                            WriteJson(stream, "413 Payload Too Large", "{\"ok\":false,\"reason\":\"payload-too-large\"}");
+                            return;
                         }
-                        finally
+
+                        string rawPath = req.Path;
+                        string query = "";
+                        int qIdx = rawPath.IndexOf('?');
+                        if (qIdx >= 0)
                         {
-                            GracefulShutdownSocket(client, stream);
+                            query = rawPath.Substring(qIdx + 1);
+                            rawPath = rawPath.Substring(0, qIdx);
+                        }
+
+                        // API Routes (Real Disk Persistence + PowerPoint Conversion)
+                        if (rawPath.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (!IsSameOriginAllowed(req))
+                            {
+                                WriteJson(stream, "403 Forbidden", "{\"ok\":false,\"reason\":\"forbidden-origin\"}");
+                                return;
+                            }
+                            HandleApiRoute(stream, req, rawPath, query);
+                            return;
+                        }
+
+                        if (!string.Equals(req.Method, "GET", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(req.Method, "HEAD", StringComparison.OrdinalIgnoreCase))
+                        {
+                            WriteResponse(stream, "405 Method Not Allowed", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Method Not Allowed"));
+                            return;
+                        }
+
+                        string clean = rawPath.TrimStart('/');
+                        if (string.IsNullOrEmpty(clean)) clean = "index.html";
+
+                        byte[] body;
+                        if (_assets.TryGetValue(clean, out body))
+                        {
+                            string ext = Path.GetExtension(clean);
+                            string contentType;
+                            if (!_mimeTypes.TryGetValue(ext, out contentType))
+                            {
+                                contentType = "application/octet-stream";
+                            }
+                            WriteResponse(stream, "200 OK", contentType, body);
+                        }
+                        else
+                        {
+                            WriteResponse(stream, "404 Not Found", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Not Found"));
                         }
                     }
                 }
@@ -388,19 +377,6 @@ namespace YouthIgniteStageApp
                     }
                 }
             }
-        }
-
-        private static void GracefulShutdownSocket(TcpClient client, NetworkStream stream)
-        {
-            try
-            {
-                if (client == null || client.Client == null || !client.Connected) return;
-                client.Client.Shutdown(SocketShutdown.Send);
-                client.ReceiveTimeout = 150;
-                byte[] drain = new byte[256];
-                while (stream.Read(drain, 0, drain.Length) > 0) { }
-            }
-            catch { }
         }
 
         private void HandleApiRoute(NetworkStream stream, HttpRequestData req, string path, string query)
@@ -1430,13 +1406,12 @@ namespace YouthIgniteStageApp
             WriteResponse(stream, status, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(json));
         }
 
-        private static void WriteResponse(NetworkStream stream, string status, string contentType, byte[] body, bool headOnly = false)
+        private static void WriteResponse(NetworkStream stream, string status, string contentType, byte[] body)
         {
-            byte[] safeBody = body ?? new byte[0];
             string header =
                 "HTTP/1.1 " + status + "\r\n" +
                 "Content-Type: " + contentType + "\r\n" +
-                "Content-Length: " + safeBody.Length + "\r\n" +
+                "Content-Length: " + body.Length + "\r\n" +
                 "X-Content-Type-Options: nosniff\r\n" +
                 "X-Frame-Options: SAMEORIGIN\r\n" +
                 "Referrer-Policy: no-referrer\r\n" +
@@ -1445,17 +1420,7 @@ namespace YouthIgniteStageApp
                 "Connection: close\r\n\r\n";
             byte[] headerBytes = Encoding.ASCII.GetBytes(header);
             stream.Write(headerBytes, 0, headerBytes.Length);
-            if (!headOnly && safeBody.Length > 0)
-            {
-                int offset = 0;
-                const int chunkSize = 65536;
-                while (offset < safeBody.Length)
-                {
-                    int toWrite = Math.Min(chunkSize, safeBody.Length - offset);
-                    stream.Write(safeBody, offset, toWrite);
-                    offset += toWrite;
-                }
-            }
+            stream.Write(body, 0, body.Length);
             stream.Flush();
         }
 
